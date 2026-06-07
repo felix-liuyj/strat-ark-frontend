@@ -15,6 +15,7 @@ export interface ModalOptions {
   tone?: Tone;
   size?: "md" | "lg";
   noIcon?: boolean;
+  icon?: ReactNode;
   content?: ReactNode;
   buttons?: ModalButton[];
 }

@@ -53,9 +53,9 @@ const CHANNEL_ICON: Record<ChannelKind, ReactNode> = {
   ),
 };
 
-function GearIcon() {
+function GearIcon({ size = 16 }: { size?: number }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9M4.6 9a1.7 1.7 0 0 0-.3-1.9" />
       <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
@@ -269,6 +269,7 @@ export function ChannelsCard() {
       title: `${t(c.name)} · ${t("notif.channelConfig")}`,
       subtitle: t("notif.channelConfigSubtitle"),
       tone: "brand",
+      icon: <GearIcon size={22} />,
       content: <ChannelConfig kind={c.kind} t={t} />,
       buttons: [
         { label: t("common.cancel") },

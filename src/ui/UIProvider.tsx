@@ -195,7 +195,7 @@ function ModalView({
         <div className="sa-modal-head">
           {!options.noIcon && (
             <div className={`sa-modal-ic ${tone}`}>
-              <ToneIcon tone={tone} />
+              {options.icon ?? <ToneIcon tone={tone} />}
             </div>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
