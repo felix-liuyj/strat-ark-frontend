@@ -20,6 +20,12 @@ const CHANNEL_ICON: Record<ChannelKind, ReactNode> = {
   ),
   telegram: <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" />,
   lark: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
+  slack: (
+    <>
+      <path d="M8 3v6M8 15v6M15 3v6M15 15v6" />
+      <path d="M3 8h6M15 8h6M3 15h6M15 15h6" />
+    </>
+  ),
   discord: (
     <>
       <path d="M8.5 12h.01M15.5 12h.01" />
@@ -31,6 +37,18 @@ const CHANNEL_ICON: Record<ChannelKind, ReactNode> = {
     <>
       <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
       <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
+    </>
+  ),
+  sms: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M9 17h6M8 7h8M8 11h5" />
+    </>
+  ),
+  apppush: (
+    <>
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
     </>
   ),
 };
@@ -142,6 +160,73 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
         <div className="fg">
           <label>{t("notif.cfgUsernameOverride")}</label>
           <input defaultValue="StratArk" />
+        </div>
+      </div>
+    );
+  }
+  if (kind === "slack") {
+    return (
+      <div className="form-grid">
+        <div className="fg">
+          <label>{t("notif.cfgSlackWebhook")}</label>
+          <input defaultValue="https://hooks.slack.com/services/••••" />
+        </div>
+        <div className="fg">
+          <label>{t("notif.cfgSlackChannel")}</label>
+          <input defaultValue="#trading-alerts" />
+        </div>
+        <div className="fg">
+          <label>{t("notif.cfgUsernameOverride")}</label>
+          <input defaultValue="StratArk" />
+        </div>
+      </div>
+    );
+  }
+  if (kind === "sms") {
+    return (
+      <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <div className="fg">
+          <label>{t("notif.cfgSmsProvider")}</label>
+          <select>
+            <option>Twilio</option>
+            <option>Aliyun SMS</option>
+          </select>
+        </div>
+        <div className="fg">
+          <label>{t("notif.cfgPhoneNumber")}</label>
+          <input defaultValue="+1 ••• ••• 0198" />
+        </div>
+        <div className="fg" style={{ gridColumn: "1/-1" }}>
+          <label>{t("notif.cfgSmsTemplate")}</label>
+          <input defaultValue="risk_alert_short" />
+        </div>
+      </div>
+    );
+  }
+  if (kind === "apppush") {
+    return (
+      <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+        <div className="fg">
+          <label>{t("notif.cfgPushPlatform")}</label>
+          <select>
+            <option>Web Push</option>
+            <option>Firebase Cloud Messaging</option>
+            <option>Apple Push Notification service</option>
+          </select>
+        </div>
+        <div className="fg">
+          <label>{t("notif.cfgPushAudience")}</label>
+          <select>
+            <option>{t("notif.cfgAudienceAllDevices")}</option>
+            <option>{t("notif.cfgAudienceCurrentDevice")}</option>
+          </select>
+        </div>
+        <div className="fg" style={{ gridColumn: "1/-1" }}>
+          <label>{t("notif.cfgPushPriority")}</label>
+          <select>
+            <option>{t("notif.cfgPriorityNormal")}</option>
+            <option>{t("notif.cfgPriorityHigh")}</option>
+          </select>
         </div>
       </div>
     );

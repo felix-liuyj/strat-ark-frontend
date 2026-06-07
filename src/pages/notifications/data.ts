@@ -36,7 +36,7 @@ export const NOTIFS: NotifItem[] = [
 ];
 
 /** 渠道列表（设计稿 Channels）。图标改为内嵌 SVG（按 kind 渲染），符合项目「禁止字符图标 / Emoji」。 */
-export type ChannelKind = "web" | "email" | "telegram" | "lark" | "discord" | "webhook";
+export type ChannelKind = "web" | "email" | "telegram" | "lark" | "slack" | "discord" | "webhook" | "sms" | "apppush";
 
 export interface ChannelRow {
   kind: ChannelKind;
@@ -50,8 +50,11 @@ export const CHANNELS: ChannelRow[] = [
   { kind: "email", name: "notif.chEmail", sub: "alex@stratark.io", on: true },
   { kind: "telegram", name: "notif.chTelegram", sub: "@stratark_alex", on: true },
   { kind: "lark", name: "notif.chLark", sub: "notif.chUnbound", on: false },
+  { kind: "slack", name: "notif.chSlack", sub: "notif.chUnbound", on: false },
   { kind: "discord", name: "notif.chDiscord", sub: "notif.chUnbound", on: false },
   { kind: "webhook", name: "notif.chWebhook", sub: "notif.chWebhookSub", on: false },
+  { kind: "sms", name: "notif.chSms", sub: "notif.chSmsSub", on: false },
+  { kind: "apppush", name: "notif.chAppPush", sub: "notif.chAppPushSub", on: false },
 ];
 
 /** 事件开关列表（设计稿 Events）。 */
