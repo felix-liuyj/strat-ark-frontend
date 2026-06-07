@@ -1,0 +1,235 @@
+/* =========================================================================
+   A 组页面 i18n 词典：dashboard / market / market-detail / ai-research /
+   signals / strategy / backtest 用到、且基础词典 dict.ts 尚未收录的
+   「中文源串 → English」对。
+   - 「中文 · English」双语串由 i18n.ts autoSplit 兜底，不在此登记。
+   - 不重复 dict.ts 已有 key。
+   ========================================================================= */
+export const GROUP_A: Record<string, string> = {
+  /* ---- Dashboard 仪表盘 ---- */
+  "交易系统总览 · 2026-06-06 10:30 UTC+8": "Trading overview · 2026-06-06 10:30 UTC+8",
+  "今日亏损 / 限额": "Daily loss / limit",
+  "最大回撤 / 限额": "Max drawdown / limit",
+  单币种敞口: "Single-asset exposure",
+  连亏次数: "Losing streak",
+  "BTC 主导，ALT 跟随偏弱": "BTC-led, altcoins lagging",
+  "BTC 维持上升趋势但短期动量走弱；情绪面中性偏多，建议保持中等仓位并关注 66.5K 支撑。":
+    "BTC holds its uptrend but short-term momentum is fading; sentiment is mildly bullish — keep a moderate position and watch 66.5K support.",
+  峰值回撤: "Peak drawdown",
+  "3 个持仓 · 总敞口 $42,180": "3 positions · total exposure $42,180",
+  "14 笔交易": "14 trades",
+  "峰值 $264,300 · 30D": "Peak $264,300 · 30D",
+  "2 持仓": "2 positions",
+  "1 持仓": "1 position",
+  "0 持仓": "0 positions",
+  "当前为 ": "Currently in ",
+  "，不产生真实订单。加密资产交易具有较高风险，本平台不构成投资建议，也不保证收益结果。切换实盘前需通过风控检查并确认风险声明。":
+    " mode — no real orders are placed. Crypto trading carries significant risk; this platform is not investment advice and guarantees no returns. Pass risk checks and confirm the risk disclosure before switching to live.",
+
+  /* ---- Market 行情 ---- */
+  "Market 行情": "Market",
+  "实时行情与市场概览 · 数据延迟约 2s": "Live quotes & market overview · ~2s delay",
+  "按 24h 涨跌幅": "By 24h change",
+  "24h 成交额": "24h Volume",
+  "7D 走势": "7D Trend",
+  "AI 信号": "AI Signal",
+  "Gainers 涨幅": "Gainers",
+  "Losers 跌幅": "Losers",
+  "Greed 贪婪": "Greed",
+
+  /* ---- Market Detail 行情详情 ---- */
+  "Bitcoin · Binance · 现货": "Bitcoin · Binance · Spot",
+  "聚合 0.5": "Group 0.5",
+  "价格 USDT": "Price USDT",
+  "数量 BTC": "Size BTC",
+  累计: "Cumulative",
+  "买盘 53%": "Bids 53%",
+  "信心 72%": "Confidence 72%",
+  入场区间: "Entry zone",
+  止损: "Stop loss",
+  止盈: "Take profit",
+  "用该交易对创建 Bot": "Create a bot for this pair",
+  "+ 用该交易对创建 Bot": "+ Create a bot for this pair",
+  "信号 (24h)": "Signals (24h)",
+  "3 个 · 2 Long": "3 · 2 Long",
+  关联策略: "Linked strategy",
+
+  /* ---- AI Research Room ---- */
+  "多智能体协作投研会议室 · 结构化报告": "Multi-agent research room · structured reports",
+  /* 分析类型 radio（English 中文，空格分隔，autoSplit 不触发） */
+  "综合分析 Full": "Full",
+  "技术面 Technical": "Technical",
+  "情绪面 Sentiment": "Sentiment",
+  "风险评估 Risk": "Risk",
+  "Confidence 信心": "Confidence",
+  "更新 10:25": "Updated 10:25",
+  /* Agent 角色 */
+  技术指标分析: "Technical indicators",
+  "新闻 / 社交情绪": "News / social sentiment",
+  多头研究: "Bull research",
+  空头研究: "Bear research",
+  风险评估: "Risk assessment",
+  仓位建议: "Position advice",
+  历史报告: "History",
+  综合建议: "Recommendation",
+  入场: "Entry",
+  "多头 Bull 58%": "Bull 58%",
+  "空头 Bear 42%": "Bear 42%",
+  "高点持续抬升，68K 阻力突破有效，趋势结构完好。":
+    "Higher highs continue; the 68K breakout holds and the trend structure is intact.",
+  "现货持续净流入，ETF 资金面偏正向。": "Spot keeps net inflows; ETF flows lean positive.",
+  "回调缩量，抛压有限。": "Pullbacks come on lower volume — limited selling pressure.",
+  "RSI 出现顶背离，短线动量减弱。": "RSI shows a bearish divergence; short-term momentum is weakening.",
+  "上方存在套牢盘，70K–72K 抛压较重。": "Trapped supply overhead — heavy selling around 70K–72K.",
+  "突破量能不足，存在假突破风险。": "The breakout lacks volume — risk of a fakeout.",
+  /* Agent 卡片正文（含内联 <b> 分片） */
+  "EMA 多头排列维持，": "EMA stays in a bullish stack; ",
+  "RSI 58 自高位回落": "RSI 58 rolls off its highs",
+  "，MACD 红柱收敛。短期动量走弱，关注 68.1K 回踩支撑。":
+    ", MACD red bars are narrowing. Short-term momentum is fading — watch the 68.1K retest support.",
+  "资金费率正常，社交热度回升但未过热，": "Funding is normal, social buzz is recovering but not overheated, ",
+  无重大利空新闻: "no major bearish news",
+  "。情绪中性偏多。": ". Sentiment is mildly bullish.",
+  "趋势结构完好，": "Trend structure is intact; ",
+  "68K 突破有效": "the 68K breakout holds",
+  "，现货净流入支撑上行。目标 70.5K / 72K。":
+    ", spot net inflows support further upside. Targets 70.5K / 72K.",
+  "顶背离风险与上方套牢盘，": "Top-divergence risk and trapped supply overhead, ",
+  量能不足: "volume is insufficient",
+  "。跌破 66.5K 趋势失效。": ". A break below 66.5K invalidates the trend.",
+  "波动率中性。建议": "Volatility is neutral. Suggest a ",
+  中等仓位: "moderate position",
+  "，单笔风险 ≤ 5%，硬止损 66.5K，避免追高。":
+    ", per-trade risk ≤ 5%, hard stop at 66.5K, avoid chasing.",
+  "综合各 Agent，": "Across all agents, ",
+  "建议观望并预留 30% 仓位": "stay on the sidelines and keep 30% in reserve",
+  "，等待回踩确认后分批入场。": ", scaling in once a retest confirms.",
+  /* 报告正文与风险声明（含内联 <b> 分片） */
+  "BTC 维持上升趋势，但短期动量走弱、量能未能持续放大。情绪面中性偏多，资金费率处于正常区间。建议":
+    "BTC holds its uptrend, but short-term momentum is fading and volume has not kept expanding. Sentiment is mildly bullish and funding sits in a normal range. We recommend ",
+  观望为主: "staying mostly on the sidelines",
+  "，等待价格回踩 68,100–68,800 区间企稳后再考虑入场；若有效跌破 66,500 支撑则趋势假设失效。建议中等仓位、单笔风险不超过账户 5%。":
+    ", waiting for price to stabilize in the 68,100–68,800 zone before considering entries; a confirmed break below 66,500 invalidates the trend thesis. Use a moderate position with per-trade risk no more than 5% of the account.",
+  "AI 分析为": "AI analysis is a ",
+  辅助决策: "decision aid",
+  "，不构成投资建议，也不保证收益结果。是否允许策略使用该信号需经风控审核与人工确认。加密资产交易具有较高风险，请审慎评估。":
+    " — it is not investment advice and guarantees no returns. Allowing a strategy to use a signal requires risk review and manual confirmation. Crypto trading carries significant risk; assess carefully.",
+
+  /* ---- Signal Center ---- */
+  "集中管理 AI、策略与外部来源生成的交易信号": "Manage signals from AI, strategies and external sources in one place",
+  "状态流：": "Status flow:",
+  "入场 / 止损 / 止盈": "Entry / Stop / Target",
+  "搜索交易对…": "Search a pair…",
+  提交信号: "Submit signal",
+  "信号已创建 · 待风控审核": "Signal created · pending risk review",
+  "？": "?",
+  批准信号: "Approve signal",
+  信号已批准: "signal approved",
+  拒绝信号: "Reject signal",
+  信号已拒绝: "signal rejected",
+  信号详情: "Signal detail",
+  入场价: "Entry price",
+  "置信度 %": "Confidence %",
+  "批准后该信号可被策略使用。批准不等于自动下单——是否进入实盘仍受 Live Mode 流程与风控规则约束。":
+    "Once approved, the signal can be used by strategies. Approval is not auto-execution — going live is still governed by the Live Mode flow and risk rules.",
+  "拒绝后该信号将不可被策略使用，可在历史记录中查看。":
+    "Once rejected, the signal can no longer be used by strategies but remains visible in history.",
+  "信号需经风控审核与人工批准后方可被策略使用。批准信号不等于自动下单——是否进入实盘仍受 Live Mode 流程与风控规则约束。":
+    "Signals must pass risk review and manual approval before strategies can use them. Approving a signal is not auto-execution — going live is still governed by the Live Mode flow and risk rules.",
+
+  /* ---- Strategy Lab ---- */
+  "构建、管理、回测并迭代可执行的量化交易策略": "Build, manage, backtest and iterate executable quant strategies",
+  "搜索策略…": "Search strategies…",
+  "上传 Freqtrade 策略文件 (.py)": "Upload a Freqtrade strategy file (.py)",
+  策略文件: "Strategy file",
+  "选择或拖拽 .py 文件…": "Choose or drag a .py file…",
+  策略名称: "Strategy name",
+  "策略已导入": "Strategy imported",
+  "例如 My Trend V1": "e.g. My Trend V1",
+  趋势跟踪: "Trend following",
+  均值回归: "Mean reversion",
+  "策略已创建 · 进入参数配置": "Strategy created · configure parameters",
+  导入: "Import",
+  创建: "Create",
+  应用: "Apply",
+  "回测任务已提交 · 运行中": "Backtest submitted · running",
+  "到 Bot？": "to a Bot?",
+  "已应用 · 请选择目标 Bot": "applied · choose a target Bot",
+  "将把该策略（含当前参数）应用到选定的机器人，建议先在 Dry-run 模式验证。":
+    "This applies the strategy (with its current parameters) to the selected bot. Validate in Dry-run mode first.",
+  "应用到 Bot →": "Apply to Bot →",
+  "回测收益": "Backtest return",
+  最大回撤: "Max drawdown",
+  "胜率": "Win rate",
+  "适用：": "Best for: ",
+  "高风险": "High risk",
+  "中风险": "Medium risk",
+  "低风险": "Low risk",
+  高: "High",
+  中: "Medium",
+  低: "Low",
+  可用: "Active",
+  测试中: "Testing",
+  防护: "Guard",
+  "v1.3 · current": "v1.3 · current",
+  "优化 RSI 阈值，加入冷却机制": "Tuned RSI threshold, added a cooldown",
+  "2 天前": "2 days ago",
+  调整止损与移动止损: "Adjusted stop-loss and trailing stop",
+  "1 周前": "1 week ago",
+  初版回测通过: "Initial backtest passed",
+  "3 周前": "3 weeks ago",
+  "规则化入场，由风控最终拦截": "Rule-based entry, final gate by risk control",
+  "回测表现基于历史数据，不代表未来收益。策略上线前建议先在 Dry-run 模式验证，并叠加风控策略限制回撤与敞口。":
+    "Backtest results are based on historical data and do not guarantee future returns. Validate in Dry-run before going live, and layer risk controls to cap drawdown and exposure.",
+  单边趋势行情: "Trending markets",
+  震荡区间行情: "Range-bound markets",
+  放量突破行情: "High-volume breakouts",
+  "AI 信号驱动": "AI-signal driven",
+  风险过滤层: "Risk-filter layer",
+  风控策略: "Risk strategy",
+  全周期: "All timeframes",
+  开启: "On",
+
+  /* ---- Backtest Center ---- */
+  "用历史数据验证策略表现，评估收益、回撤、胜率与交易质量":
+    "Validate strategies on historical data — return, drawdown, win rate and trade quality",
+  /* 表单标签（English 中文，空格分隔，autoSplit 不触发） */
+  "策略 Strategy": "Strategy",
+  "交易对 Symbol": "Symbol",
+  "周期 Timeframe": "Timeframe",
+  "时间范围 Date Range": "Date Range",
+  "初始资金 Balance": "Balance",
+  "手续费 Fee": "Fee",
+  "滑点 Slippage": "Slippage",
+  /* 绩效指标标签（English 中文，空格分隔） */
+  "Total Return 总收益": "Total Return",
+  "CAGR 年化": "CAGR",
+  "Max Drawdown 回撤": "Max Drawdown",
+  "Win Rate 胜率": "Win Rate",
+  "Profit Factor 盈亏比": "Profit Factor",
+  "Avg Duration 持仓": "Avg Duration",
+  "Trades 交易次数": "Trades",
+  多币种组合: "Multi-asset basket",
+  多币种: "Multi-asset",
+  选择任务查看结果: "Select a task to view results",
+  完成: "Done",
+  "近 60 个交易日": "Last 60 trading days",
+  "该策略收益主要来自 ": "Most of the return comes from ",
+  "BTC/USDT 的趋势行情": "trending moves in BTC/USDT",
+  "；在 2025Q3 震荡区间出现连续亏损，回撤集中于横盘阶段。":
+    "; it ran consecutive losses in the Q3 2025 chop, with drawdowns concentrated in sideways phases.",
+  优势: "Strengths",
+  趋势捕捉强: "Strong trend capture",
+  弱点: "Weaknesses",
+  震荡区间连亏: "Losses in range-bound chop",
+  建议: "Suggestion",
+  加波动率过滤: "Add a volatility filter",
+  建议加入: "Consider adding a ",
+  波动率过滤: "volatility filter",
+  与: " and a ",
+  冷却机制: "cooldown",
+  "，在 ADX < 20 时暂停开仓，可降低约 30% 横盘回撤。":
+    " — pausing entries when ADX < 20 can cut sideways drawdown by ~30%.",
+  "回测结果不代表未来收益，且可能受过拟合、手续费与滑点假设影响。请勿仅凭回测表现切换实盘。":
+    "Backtest results do not guarantee future returns and may be skewed by overfitting, fee and slippage assumptions. Do not switch to live trading on backtest performance alone.",
+};

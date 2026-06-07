@@ -1,0 +1,51 @@
+import { useUI } from "@/ui/UIProvider";
+import { useAuth, type Plan } from "@/auth/auth";
+import { t } from "@/i18n/i18n";
+import { PLAN_ORDER, planById } from "@/subscription/plans";
+
+/**
+ * 订阅模拟操作（无真实支付）：切换套餐 / 取消订阅。
+ * 全部走确认弹窗 + setPlan(mock) + toast，文案经 t() 双语。
+ */
+export function useSubscription() {
+  const ui = useUI();
+  const { user, setPlan } = useAuth();
+
+  /** 切换到目标套餐（升级或降级；free 走取消逻辑）。 */
+  const changeTo = (target: Plan) => {
+    if (target === user.plan) {
+      ui.toast(t("已是当前套餐"), "ok");
+      return;
+    }
+    if (target === "free") {
+      cancel();
+      return;
+    }
+    const up = PLAN_ORDER[target] > PLAN_ORDER[user.plan];
+    ui.confirm({
+      title: `${up ? t("升级") : t("降级")} · ${t(planById(target).name)}`,
+      body: t("这是模拟流程，不会产生真实扣费；套餐将立即生效。"),
+      okText: t("确认"),
+      onConfirm: () => {
+        setPlan(target);
+        ui.toast(`${t("套餐已切换至")} ${t(planById(target).name)}`, "ok");
+      },
+    });
+  };
+
+  /** 取消订阅 → 降级为免费版。 */
+  const cancel = () => {
+    ui.confirm({
+      title: t("取消订阅"),
+      body: t("取消后将降级为免费版（模拟，不涉及真实退款）。"),
+      okText: t("取消订阅"),
+      danger: true,
+      onConfirm: () => {
+        setPlan("free");
+        ui.toast(t("已取消订阅 · 已降级为免费版"), "danger");
+      },
+    });
+  };
+
+  return { user, plan: user.plan, changeTo, cancel };
+}

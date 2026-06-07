@@ -1,0 +1,248 @@
+import { useRef, useState, type RefObject } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ACCOUNTS, accountTagline, switchAccount } from "@/auth/auth";
+import { useT } from "@/i18n/i18n";
+import "@/pages/login/login.css";
+
+/**
+ * 登录页（特例：独立页，无侧栏/顶栏）。
+ * 复刻设计稿 Login.html 的入场动画：logo / [data-lo] / [data-lf] 依次升起，
+ * 策略曲线描边绘制，光晕缓慢漂移；reduced-motion 或无 GSAP 时直接可见。
+ */
+export function LoginPage() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const curveRef = useRef<SVGPathElement>(null);
+  const [showPw, setShowPw] = useState(false);
+  const navigate = useNavigate();
+  const t = useT();
+  const loginAs = (id: string) => {
+    switchAccount(id);
+    navigate("/dashboard");
+  };
+
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      if (!root) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const curve = curveRef.current;
+      if (reduce) {
+        root.querySelectorAll<HTMLElement>("[data-lo],[data-lf]").forEach((el) => (el.style.opacity = "1"));
+        if (curve) curve.style.strokeDashoffset = "0";
+        return;
+      }
+      gsap.defaults({ ease: "power3.out" });
+
+      const tl = gsap.timeline({ delay: 0.1 });
+      tl.fromTo(".lo-brand .logo", { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.5 })
+        .fromTo("[data-lo]", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.1 }, "-=0.2")
+        .fromTo("[data-lf]", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.06 }, "-=0.5");
+
+      // 描边绘制策略曲线
+      if (curve) {
+        const len = curve.getTotalLength();
+        gsap.set(curve, { strokeDasharray: len, strokeDashoffset: len });
+        tl.to(curve, { strokeDashoffset: 0, duration: 1.8, ease: "power2.out" }, 0.3);
+        gsap.to(".lo-glow", { x: 30, y: -20, duration: 8, repeat: -1, yoyo: true, ease: "sine.inOut" });
+      }
+
+      // 安全兜底：rAF 被节流时强制显示表单（避免登录区卡在 opacity:0）。参见 [[gsap-entrance-safety-net]]
+      const timer = window.setTimeout(() => {
+        if (gsap.ticker.frame < 6) {
+          tl.kill();
+          root.querySelectorAll<HTMLElement>("[data-lo],[data-lf],.lo-brand .logo").forEach((el) =>
+            gsap.set(el, { opacity: 1, y: 0 }),
+          );
+          if (curve) gsap.set(curve, { strokeDashoffset: 0 });
+        }
+      }, 1500);
+      return () => window.clearTimeout(timer);
+    },
+    { scope: rootRef as RefObject<HTMLElement> },
+  );
+
+  return (
+    <div className="pg-login" ref={rootRef}>
+      <div className="login">
+        {/* ---- brand panel ---- */}
+        <div className="lo-brand">
+          <div className="grid-bg" />
+          <div className="lo-glow" />
+          <svg className="lo-curve" viewBox="0 0 700 900" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              ref={curveRef}
+              id="loCurve"
+              d="M-20,720 L80,690 L160,710 L240,620 L320,650 L400,520 L480,560 L560,420 L640,470 L740,300"
+              fill="none"
+              stroke="rgba(94,234,212,.5)"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+
+          <a className="logo">
+            <img
+              src="/mark.svg"
+              alt="StratArk"
+              className="mark"
+              style={{ height: 38, width: "auto", display: "block", flex: "none" }}
+            />
+            <span className="wordmark">
+              <span className="wm-en">
+                Strat<span className="ark">Ark</span>
+              </span>
+              <span className="wm-zh">
+                策<span className="ark">舟</span>
+              </span>
+            </span>
+          </a>
+
+          <div className="lo-hero">
+            <span className="eyebrow" data-lo>
+              AI Crypto Trading Platform
+            </span>
+            <h1 data-lo>
+              以 AI 投研与量化策略，
+              <br />
+              <span className="grad">稳健穿越加密市场</span>
+            </h1>
+            <p data-lo>
+              集成多智能体市场分析、策略回测、交易机器人与风控中心，为加密资产交易提供从研究到执行的一体化平台。
+            </p>
+          </div>
+
+          <div className="lo-points" data-lo>
+            <span className="lp">
+              <span className="dt" style={{ background: "var(--brand)" }} />
+              AI 投研
+            </span>
+            <span className="lp">
+              <span className="dt" style={{ background: "var(--blue)" }} />
+              量化策略
+            </span>
+            <span className="lp">
+              <span className="dt" style={{ background: "var(--success)" }} />
+              交易执行
+            </span>
+            <span className="lp">
+              <span className="dt" style={{ background: "var(--warn)" }} />
+              风险控制
+            </span>
+          </div>
+        </div>
+
+        {/* ---- form panel ---- */}
+        <div className="lo-form-wrap">
+          <Link className="back-home" to="/">
+            ← 返回官网
+          </Link>
+          <div className="lo-form">
+            <h2 data-lf>欢迎回来</h2>
+            <p className="sub" data-lf>
+              登录以进入你的交易控制台。
+            </p>
+
+            <div className="lo-sso" data-lf>
+              <button className="sso-btn">
+                <svg width="17" height="17" viewBox="0 0 24 24">
+                  <path
+                    fill="#fff"
+                    d="M21.35 11.1H12v3.2h5.35c-.25 1.5-1.7 4.4-5.35 4.4-3.2 0-5.8-2.65-5.8-5.9s2.6-5.9 5.8-5.9c1.8 0 3 .77 3.7 1.43l2.5-2.4C16.7 3.9 14.6 3 12 3 6.9 3 2.8 7.1 2.8 12s4.1 9 9.2 9c5.3 0 8.8-3.7 8.8-8.9 0-.6-.07-1-.15-1z"
+                  />
+                </svg>
+                Google
+              </button>
+              <button className="sso-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24">
+                  <rect x="2" y="2" width="9.2" height="9.2" fill="#F25022" />
+                  <rect x="12.8" y="2" width="9.2" height="9.2" fill="#7FBA00" />
+                  <rect x="2" y="12.8" width="9.2" height="9.2" fill="#00A4EF" />
+                  <rect x="12.8" y="12.8" width="9.2" height="9.2" fill="#FFB900" />
+                </svg>
+                Microsoft
+              </button>
+            </div>
+            <div className="lo-or" data-lf>
+              或使用邮箱登录
+            </div>
+
+            <form onSubmit={(e) => e.preventDefault()}>
+              <div className="field" data-lf>
+                <label>邮箱 Email</label>
+                <div className="inp">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                    <rect x="3" y="5" width="18" height="14" rx="2" />
+                    <path d="m3 7 9 6 9-6" />
+                  </svg>
+                  <input type="email" placeholder="you@example.com" defaultValue="alex@stratark.io" />
+                </div>
+              </div>
+              <div className="field" data-lf>
+                <label>密码 Password</label>
+                <div className="inp">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                  <input
+                    type={showPw ? "text" : "password"}
+                    id="pw"
+                    placeholder="••••••••"
+                    defaultValue="strategy123"
+                  />
+                  <span className="eye" id="eye" aria-label="toggle" onClick={() => setShowPw((v) => !v)}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+              <div className="lo-row" data-lf>
+                <label>
+                  <input type="checkbox" style={{ accentColor: "var(--brand)" }} defaultChecked /> 记住我
+                </label>
+                <a href="#">忘记密码？</a>
+              </div>
+              <Link className="btn btn-primary" to="/dashboard" data-lf style={{ width: "100%" }}>
+                登录并进入控制台 <span style={{ marginLeft: 2 }}>→</span>
+              </Link>
+            </form>
+
+            <div className="lo-foot" data-lf>
+              还没有账户？ <a href="#">申请试用 →</a>
+            </div>
+
+            <div className="lo-demo" data-lf>
+              <div className="lo-demo-t">{t("演示账号 · 一键登录")}</div>
+              <div className="lo-demo-grid">
+                {ACCOUNTS.map((a) => (
+                  <button key={a.id} type="button" className="lo-demo-btn" onClick={() => loginAs(a.id)}>
+                    <span className="lo-demo-av">{a.letter}</span>
+                    <span className="lo-demo-meta">
+                      <b>{a.name}</b>
+                      <small>{t(accountTagline(a))}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="risk-strip lo-risk" data-lf>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+              </svg>
+              <p className="risk-note">
+                加密资产交易具有较高风险。本平台提供 AI 投研、回测与风控工具，不构成投资建议，也不保证收益。API
+                Key 加密存储、不明文显示。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

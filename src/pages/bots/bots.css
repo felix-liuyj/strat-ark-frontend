@@ -1,0 +1,6 @@
+/* Bots 页面无独立 <style>；仅补充 metric 图标配色类（设计源 site.css 中定义，
+   app 内未全局加载），scope 到 .pg-bots 避免跨页污染。 */
+.pg-bots .ico-brand { background: rgba(94,234,212,.12); color: var(--brand); }
+.pg-bots .ico-blue { background: rgba(59,130,246,.12); color: var(--blue-soft); }
+.pg-bots .ico-green { background: rgba(34,197,94,.12); color: var(--success); }
+.pg-bots .ico-amber { background: rgba(245,158,11,.12); color: var(--warn); }

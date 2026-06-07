@@ -1,0 +1,19 @@
+/* 通知中心页面专属样式，scope 到 .pg-notifications 避免跨页污染 */
+.pg-notifications .nt { display:flex; align-items:flex-start; gap:13px; padding:15px; border:1px solid var(--line); border-radius:var(--r-md); background:rgba(148,163,184,.02); margin-bottom:10px; transition:border-color .18s; }
+.pg-notifications .nt:hover { border-color:var(--line-hi); }
+.pg-notifications .nt.unread { border-left:3px solid var(--brand); }
+.pg-notifications .nt .nt-ic { width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none; }
+.pg-notifications .nt .nt-t { font-size:14px; font-weight:600; }
+.pg-notifications .nt .nt-d { font-size:12.5px; color:var(--text-dim); margin-top:3px; }
+.pg-notifications .nt .nt-time { margin-left:auto; font-size:11.5px; color:var(--text-mut); white-space:nowrap; font-family:var(--font-mono); }
+.pg-notifications .ch { display:flex; align-items:center; gap:11px; padding:13px 0; border-bottom:1px solid var(--line-soft); }
+.pg-notifications .ch:last-child { border-bottom:0; }
+.pg-notifications .ch .ch-ic { width:32px;height:32px;border-radius:9px;background:rgba(148,163,184,.08);display:grid;place-items:center;flex:none;color:var(--text-dim); }
+.pg-notifications .ch .ch-ic svg { width:17px; height:17px; }
+.pg-notifications .ch .ch-n { font-size:13.5px; font-weight:500; }
+.pg-notifications .ch .ch-s { font-size:11.5px; color:var(--text-mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* hover 显示的渠道设置按钮（开关左侧） */
+.pg-notifications .ch .ch-set { width:30px; height:30px; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--text-mut); display:grid; place-items:center; cursor:pointer; flex:none; opacity:0; transform:translateX(4px); transition:opacity .16s, transform .16s, background .16s, color .16s, border-color .16s; }
+.pg-notifications .ch:hover .ch-set, .pg-notifications .ch .ch-set:focus-visible { opacity:1; transform:none; }
+.pg-notifications .ch .ch-set:hover { background:rgba(148,163,184,.1); color:var(--text); border-color:var(--line); }
+@media (max-width:980px){ .pg-notifications .nt-layout{ grid-template-columns:1fr !important; } }

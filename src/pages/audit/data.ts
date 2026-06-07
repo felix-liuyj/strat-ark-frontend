@@ -1,0 +1,328 @@
+import type { BadgeVariant } from "@/components/Badge";
+
+/** 类别 / 结果对应的标签与徽标变体。 */
+export type CatKey = "live" | "risk" | "trade" | "bot" | "strategy" | "security" | "system" | "auth";
+export type ResKey = "ok" | "blocked" | "fail" | "pending";
+export type RoleKey = "admin" | "system" | "user";
+
+interface BadgeDef {
+  label: string;
+  variant: BadgeVariant;
+}
+
+/** category -> { label, badge variant } */
+export const CAT: Record<CatKey, BadgeDef> = {
+  live: { label: "实盘切换", variant: "live" },
+  risk: { label: "风控", variant: "warn" },
+  trade: { label: "交易", variant: "dry" },
+  bot: { label: "Bot 控制", variant: "run" },
+  strategy: { label: "策略", variant: "neutral" },
+  security: { label: "安全", variant: "warn" },
+  system: { label: "系统", variant: "neutral" },
+  auth: { label: "认证", variant: "dry" },
+};
+
+/** result -> { label, badge variant } */
+export const RES: Record<ResKey, BadgeDef> = {
+  ok: { label: "成功", variant: "run" },
+  blocked: { label: "已拦截", variant: "live" },
+  fail: { label: "失败", variant: "live" },
+  pending: { label: "待确认", variant: "warn" },
+};
+
+/** actor -> [头像字符, 头像样式后缀] */
+export const AV: Record<string, [string, string]> = {
+  "Alex Chen": ["A", ""],
+  "Wei Zhang": ["W", ""],
+  "Mei Lin": ["M", ""],
+  system: ["◇", "sys"],
+  "risk-engine": ["◆", "sys"],
+  "api-bot": ["{ }", "api"],
+};
+
+/** meta 字段中文标签映射。 */
+export const META_LABELS: Record<string, string> = {
+  reason: "原因",
+  rule: "规则",
+  before: "变更前",
+  after: "变更后",
+  "2fa": "2FA",
+  request: "Request ID",
+  action: "动作",
+  bot: "机器人",
+  mode: "模式",
+  strategy: "策略",
+  exchange: "交易所",
+  timeframe: "周期",
+  report: "报告",
+  confidence: "置信度",
+  decision: "结论",
+  tokens: "Tokens",
+  latency: "耗时",
+  size: "数量",
+  pnl: "盈亏",
+  price: "价格",
+  field: "字段",
+  approval: "审批",
+  key: "API Key",
+  scope: "权限",
+  provider: "提供方",
+  device: "设备",
+  session: "会话",
+  email: "邮箱",
+  service: "服务",
+  namespace: "命名空间",
+  replicas: "副本",
+  image: "镜像",
+  streak: "连亏",
+  cooldown: "冷却",
+  equity: "权益",
+  bots: "机器人",
+  method: "方式",
+  attempts: "尝试",
+  stopped: "已停止",
+  trigger: "触发",
+  version: "版本",
+};
+
+export interface AuditEntry {
+  time: string;
+  actor: string;
+  role: RoleKey;
+  cat: CatKey;
+  action: string;
+  target: string;
+  result: ResKey;
+  ip: string;
+  meta: Record<string, string>;
+}
+
+/** [time, actor, role, cat, action, target, result, ip, meta{}] */
+export const ENTRIES: AuditEntry[] = [
+  {
+    time: "06-06 10:41:02",
+    actor: "Alex Chen",
+    role: "admin",
+    cat: "live",
+    action: "切换实盘 Live Mode",
+    target: "BTC Trend Bot",
+    result: "blocked",
+    ip: "103.86.21.7",
+    meta: { reason: "未实现盈亏 > 单日亏损限额 3%", rule: "daily_loss_limit", before: "dry_run", after: "live", "2fa": "verified", request: "req_9af31c2e" },
+  },
+  {
+    time: "06-06 10:38:55",
+    actor: "risk-engine",
+    role: "system",
+    cat: "risk",
+    action: "自动拦截订单",
+    target: "ETH/USDT · Long 3.1",
+    result: "blocked",
+    ip: "10.0.4.12",
+    meta: { reason: "单币种敞口 5.1% > 阈值 5%", rule: "max_position_size", action: "block_order", bot: "ETH Mean Rev", request: "req_71b0d4a9" },
+  },
+  {
+    time: "06-06 10:30:14",
+    actor: "Alex Chen",
+    role: "admin",
+    cat: "bot",
+    action: "启动机器人",
+    target: "ETH Mean Rev",
+    result: "ok",
+    ip: "103.86.21.7",
+    meta: { mode: "dry_run", strategy: "RSI-BB v3", exchange: "Binance", timeframe: "5m", request: "req_44c1e8b0" },
+  },
+  {
+    time: "06-06 10:25:48",
+    actor: "system",
+    role: "system",
+    cat: "system",
+    action: "TradingAgents 分析任务完成",
+    target: "BTC/USDT · 1h",
+    result: "ok",
+    ip: "10.0.6.3",
+    meta: { report: "agent_rpt_5521", confidence: "0.72", decision: "watch", tokens: "18,420", latency: "9.4s" },
+  },
+  {
+    time: "06-06 10:12:03",
+    actor: "Wei Zhang",
+    role: "user",
+    cat: "trade",
+    action: "手动平仓",
+    target: "SOL/USDT · Short",
+    result: "ok",
+    ip: "58.246.0.94",
+    meta: { size: "42 SOL", pnl: "+$184", price: "168.20", bot: "SOL Breakout", request: "req_22da90f1" },
+  },
+  {
+    time: "06-06 09:58:31",
+    actor: "Alex Chen",
+    role: "admin",
+    cat: "strategy",
+    action: "修改策略参数",
+    target: "TrendV1",
+    result: "pending",
+    ip: "103.86.21.7",
+    meta: { field: "stoploss", before: "-0.08", after: "-0.05", approval: "需复核", request: "req_8c0a17de" },
+  },
+  {
+    time: "06-06 09:42:10",
+    actor: "api-bot",
+    role: "user",
+    cat: "trade",
+    action: "API 下单",
+    target: "BTC/USDT · Long",
+    result: "ok",
+    ip: "203.0.113.45",
+    meta: { key: "sk_live_····a91f", size: "0.18 BTC", price: "67,420", scope: "read/write", request: "req_5fe2b813" },
+  },
+  {
+    time: "06-06 09:21:54",
+    actor: "Mei Lin",
+    role: "user",
+    cat: "auth",
+    action: "登录成功 (Google OAuth)",
+    target: "mei.lin@gmail.com",
+    result: "ok",
+    ip: "120.85.44.2",
+    meta: { provider: "Google", "2fa": "not_required", device: "macOS · Chrome", session: "sess_0b91" },
+  },
+  {
+    time: "06-06 09:05:22",
+    actor: "Alex Chen",
+    role: "admin",
+    cat: "security",
+    action: "绑定第三方账号",
+    target: "GitHub @alexchen",
+    result: "ok",
+    ip: "103.86.21.7",
+    meta: { provider: "GitHub", scope: "identity", email: "alex.chen@gmail.com", request: "req_3a7c0992" },
+  },
+  {
+    time: "06-06 08:47:09",
+    actor: "Alex Chen",
+    role: "admin",
+    cat: "system",
+    action: "重启服务",
+    target: "freqtrade-orchestrator",
+    result: "ok",
+    ip: "10.0.0.2",
+    meta: { service: "freqtrade-orchestrator", namespace: "stratark-prod", replicas: "3/3", image: "2026.4.2", request: "req_ee14b7c0" },
+  },
+  {
+    time: "06-06 08:30:41",
+    actor: "risk-engine",
+    role: "system",
+    cat: "risk",
+    action: "连亏冷却触发",
+    target: "SOL Breakout",
+    result: "ok",
+    ip: "10.0.4.12",
+    meta: { rule: "cooldown_period", streak: "3 连亏", cooldown: "6h", action: "pause_bot" },
+  },
+  {
+    time: "06-06 08:11:17",
+    actor: "Wei Zhang",
+    role: "user",
+    cat: "security",
+    action: "撤销 API Key",
+    target: "Old Script",
+    result: "ok",
+    ip: "58.246.0.94",
+    meta: { key: "sk_live_····0b22", reason: "用户主动撤销", request: "req_9d22a4ff" },
+  },
+  {
+    time: "06-06 07:55:03",
+    actor: "Alex Chen",
+    role: "admin",
+    cat: "system",
+    action: "更新风控规则",
+    target: "max_drawdown_limit",
+    result: "ok",
+    ip: "103.86.21.7",
+    meta: { field: "max_drawdown", before: "12%", after: "10%", scope: "account", request: "req_71aa0c34" },
+  },
+  {
+    time: "06-05 23:40:58",
+    actor: "system",
+    role: "system",
+    cat: "system",
+    action: "生成每日报告",
+    target: "2026-06-05 日报",
+    result: "ok",
+    ip: "10.0.6.3",
+    meta: { report: "daily_2026_06_05", equity: "$248,512", pnl: "+2.84%", bots: "2 active" },
+  },
+  {
+    time: "06-05 22:18:30",
+    actor: "Mei Lin",
+    role: "user",
+    cat: "auth",
+    action: "2FA 验证失败",
+    target: "mei.lin@gmail.com",
+    result: "fail",
+    ip: "120.85.44.2",
+    meta: { method: "TOTP", attempts: "2 / 5", device: "iPhone · App", session: "—" },
+  },
+  {
+    time: "06-05 21:02:14",
+    actor: "Alex Chen",
+    role: "admin",
+    cat: "bot",
+    action: "紧急停止全部",
+    target: "所有运行中机器人",
+    result: "ok",
+    ip: "103.86.21.7",
+    meta: { scope: "all_bots", stopped: "3", trigger: "manual", request: "req_emg_0041" },
+  },
+  {
+    time: "06-05 19:33:47",
+    actor: "system",
+    role: "system",
+    cat: "system",
+    action: "TradingAgents Worker 扩容",
+    target: "tradingagents-worker",
+    result: "ok",
+    ip: "10.0.0.2",
+    meta: { service: "tradingagents-worker", replicas: "2 → 4", trigger: "queue_depth > 20", request: "auto_hpa" },
+  },
+  {
+    time: "06-05 18:05:09",
+    actor: "Wei Zhang",
+    role: "user",
+    cat: "strategy",
+    action: "应用策略到 Bot",
+    target: "RSI-BB v3 → ETH Mean Rev",
+    result: "ok",
+    ip: "58.246.0.94",
+    meta: { version: "v3", bot: "ETH Mean Rev", request: "req_2c80aa1b" },
+  },
+];
+
+/** 类别筛选 chip（与原型 #catChips 顺序一致）。 */
+export const CAT_FILTERS: { key: string; label: string }[] = [
+  { key: "all", label: "全部" },
+  { key: "live", label: "实盘切换" },
+  { key: "risk", label: "风控" },
+  { key: "trade", label: "交易" },
+  { key: "bot", label: "Bot 控制" },
+  { key: "strategy", label: "策略" },
+  { key: "security", label: "安全 / API Key" },
+  { key: "system", label: "系统" },
+  { key: "auth", label: "认证" },
+];
+
+/** 角色中文标签（与原型三元判断一致）。 */
+export function roleLabel(role: RoleKey): string {
+  return role === "admin" ? "管理员" : role === "system" ? "系统" : "用户";
+}
+
+/** 事件 ID（与原型 eid 推导一致）。 */
+export function eventId(i: number): string {
+  return "evt_" + (8421 - i).toString(16) + "f" + (i + 3);
+}
+
+/** 链式签名哈希（与原型 sig 推导一致）。 */
+export function signatureHash(i: number): string {
+  return "sha256:" + (0xa3f0b1 + i * 7919).toString(16) + "…" + (0x9e + i).toString(16);
+}

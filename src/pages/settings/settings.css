@@ -1,0 +1,19 @@
+/* Settings 页专属样式（scope 到 .pg-settings，源自 Settings.html <style>）。 */
+.pg-settings .sw-list {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pg-settings .sw-opt {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.pg-settings .sw-opt.on {
+  border-color: var(--text);
+}
+.pg-settings .seg-lg button {
+  padding: 9px 16px;
+}

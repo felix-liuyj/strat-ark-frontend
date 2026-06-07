@@ -1,0 +1,7 @@
+/* Dashboard 页专属样式（scope 到 .pg-dashboard）。
+   源 Dashboard.html 无 <style> 块，仅用内联样式；但 .m-k 内的 .ic 配色类
+   ico-brand/green/blue/amber 原定义在 site.css（本项目未加载），故在此补回。 */
+.pg-dashboard .ico-brand { background: rgba(94, 234, 212, 0.12); color: var(--brand); }
+.pg-dashboard .ico-blue { background: rgba(59, 130, 246, 0.12); color: var(--blue-soft); }
+.pg-dashboard .ico-green { background: rgba(34, 197, 94, 0.12); color: var(--success); }
+.pg-dashboard .ico-amber { background: rgba(245, 158, 11, 0.12); color: var(--warn); }

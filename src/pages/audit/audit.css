@@ -1,0 +1,23 @@
+/* Audit Log 审计日志 · 页面专属样式（scope 到 .pg-audit） */
+.pg-audit .aud-actor { display:flex; align-items:center; gap:10px; }
+.pg-audit .aud-av { width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:11.5px;font-weight:700;flex:none;color:#04201C;background:linear-gradient(135deg,var(--blue),var(--brand-deep)); }
+.pg-audit .aud-av.sys { background:rgba(148,163,184,.16); color:var(--text-dim); }
+.pg-audit .aud-av.api { background:linear-gradient(135deg,var(--warn),#B45309); color:#2a1503; }
+.pg-audit .role-tag { font-size:10.5px; font-weight:600; padding:1px 7px; border-radius:999px; background:rgba(148,163,184,.1); color:var(--text-dim); border:1px solid var(--line); white-space:nowrap; }
+.pg-audit .role-tag.admin { color:#FCD34D; background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.3); }
+.pg-audit .audit-row { cursor:pointer; }
+.pg-audit .audit-row .chev { color:var(--text-mut); transition:transform .2s; flex:none; }
+.pg-audit .audit-row.open .chev { transform:rotate(90deg); }
+.pg-audit .aud-detail > td { padding:0; border-bottom:1px solid var(--line-soft); background:rgba(148,163,184,.03); }
+.pg-audit .aud-detail .adw { padding:16px 20px 18px; }
+.pg-audit .aud-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px 36px; max-width:880px; }
+.pg-audit .aud-meta .row { display:flex; gap:14px; }
+.pg-audit .aud-meta .k { color:var(--text-mut); font-size:11.5px; width:108px; flex:none; padding-top:1px; }
+.pg-audit .aud-meta .v { font-family:var(--font-mono); font-size:12.5px; color:var(--text-dim); word-break:break-all; }
+.pg-audit .aud-meta .v.add { color:var(--success); }
+.pg-audit .aud-meta .v.rem { color:var(--danger); }
+.pg-audit .aud-sig { margin-top:14px; padding-top:12px; border-top:1px solid var(--line-soft); display:flex; align-items:center; gap:9px; font-size:12px; color:var(--text-mut); }
+.pg-audit .aud-sig svg { color:var(--brand); flex:none; }
+.pg-audit .aud-sig .mono { font-family:var(--font-mono); color:var(--text-dim); }
+.pg-audit td.cat-cell, .pg-audit td.res-cell { white-space:nowrap; }
+@media (max-width:1100px){ .pg-audit .aud-meta { grid-template-columns:1fr; } }

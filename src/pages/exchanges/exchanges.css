@@ -1,0 +1,10 @@
+/* Exchange Accounts 交易所账户 · 页面专属样式（scope 到 .pg-exchanges） */
+.pg-exchanges .ex-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.pg-exchanges .ex-card .ex-head { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.pg-exchanges .ex-logo { width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none; }
+.pg-exchanges .ex-check { display:flex; align-items:center; gap:9px; padding:8px 0; font-size:13px; }
+.pg-exchanges .ex-check svg { flex:none; }
+.pg-exchanges .ex-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; padding-top:16px; border-top:1px solid var(--line); }
+.pg-exchanges .add-ex { border:1px dashed var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:280px; border-radius:var(--r-lg); cursor:pointer; transition:border-color .2s; color:var(--text-dim); }
+.pg-exchanges .add-ex:hover { border-color:var(--line-hi); color:var(--text); }
+@media (max-width:1000px){ .pg-exchanges .ex-grid{ grid-template-columns:1fr; } }

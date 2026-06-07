@@ -1,0 +1,12 @@
+/* Market 页专属样式（源 Market.html <style>，scope 到 .pg-market）。 */
+.pg-market .mkt-chart-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.pg-market .mkt-px { font-family: var(--font-mono); font-size: 26px; font-weight: 700; }
+.pg-market .mover { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
+.pg-market .mover:last-child { border-bottom: 0; }
+.pg-market .mover .mi { width: 30px; height: 30px; border-radius: 8px; background: rgba(148, 163, 184, 0.08); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.pg-market .mover .mn { font-weight: 600; font-size: 13.5px; }
+.pg-market .mover .mp { margin-left: auto; font-family: var(--font-mono); font-weight: 600; font-size: 13.5px; }
+.pg-market .heat { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.pg-market .heat .hc { border-radius: 10px; padding: 12px; min-height: 74px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--line); }
+.pg-market .heat .hc .hs { font-weight: 700; font-size: 14px; }
+.pg-market .heat .hc .hp { font-family: var(--font-mono); font-size: 12.5px; }

@@ -1,0 +1,262 @@
+/* 登录页专属样式（scope 到 .pg-login，源自 Login.html <style>）。
+   注：源 body{overflow:hidden} 改为作用在 .pg-login 容器上，避免污染全局。 */
+.pg-login {
+  overflow: hidden;
+}
+.pg-login .login {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  min-height: 100vh;
+}
+/* ---- brand side ---- */
+.pg-login .lo-brand {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #0a1626 0%, #0b1220 60%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 44px 56px;
+  border-right: 1px solid var(--line);
+}
+.pg-login .lo-brand .grid-bg::before {
+  mask-image: radial-gradient(ellipse 90% 80% at 30% 40%, #000 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 30% 40%, #000 30%, transparent 80%);
+}
+.pg-login .lo-glow {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(45, 212, 191, 0.16), transparent 70%);
+  top: 30%;
+  left: 20%;
+  pointer-events: none;
+}
+.pg-login .lo-brand .logo {
+  position: relative;
+  z-index: 2;
+}
+.pg-login .lo-brand .logo svg {
+  height: 36px;
+}
+.pg-login .lo-brand .logo .wordmark {
+  font-size: 23px;
+}
+.pg-login .lo-hero {
+  position: relative;
+  z-index: 2;
+  max-width: 460px;
+}
+.pg-login .lo-hero .eyebrow {
+  margin-bottom: 22px;
+}
+.pg-login .lo-hero h1 {
+  font-size: 40px;
+  line-height: 1.12;
+}
+.pg-login .lo-hero h1 .grad {
+  background: linear-gradient(100deg, #5eead4, #60a5fa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pg-login .lo-hero p {
+  margin-top: 20px;
+  color: var(--text-dim);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.pg-login .lo-curve {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.pg-login .lo-points {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 26px;
+}
+.pg-login .lo-points .lp {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.pg-login .lo-points .lp .dt {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+/* ---- form side ---- */
+.pg-login .lo-form-wrap {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+.pg-login .lo-form {
+  width: 100%;
+  max-width: 380px;
+}
+.pg-login .lo-form h2 {
+  font-size: 27px;
+}
+.pg-login .lo-form .sub {
+  color: var(--text-dim);
+  font-size: 14.5px;
+  margin-top: 8px;
+  margin-bottom: 28px;
+}
+.pg-login .field {
+  margin-bottom: 16px;
+}
+.pg-login .field label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  margin-bottom: 7px;
+  font-weight: 500;
+}
+.pg-login .field .inp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgba(148, 163, 184, 0.04);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pg-login .field .inp:focus-within {
+  border-color: var(--line-hi);
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.1);
+}
+.pg-login .field .inp svg {
+  color: var(--text-mut);
+  flex: none;
+}
+.pg-login .field input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font-size: 14.5px;
+  font-family: var(--font-sans);
+}
+.pg-login .field input::placeholder {
+  color: var(--text-mut);
+}
+.pg-login .field .eye {
+  cursor: pointer;
+  color: var(--text-mut);
+}
+.pg-login .lo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 22px;
+  font-size: 13px;
+}
+.pg-login .lo-row label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.pg-login .lo-row a {
+  color: var(--brand);
+}
+.pg-login .lo-sso {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 22px 0;
+}
+.pg-login .sso-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgba(148, 163, 184, 0.04);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.18s;
+}
+.pg-login .sso-btn:hover {
+  border-color: var(--line-hi);
+  background: rgba(148, 163, 184, 0.08);
+}
+.pg-login .lo-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-mut);
+  font-size: 12px;
+  margin: 4px 0;
+}
+.pg-login .lo-or::before,
+.pg-login .lo-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.pg-login .lo-foot {
+  margin-top: 26px;
+  font-size: 13px;
+  color: var(--text-dim);
+  text-align: center;
+}
+.pg-login .lo-foot a {
+  color: var(--brand);
+  font-weight: 600;
+}
+.pg-login .lo-risk {
+  margin-top: 26px;
+}
+.pg-login .back-home {
+  position: absolute;
+  top: 28px;
+  right: 32px;
+  font-size: 13px;
+  color: var(--text-dim);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-login .back-home:hover {
+  color: var(--text);
+}
+@media (max-width: 880px) {
+  .pg-login .login {
+    grid-template-columns: 1fr;
+  }
+  .pg-login .lo-brand {
+    display: none;
+  }
+  .pg-login {
+    overflow: auto;
+  }
+}
+
+/* ---- 演示账号（三角色 mock 一键登录） ---- */
+.lo-demo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.lo-demo-t { font-size: 11.5px; color: var(--text-mut); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; margin-bottom: 10px; }
+.lo-demo-grid { display: flex; flex-direction: column; gap: 8px; }
+.lo-demo-btn { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(148, 163, 184, .03); cursor: pointer; font-family: inherit; text-align: left; transition: border-color .16s, background .16s; }
+.lo-demo-btn:hover { border-color: var(--line-hi); background: rgba(94, 234, 212, .05); }
+.lo-demo-av { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, var(--blue), var(--brand-deep)); color: #04201C; }
+.lo-demo-meta { display: flex; flex-direction: column; min-width: 0; }
+.lo-demo-meta b { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.lo-demo-meta small { font-size: 11.5px; color: var(--text-mut); }

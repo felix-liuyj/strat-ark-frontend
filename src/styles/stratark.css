@@ -1,0 +1,301 @@
+/* =========================================================================
+   策舟 StratArk · Design System
+   Built from the brand guide. Dark fintech, low-noise, high-density.
+   ========================================================================= */
+
+/* ---- Fonts ---- */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;450;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+/* =========================================================================
+   Tokens
+   ========================================================================= */
+:root {
+  /* Core palette (brand guide §6.2) */
+  --bg:        #0B1220;   /* 深夜蓝黑 */
+  --bg-grad-1: #0B1220;
+  --bg-grad-2: #0A1A2A;
+  --panel:     #101B2D;   /* card / surface */
+  --panel-2:   #0E1726;
+  --panel-hi:  #15243A;   /* raised / hover */
+  --line:      rgba(148, 163, 184, 0.14);
+  --line-soft: rgba(148, 163, 184, 0.08);
+  --line-hi:   rgba(94, 234, 212, 0.30);
+
+  --brand:     #5EEAD4;   /* 科技青 */
+  --brand-dim: #2DD4BF;
+  --logo-teal: #3BD9D7;   /* exact logo teal */
+  --logo-blue: #3285E8;   /* exact logo blue */
+  --brand-deep:#0D9488;
+  --blue:      #3B82F6;   /* 信号蓝 */
+  --blue-soft: #60A5FA;
+  --success:   #22C55E;   /* 盈利绿 */
+  --danger:    #EF4444;   /* 风险红 */
+  --warn:      #F59E0B;   /* 琥珀橙 */
+
+  --text:      #F8FAFC;   /* 冷白 */
+  --text-dim:  #94A3B8;   /* 灰蓝 */
+  --text-mut:  #64748B;
+
+  /* Glows */
+  --glow-brand: 0 0 0 1px rgba(94,234,212,.18), 0 12px 40px -12px rgba(45,212,191,.45);
+  --glow-blue:  0 0 0 1px rgba(59,130,246,.20), 0 12px 40px -14px rgba(59,130,246,.5);
+
+  /* Type */
+  --font-display: 'Manrope', 'Noto Sans SC', system-ui, sans-serif;
+  --font-sans:    'Inter', 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radii & spacing */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+
+  --shadow-card: 0 1px 0 0 rgba(255,255,255,.03) inset, 0 18px 50px -28px rgba(0,0,0,.8);
+  --maxw: 1240px;
+
+  /* themeable surfaces (dark defaults) */
+  --tint: 14, 23, 38;
+  --panel-bg: linear-gradient(180deg, rgba(21,36,58,.55), rgba(14,23,38,.65));
+  --side-bg: linear-gradient(180deg, #0C1626, #0A1320);
+  --topbar-bg: rgba(11,18,32,.78);
+  --nav-bg: rgba(11,18,32,.55);
+  --nav-bg-scrolled: rgba(9,15,26,.85);
+}
+
+/* =========================================================================
+   Light theme
+   ========================================================================= */
+:root[data-theme="light"] {
+  --bg:        #EEF2F8;
+  --bg-grad-1: #FFFFFF;
+  --bg-grad-2: #E9EFF7;
+  --panel:     #FFFFFF;
+  --panel-2:   #F6F9FC;
+  --panel-hi:  #EDF2F8;
+  --line:      rgba(15,23,42,.10);
+  --line-soft: rgba(15,23,42,.06);
+  --line-hi:   rgba(13,148,136,.40);
+
+  --brand:     #0E9E8E;
+  --brand-dim: #0C857A;
+  --text:      #0B1220;
+  --text-dim:  #475569;
+  --text-mut:  #5C6B83;
+
+  --shadow-card: 0 1px 2px rgba(15,23,42,.05), 0 12px 30px -20px rgba(15,23,42,.22);
+  --tint: 248, 250, 252;
+  --panel-bg: #FFFFFF;
+  --side-bg: linear-gradient(180deg, #FFFFFF, #F4F8FC);
+  --topbar-bg: rgba(255,255,255,.82);
+  --nav-bg: rgba(255,255,255,.7);
+  --nav-bg-scrolled: rgba(255,255,255,.9);
+}
+/* light-mode badge/pill legibility (tints tuned for dark need darker text on white) */
+:root[data-theme="light"] .badge-run { color: #15803D; }
+:root[data-theme="light"] .badge-dry, :root[data-theme="light"] .mode-dry { color: #1D4ED8; }
+:root[data-theme="light"] .badge-live { color: #B91C1C; }
+:root[data-theme="light"] .badge-warn { color: #B45309; }
+:root[data-theme="light"] .badge-neutral { color: #475569; }
+:root[data-theme="light"] .pos { color: #15803D; }
+:root[data-theme="light"] .neg { color: #DC2626; }
+/* catch-all: hardcoded pastel inline text (tuned for dark) → readable on white */
+:root[data-theme="light"] [style*="color:#86EFAC"] { color: #15803D !important; }
+:root[data-theme="light"] [style*="color:#93C5FD"] { color: #1D4ED8 !important; }
+:root[data-theme="light"] [style*="color:#FCD34D"] { color: #B45309 !important; }
+:root[data-theme="light"] [style*="color:#FCA5A5"] { color: #DC2626 !important; }
+:root[data-theme="light"] [style*="color:#5EEAD4"] { color: #0E9E8E !important; }
+
+/* light-mode high-contrast buttons: white text on solid brand/danger/blue */
+:root[data-theme="light"] .btn-primary { background: linear-gradient(180deg, #12A897, #0C857A); color: #fff; box-shadow: 0 8px 22px -12px rgba(13,148,136,.55); }
+:root[data-theme="light"] .btn-primary:hover { box-shadow: 0 12px 26px -12px rgba(13,148,136,.7); }
+:root[data-theme="light"] .btn-danger { background: linear-gradient(180deg, #EF4444, #DC2626); color: #fff; }
+:root[data-theme="light"] .btn-blue { background: linear-gradient(180deg, #3B82F6, #2563EB); color: #fff; }
+:root[data-theme="light"] .estop { background: linear-gradient(180deg, #EF4444, #DC2626); color: #fff; }
+/* status pill + tinted icon helpers used on admin pages */
+.mode-ok { color: #86EFAC; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); }
+.mode-ok .dot { background: var(--success); }
+:root[data-theme="light"] .mode-ok { color: #15803D; }
+.ico-red { background: rgba(239,68,68,.12); color: #FCA5A5; }
+:root[data-theme="light"] .ico-red { color: #DC2626; }
+
+/* =========================================================================
+   Reset / base
+   ========================================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv05" 1, "ss01" 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; }
+::selection { background: rgba(94,234,212,.28); color: #fff; }
+
+h1, h2, h3, h4 { font-family: var(--font-display); margin: 0; line-height: 1.08; letter-spacing: -0.02em; font-weight: 800; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-feature-settings: "tnum" 1; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* =========================================================================
+   Layout helpers
+   ========================================================================= */
+.container { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 28px; }
+.section { position: relative; }
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--brand);
+}
+.eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--brand); opacity: .7; }
+
+/* =========================================================================
+   Buttons
+   ========================================================================= */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  height: 46px; padding: 0 22px; border-radius: var(--r-md);
+  font-weight: 600; font-size: 15px; border: 1px solid transparent;
+  transition: transform .18s cubic-bezier(.22,1,.36,1), box-shadow .25s, background .2s, border-color .2s;
+  white-space: nowrap;
+}
+.btn:active { transform: translateY(1px) scale(.99); }
+.btn-primary {
+  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-dim) 100%);
+  color: #04201C; box-shadow: 0 10px 30px -12px rgba(45,212,191,.7);
+}
+.btn-primary:hover { box-shadow: 0 16px 40px -12px rgba(45,212,191,.85); transform: translateY(-1px); }
+.btn-ghost { background: rgba(148,163,184,.06); color: var(--text); border-color: var(--line); }
+.btn-ghost:hover { background: rgba(148,163,184,.12); border-color: var(--line-hi); }
+.btn-sm { height: 38px; padding: 0 16px; font-size: 13.5px; border-radius: 10px; }
+.btn-blue { background: linear-gradient(180deg, var(--blue-soft), var(--blue)); color: #061427; box-shadow: 0 10px 30px -14px rgba(59,130,246,.8); }
+.btn-danger { background: linear-gradient(180deg, #F87171, var(--danger)); color: #2a0606; }
+
+/* icon button (shared) */
+.icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: rgba(148,163,184,.05); display: grid; place-items: center; color: var(--text-dim); position: relative; transition: all .18s; cursor: pointer; }
+.icon-btn:hover { color: var(--text); border-color: var(--line-hi); }
+
+/* =========================================================================
+   Cards / panels
+   ========================================================================= */
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+.panel-pad { padding: 22px; }
+
+/* =========================================================================
+   Status badges
+   ========================================================================= */
+.badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 26px; padding: 0 11px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; letter-spacing: .01em;
+  border: 1px solid transparent; font-family: var(--font-sans);
+  white-space: nowrap;
+}
+.badge .dot { width: 7px; height: 7px; border-radius: 50%; }
+.badge-run    { color: #86EFAC; background: rgba(34,197,94,.12);  border-color: rgba(34,197,94,.3); }
+.badge-run .dot { background: var(--success); box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: pulse 2s infinite; }
+.badge-dry    { color: #93C5FD; background: rgba(59,130,246,.12); border-color: rgba(59,130,246,.3); }
+.badge-dry .dot { background: var(--blue-soft); }
+.badge-live   { color: #FCA5A5; background: rgba(239,68,68,.12);  border-color: rgba(239,68,68,.35); }
+.badge-live .dot { background: var(--danger); box-shadow: 0 0 0 0 rgba(239,68,68,.6); animation: pulse 1.6s infinite; }
+.badge-warn   { color: #FCD34D; background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.3); }
+.badge-warn .dot { background: var(--warn); }
+.badge-neutral{ color: var(--text-dim); background: rgba(148,163,184,.08); border-color: var(--line); }
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 currentColor; }
+  70%  { box-shadow: 0 0 0 6px rgba(0,0,0,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); }
+}
+
+/* number tone */
+.pos { color: var(--success); }
+.neg { color: var(--danger); }
+
+/* =========================================================================
+   Grid background motif (星图 / 网格)
+   ========================================================================= */
+.grid-bg {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+.grid-bg::before {
+  content: ""; position: absolute; inset: -2px;
+  background-image:
+    linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 30%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 30%, transparent 78%);
+}
+
+/* =========================================================================
+   Logo lockup
+   ========================================================================= */
+.logo { display: inline-flex; align-items: center; gap: 11px; }
+.logo svg, .logo .mark { height: 34px; width: auto; display: block; flex: none; }
+.logo .wordmark { font-family: var(--font-display); font-weight: 800; font-size: 21px; letter-spacing: -.02em; }
+.logo .wordmark .ark { color: var(--logo-teal); }
+.logo .cn { font-family: var(--font-display); font-size: 13px; color: var(--text-dim); letter-spacing: .26em; font-weight: 600; }
+
+/* =========================================================================
+   Brand wordmark — language toggle (StratArk in EN, 策舟 in ZH; never both)
+   Driven by <html lang> which the i18n engine sets.
+   ========================================================================= */
+/* Both variants are stacked in a single grid cell so the inactive one still
+   reserves its box — the logo area keeps the SAME width in both languages
+   (sized to the wider English wordmark). The ZH name is centered within that
+   reserved width with widened tracking so the characters never crowd. */
+.wordmark { display: inline-grid; align-items: center; }
+.wm-en, .wm-zh { grid-area: 1 / 1; }
+.wm-en { justify-self: start; }
+.wm-zh { justify-self: center; letter-spacing: .3em; margin-right: -.3em; }
+.wm-en .ark, .wm-zh .ark { color: var(--logo-teal); }
+/* toggle by visibility (not display) so width is preserved across languages */
+.wm-zh { visibility: hidden; }                  /* default (lang=zh handled below) */
+html[lang="zh"] .wm-en { visibility: hidden; }
+html[lang="zh"] .wm-zh { visibility: visible; }
+html[lang="en"] .wm-en { visibility: visible; }
+html[lang="en"] .wm-zh { visibility: hidden; }
+
+/* =========================================================================
+   Risk disclaimer
+   ========================================================================= */
+.risk-note {
+  font-size: 12.5px; color: var(--text-mut); line-height: 1.7;
+}
+.risk-strip {
+  border: 1px solid rgba(245,158,11,.25);
+  background: rgba(245,158,11,.05);
+  border-radius: var(--r-md);
+  padding: 14px 18px; display: flex; gap: 12px; align-items: flex-start;
+}
+.risk-strip svg { flex: none; color: var(--warn); margin-top: 2px; }
+
+/* =========================================================================
+   Reveal animation base (GSAP toggles via [data-anim]) — graceful fallback
+   ========================================================================= */
+[data-reveal] { opacity: 0; }
+/* 设计稿原文此处为一处空规则 + 误并入选择器列表的 @media（无视觉作用），拆成合法的等价空规则。 */
+.no-anim [data-reveal] { }
+@media (prefers-reduced-motion: reduce) { }
+.gsap-ready [data-reveal] { opacity: 0; }
+
+/* utility */
+.muted { color: var(--text-dim); }
+.tiny { font-size: 12.5px; }
+.divider { height: 1px; background: var(--line); border: 0; margin: 0; }
