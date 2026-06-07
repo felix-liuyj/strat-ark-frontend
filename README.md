@@ -1,18 +1,44 @@
-# StratArk Frontend
+# 策舟 StratArk · Frontend
 
-策舟 StratArk 管理端前端。基于设计稿（`assets/design/StratArk-handoff.zip`）以 React 实现，**像素级**还原 StratArk 设计系统。
+<p align="center">
+  <strong>AI 加密资产量化交易平台 · 管理端前端</strong>
+  <br />
+  React 18 + TypeScript（strict）· Vite 6 · React Router 6 · GSAP。
+  基于设计稿像素级还原 StratArk 设计系统；21 个业务页面 + 共享应用骨架（侧栏 / 顶栏 / 主题 / 语言 / 弹窗），内置 Mock 鉴权与订阅模拟，接口为后端接入预留。
+</p>
 
-已完整实现设计稿全部 **19 个页面** 及共享应用骨架（侧栏 / 顶栏 / 主题 / 语言 / 弹窗系统）：仪表盘、行情 / 行情详情、AI 投研、信号中心、策略库、回测中心、机器人 / 机器人详情 / 创建向导、交易记录、风控中心、交易所账户、引擎管理、审计日志、通知、设置、个人中心、登录（独立页）。
+## 目录
 
-## 技术栈
-
-- React 18 + TypeScript（strict）
-- Vite 6
-- React Router 6
-- GSAP + @gsap/react（入场动画、计数、弹窗进出场）
-- 设计系统：移植自设计稿的 `stratark.css` / `app.css` + 页面专属 `engine.css`（非 Tailwind/MUI，确保与设计稿 1:1）
+- [快速开始](#快速开始)
+- [演示账号](#演示账号)
+- [项目结构](#项目结构)
+- [页面与路由](#页面与路由)
+- [核心能力](#核心能力)
+- [设计映射说明](#设计映射说明)
+- [与后端对接](#与后端对接)
+- [技术栈](#技术栈)
+- [文档与部署](#文档与部署)
+- [联系方式](#联系方式)
 
 ## 快速开始
+
+### 方式一：Docker Compose（推荐，一键全栈）
+
+在仓库上层根目录（`strat-ark/`，含 `docker-compose.yml`）执行：
+
+```sh
+docker compose up -d --build
+docker compose exec backend python -m scripts.seed   # 后端演示账号 + 内置策略（可选）
+```
+
+- 前端：<http://localhost:3000>
+- 后端 API 文档：<http://localhost:8000/docs>
+
+> 前端镜像为 Vite 构建 → nginx 静态托管，API 基址经 build arg `VITE_API_BASE_URL` 注入（默认 `http://localhost:8000`）。
+
+### 方式二：本地开发
+
+环境要求：Node.js 20+（对齐构建镜像 `node:20-alpine`）、npm。
 
 ```sh
 npm install
@@ -27,31 +53,108 @@ npm run typecheck  # 仅类型检查
 npm run preview    # 预览生产构建
 ```
 
-## 目录结构
+## 演示账号
+
+前端为纯 Mock 鉴权：**无需密码**，在登录页或顶栏账号菜单选择账号即切换身份。三个角色与后端 `scripts/seed` 对齐：
+
+| 账号 | 邮箱 | 角色 | 套餐 | 可见范围 |
+|---|---|---|---|---|
+| Alex Chen | `alex@stratark.io` | 管理员 admin | Pro | 全部，含引擎管理 / 审计日志（默认登录账号） |
+| Wei Zhang | `wei@stratark.io` | 普通用户 user | Free | 普通页面（无引擎 / 审计） |
+| Lin Yu | `lin@stratark.io` | 订阅用户 user | Pro | 普通页面 + 订阅权益 |
+
+> `/engines`、`/audit` 由 `RequireAdmin` 守卫，非管理员访问重定向至仪表盘；套餐可在定价页 `/pricing` 模拟切换。身份与套餐持久化在 `stratark-account` / `stratark-plan-overrides`。（后端登录密码统一 `strategy123`，前端 Mock 无需密码。）
+
+## 项目结构
 
 ```text
-src/
-├── main.tsx                  # 入口（BrowserRouter + UIProvider）
-├── App.tsx                   # 路由表
-├── styles/                   # 移植的设计系统 CSS（stratark / app）
-├── theme/theme.ts            # 主题（深/浅/自动），对接 index.html FOUC 预解析脚本
-├── i18n/i18n.ts              # 语言（中/英），驱动 <html lang> 与 wordmark
-├── ui/                       # StratArkUI：modal / confirm / toast（GSAP）
-├── shell/                    # AppShell / Sidebar / Topbar / AccountMenu / 导航数据
-├── hooks/useReveal.ts        # data-rise 入场动画
-├── components/               # 设计系统控件：Badge/Switch/Seg/Stepper/Chips/CountUp/Meter/Field/Flash
-└── pages/
-    ├── Placeholder.tsx       # 仅作 404 兜底
-    ├── dashboard/ market/ market-detail/ ai-research/ signals/ strategy/
-    ├── backtest/ bots/ bot-detail/ bot-wizard/ trades/ risk/
-    ├── exchanges/ engine-management/ audit/ notifications/ settings/ user/
-    └── login/                # 独立认证页（无侧栏/顶栏）
+strat-ark-frontend/
+├── src/
+│   ├── main.tsx              # 入口（BrowserRouter → AuthProvider → UIProvider → App）
+│   ├── App.tsx              # 路由表（含 RequireAdmin 管理员守卫）
+│   ├── auth/auth.tsx        # Mock 鉴权：三角色账号 / 当前用户 / 套餐（useSyncExternalStore + localStorage）
+│   ├── subscription/        # 订阅模拟：plans.ts（套餐目录）+ useSubscription.ts
+│   ├── theme/theme.ts       # 主题（深 / 浅 / 自动），对接 index.html 主题预解析脚本
+│   ├── i18n/               # 语言（中 / 英）：i18n.ts + dict.ts + dict/（源串式 t()）
+│   ├── ui/                 # StratArkUI：UIProvider（modal / confirm / toast，GSAP）+ icons + types
+│   ├── shell/             # AppShell / Sidebar / Topbar / AccountMenu / 导航数据
+│   ├── hooks/useReveal.ts  # data-rise 入场动画（含后台标签页节流兜底）
+│   ├── components/         # 设计系统控件：Badge/Switch/Seg/Stepper/Chips/CountUp/Meter/Field/Flash/Ptabs
+│   ├── styles/            # 移植的设计系统 CSS（stratark / app / controls）
+│   └── pages/             # 业务页面（见「页面与路由」）
+├── public/                 # 静态资源
+├── index.html              # HTML 模板（含主题 FOUC 预解析脚本）
+├── vite.config.ts          # Vite 配置（端口 3000，@ → src 别名）
+├── Dockerfile              # 多阶段：Vite 构建 → nginx 托管
+└── nginx.conf              # SPA history 回退 + 静态资源缓存
 ```
 
 每个页面目录形如 `pages/<slug>/<Name>Page.tsx`，页面专属样式 `pages/<slug>/<slug>.css` 统一 scope 到 `.pg-<slug>` 前缀以隔离全局污染；较复杂页面另有 `data.ts` 抽离静态示例数据。
+
+## 页面与路由
+
+| 页面 | 路径 | 可见性 | 对应后端域 |
+|---|---|---|---|
+| 落地页 Home | `/` | 公开（无骨架） | — |
+| 登录 Login | `/login` | 公开（无骨架） | auth |
+| 仪表盘 Dashboard | `/dashboard` | 应用内 | 聚合多域 |
+| 行情 Market | `/market` | 应用内 | market |
+| 行情详情 Market Detail | `/market-detail` | 应用内 | market |
+| AI 投研 AI Research | `/ai-research` | 应用内 | ai |
+| 信号中心 Signal Center | `/signals` | 应用内 | signals |
+| 策略库 Strategy Lab | `/strategy` | 应用内 | strategies |
+| 回测中心 Backtest | `/backtest` | 应用内 | backtests |
+| 机器人 Bots | `/bots` | 应用内 | bots |
+| 机器人详情 Bot Detail | `/bot-detail` | 应用内 | bots |
+| 创建向导 Bot Wizard | `/bot-wizard` | 应用内 | bots |
+| 交易记录 Trades | `/trades` | 应用内 | trades |
+| 风控中心 Risk Center | `/risk` | 应用内 | risk |
+| 交易所账户 Exchanges | `/exchanges` | 应用内 | exchanges |
+| 定价 Pricing | `/pricing` | 应用内 | subscription |
+| 引擎管理 Engine | `/engines` | 仅管理员 | engine |
+| 审计日志 Audit Log | `/audit` | 仅管理员 | audit |
+| 通知 Notifications | `/notifications` | 应用内 | notification |
+| 设置 Settings | `/settings` | 应用内 | settings |
+| 个人中心 User Center | `/user` | 应用内 | user_center |
+
+共 21 个业务页面（2 个独立公开页 + 19 个应用骨架内页面），`*` 兜底 404（`Placeholder`）。除 `/engines`、`/audit` 由 `RequireAdmin` 守卫外，Mock 模式下其余应用页均可访问。
+
+## 核心能力
+
+- **路由 + 角色守卫**：React Router 6；`RequireAdmin` 将非管理员对 `/engines`、`/audit` 的访问重定向至仪表盘。
+- **Mock 鉴权（无后端）**：三角色账号 + 当前用户 + 套餐，`useSyncExternalStore` 驱动、`localStorage` 持久化；`getSnapshot` 以 `id:plan` 为 key 缓存引用避免无限渲染。
+- **i18n（中 / 英）**：源串式 `t()`（以中文源串为 key，dict 分组合并），驱动 `<html lang>` 与 wordmark，渲染前 `applyLang()`。
+- **主题（深 / 浅 / 自动）**：`theme.ts` + index.html FOUC 预解析，持久化 `stratark-theme`。
+- **弹窗系统 StratArkUI**：`UIProvider` 统一 modal / confirm / toast，GSAP 进出场。
+- **订阅模拟**：`subscription/` 套餐目录 + `useSubscription`，定价页切换仅更新本地套餐 override，**绝不接入真实支付**（与后端「模拟计费」一致）。
+- **GSAP 动画**：入场（`useReveal` / `data-rise`）、数字滚动（`CountUp`）、弹窗进出场；含后台标签页 rAF 节流兜底（`gsap.ticker.frame < 6` 时强制落到最终态），并适配 `prefers-reduced-motion`。
+- **设计系统 1:1**：移植自设计稿的 `stratark.css` / `app.css` / `controls.css`，页面专属样式 scope 到 `.pg-<slug>`（非 Tailwind / MUI，确保与设计稿一致）。
 
 ## 设计映射说明
 
 - 设计稿 `Engine Management.html` 中「连接设置 / 编辑配置 / 高级操作」三个子视图在原型里以隐藏 `eng-view` + 点击克隆进弹窗呈现；本实现直接将对应 React 视图渲染进 `UIProvider` 弹窗，视觉与交互一致。
 - 监控视图（指标 / Pods / 资源依赖 / Bot 或 Agent 编排 / 日志）由 `pages/engine-management/data.ts` 的类型化数据驱动，两套引擎复用同一套展示组件。
 - 主题 / 语言 / 侧栏折叠分别持久化在 `stratark-theme` / `stratark-lang` / `stratark-sidebar`（与设计稿键名一致）。
+
+## 与后端对接
+
+当前 `src/` 为纯前端 Mock，可独立运行与演示，迁移到真实后端的路径如下：
+
+- **鉴权**：将 `auth/auth.tsx` 的状态读写（`readCurrentId` / `writeState` 等）换为 API 调用，组件侧 `useAuth` 接口不变。
+- **数据**：各页面的 `data.ts` 静态示例数据替换为接口请求，对应后端业务域见上表。
+- **API 基址**：走 `VITE_API_BASE_URL`（`Dockerfile` build arg / `docker-compose` `args` 注入，默认 `http://localhost:8000`），代码中以 `import.meta.env.VITE_API_BASE_URL` 读取；当前 src 尚未消费，故本地开发无需 `.env`。
+- **CORS**：后端默认放行 `http://localhost:3000`（见根 `docker-compose.yml` 的 `CORS_ORIGINS`），与本前端 dev 端口一致。
+
+## 技术栈
+
+React 18 · TypeScript（strict）· Vite 6 · React Router 6 · GSAP + @gsap/react · 设计系统 CSS（stratark / app / controls，非 Tailwind / MUI）。
+
+## 文档与部署
+
+- 本地预览：`npm run build && npm run preview`
+- 容器化：[`Dockerfile`](Dockerfile)（`node:20` 构建 → `nginx:alpine` 托管），[`nginx.conf`](nginx.conf) 提供 SPA history 回退与静态资源缓存
+- 全栈编排：仓库上层根目录 `docker-compose.yml`（postgres + redis + backend + frontend）
+
+## 联系方式
+
+Felix Liu - felixliuyj@gmail.com
