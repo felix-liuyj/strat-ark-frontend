@@ -2,6 +2,8 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 
+const DEFAULT_ALLOWED_HOSTS = ["sta.cambria-tech.com"];
+
 function readPort(value: string | undefined, fallback: number): number {
   const port = Number(value);
   return Number.isInteger(port) && port > 0 ? port : fallback;
@@ -15,6 +17,11 @@ function readBase(value: string | undefined): string {
   if (!value) return "/";
   const prefixed = value.startsWith("/") ? value : `/${value}`;
   return prefixed.endsWith("/") ? prefixed : `${prefixed}/`;
+}
+
+function readAllowedHosts(value: string | undefined): string[] {
+  const hosts = value?.split(",").map((host) => host.trim()).filter(Boolean) ?? [];
+  return Array.from(new Set([...DEFAULT_ALLOWED_HOSTS, ...hosts]));
 }
 
 function htmlEnvPlugin(env: Record<string, string>): Plugin {
@@ -43,6 +50,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: readPort(env.VITE_DEV_PORT, 3000),
       host: readHost(env.VITE_DEV_HOST),
+      allowedHosts: readAllowedHosts(env.VITE_ALLOWED_HOSTS),
     },
     preview: {
       port: readPort(env.VITE_PREVIEW_PORT, 3000),
