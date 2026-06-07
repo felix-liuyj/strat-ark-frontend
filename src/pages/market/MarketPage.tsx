@@ -4,7 +4,7 @@ import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useT } from "@/i18n/i18n";
 import { Seg } from "@/components/Seg";
-import { CANDLES, CANDLE_H, CANDLE_W, HEAT_DATA, WATCHLIST, heatTone, sparkPoints, sparkUp } from "@/pages/market/data";
+import { CANDLES, CANDLE_H, CANDLE_W, HEAT_DATA, WATCHLIST, heatTone, sparkPoints, sparkUp, type MarketSignal } from "@/pages/market/data";
 import "@/pages/market/market.css";
 
 /** 自选行情过滤分类（对应 Watchlist 的 chips 单选；label 为 i18n key，渲染处过 t）。 */
@@ -14,6 +14,35 @@ const WATCH_TABS: { key: WatchFilter; label: string }[] = [
   { key: "spot", label: "market.tab.spot" },
   { key: "futures", label: "market.tab.futures" },
 ];
+
+const SIGNAL_LABELS: Record<MarketSignal, string> = {
+  watch: "status.watch",
+  long: "signals.side.long",
+  neutral: "signals.side.neutral",
+  avoid: "market.signal.avoid",
+};
+
+function TrendIcon({ direction }: { direction: "up" | "down" }) {
+  const path = direction === "up" ? "m6 14 6-6 6 6" : "m6 10 6 6 6-6";
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}
+
+function TokenIcon({ tone }: { tone: "btc" | "sol" | "avax" | "link" | "doge" | "ada" }) {
+  const inner = tone === "link" ? <path d="M12 3.7 19 7.8v8.4l-7 4.1-7-4.1V7.8l7-4.1Z" /> : <circle cx="12" cy="12" r="6.2" />;
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      {inner}
+      {tone === "btc" && <path d="M10 7v10M13.8 7.5c1.5.2 2.4.9 2.4 2s-.9 1.8-2.3 2M10 11.5h4.3c1.6 0 2.6.8 2.6 2.2 0 1.5-1 2.3-2.8 2.3H10M8.4 7h5M8.4 17h5" />}
+      {tone === "avax" && <path d="m12 7 5 9H7l5-9Z" />}
+      {tone === "doge" && <path d="M8.5 12h6M10 7v10h2.5a5 5 0 0 0 0-10H10Z" />}
+      {tone === "ada" && <path d="M12 8.8v.01M8.9 10.5v.01M15.1 10.5v.01M9.7 14.7v.01M14.3 14.7v.01" />}
+    </svg>
+  );
+}
 
 /** 顶栏右侧：模拟盘标识 + 通知铃。 */
 function TopbarRight() {
@@ -73,21 +102,21 @@ export function MarketPage() {
             <div className="m-k">{t("market.totalCap")}</div>
             <div className="m-v">$2.38T</div>
             <div className="m-d">
-              <span className="pos">▲ +1.8%</span> 24h
+              <span className="pos"><TrendIcon direction="up" /> +1.8%</span> 24h
             </div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">{t("market.volume24h")}</div>
             <div className="m-v">$98.2B</div>
             <div className="m-d">
-              <span className="neg">▼ -4.1%</span> 24h
+              <span className="neg"><TrendIcon direction="down" /> -4.1%</span> 24h
             </div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">{t("market.btcDominance")}</div>
             <div className="m-v">54.2%</div>
             <div className="m-d">
-              <span className="pos">▲ +0.3%</span> 24h
+              <span className="pos"><TrendIcon direction="up" /> +0.3%</span> 24h
             </div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
@@ -104,11 +133,11 @@ export function MarketPage() {
           <div className="panel card" data-rise data-order={3}>
             <div className="mkt-chart-head">
               <div className="bot-ico" style={{ background: "rgba(245,158,11,.14)", color: "var(--warn)" }}>
-                ₿
+                <TokenIcon tone="btc" />
               </div>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>BTC/USDT</div>
-                <div className="tiny muted">Bitcoin · Binance</div>
+                <div className="tiny muted">{t("market.btcVenue")}</div>
               </div>
               <div style={{ marginLeft: 8 }}>
                 <div className="mkt-px">$68,610</div>
@@ -133,7 +162,7 @@ export function MarketPage() {
             </div>
             <div className="mover">
               <span className="mi" style={{ color: "#F59E0B" }}>
-                ◎
+                <TokenIcon tone="sol" />
               </span>
               <div>
                 <div className="mn">SOL/USDT</div>
@@ -143,7 +172,7 @@ export function MarketPage() {
             </div>
             <div className="mover">
               <span className="mi" style={{ color: "#22C55E" }}>
-                ◈
+                <TokenIcon tone="avax" />
               </span>
               <div>
                 <div className="mn">AVAX/USDT</div>
@@ -153,7 +182,7 @@ export function MarketPage() {
             </div>
             <div className="mover">
               <span className="mi" style={{ color: "#60A5FA" }}>
-                ⬡
+                <TokenIcon tone="link" />
               </span>
               <div>
                 <div className="mn">LINK/USDT</div>
@@ -166,7 +195,7 @@ export function MarketPage() {
             </div>
             <div className="mover">
               <span className="mi" style={{ color: "#94A3B8" }}>
-                ◐
+                <TokenIcon tone="doge" />
               </span>
               <div>
                 <div className="mn">DOGE/USDT</div>
@@ -176,7 +205,7 @@ export function MarketPage() {
             </div>
             <div className="mover">
               <span className="mi" style={{ color: "#94A3B8" }}>
-                ◑
+                <TokenIcon tone="ada" />
               </span>
               <div>
                 <div className="mn">ADA/USDT</div>
@@ -245,7 +274,7 @@ export function MarketPage() {
                     <td>
                       <span className={`badge badge-${r.badge}`} style={{ height: 22 }}>
                         <span className="dot" />
-                        {r.signal}
+                        {t(SIGNAL_LABELS[r.signal])}
                       </span>
                     </td>
                     <td style={{ textAlign: "right" }}>
@@ -255,7 +284,7 @@ export function MarketPage() {
                         to="/market-detail"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {t("common.detail")}
+                        {t("market.detail")}
                       </Link>
                     </td>
                   </tr>

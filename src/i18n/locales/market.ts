@@ -8,6 +8,8 @@ export const dict = {
     "market.title": "Market 行情",
     "market.subtitle": "实时行情与市场概览 · 数据延迟约 2s",
     "market.modeDry": "Dry-run 模拟盘",
+    "market.detail": "详情",
+    "market.btcVenue": "Bitcoin · Binance",
     /* 自选过滤 chips */
     "market.tab.all": "全部",
     "market.tab.spot": "现货 Spot",
@@ -27,6 +29,7 @@ export const dict = {
     "market.volume24hCol": "24h 成交额",
     "market.trend7d": "7D 走势",
     "market.aiSignal": "AI 信号",
+    "market.signal.avoid": "规避",
     /* 热力图 */
     "market.heatmap": "热力图",
     "market.by24hChange": "按 24h 涨跌幅",
@@ -35,6 +38,8 @@ export const dict = {
     "market.title": "Market",
     "market.subtitle": "Live quotes & market overview · ~2s delay",
     "market.modeDry": "Dry-run",
+    "market.detail": "Detail",
+    "market.btcVenue": "Bitcoin · Binance",
     "market.tab.all": "All",
     "market.tab.spot": "Spot",
     "market.tab.futures": "Futures",
@@ -50,6 +55,7 @@ export const dict = {
     "market.volume24hCol": "24h Volume",
     "market.trend7d": "7D Trend",
     "market.aiSignal": "AI Signal",
+    "market.signal.avoid": "Avoid",
     "market.heatmap": "Market Heatmap",
     "market.by24hChange": "By 24h change",
   },

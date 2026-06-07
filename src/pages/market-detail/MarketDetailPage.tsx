@@ -7,12 +7,41 @@ import { Seg } from "@/components/Seg";
 import { ASKS, BIDS, CANDLES, CANDLE_H, CANDLE_W, TAPE, type ObRow } from "@/pages/market-detail/data";
 import "@/pages/market-detail/market-detail.css";
 
+function ArrowLeftIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+function BtcIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} aria-hidden="true">
+      <circle cx="12" cy="12" r="8" />
+      <path d="M10 7v10M13.8 7.5c1.5.2 2.4.9 2.4 2s-.9 1.8-2.3 2M10 11.5h4.3c1.6 0 2.6.8 2.6 2.2 0 1.5-1 2.3-2.8 2.3H10M8.4 7h5M8.4 17h5" />
+    </svg>
+  );
+}
+
 /** 顶栏标题：返回 Market 链接 + 标的名（折进 title 槽，保持 .tb-title 视觉）。 */
 function DetailTitle() {
+  const t = useT();
   return (
     <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
       <Link className="tiny" to="/market" style={{ color: "var(--text-dim)", display: "flex", alignItems: "center", gap: 5 }}>
-        ← Market
+        <ArrowLeftIcon />
+        {t("marketDetail.backToMarket")}
       </Link>
       <span>BTC/USDT</span>
     </span>
@@ -69,13 +98,14 @@ export function MarketDetailPage() {
             </span>
             <Link className="btn btn-primary btn-sm" to="/ai-research">
               {t("marketDetail.aiAnalysis")}
+              <ArrowRightIcon />
             </Link>
           </>
         }
       />
       <div className="content pg-market-detail" ref={contentRef}>
         <div className="md-head" data-rise data-order={1}>
-          <div className="md-ic">₿</div>
+          <div className="md-ic"><BtcIcon /></div>
           <div>
             <div className="md-px">$68,610</div>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
@@ -88,23 +118,23 @@ export function MarketDetailPage() {
           </div>
           <div className="md-stats">
             <div className="md-stat">
-              <div className="k">24h High</div>
+              <div className="k">{t("marketDetail.high24h")}</div>
               <div className="v pos">69,240</div>
             </div>
             <div className="md-stat">
-              <div className="k">24h Low</div>
+              <div className="k">{t("marketDetail.low24h")}</div>
               <div className="v neg">67,180</div>
             </div>
             <div className="md-stat">
-              <div className="k">24h Vol</div>
+              <div className="k">{t("marketDetail.vol24h")}</div>
               <div className="v">32.4B</div>
             </div>
             <div className="md-stat">
-              <div className="k">Funding</div>
+              <div className="k">{t("marketDetail.funding")}</div>
               <div className="v pos">+0.012%</div>
             </div>
             <div className="md-stat">
-              <div className="k">Open Interest</div>
+              <div className="k">{t("marketDetail.openInterest")}</div>
               <div className="v">$8.2B</div>
             </div>
           </div>
@@ -195,15 +225,15 @@ export function MarketDetailPage() {
           </div>
           <div className="panel card" data-rise data-order={3}>
             <div className="card-head">
-              <h3>AI Snapshot</h3>
+              <h3>{t("marketDetail.aiSnapshot")}</h3>
               <span className="badge badge-dry" style={{ height: 22 }}>
                 <span className="dot" />
                 10:25
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 0 14px", borderBottom: "1px solid var(--line)" }}>
-              <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22, color: "var(--warn)" }}>Watch</div>
-              <div className="tiny muted">{t("marketDetail.confidence72")} · Trend Up ↑</div>
+              <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22, color: "var(--warn)" }}>{t("status.watch")}</div>
+              <div className="tiny muted">{t("marketDetail.confidence72")} · {t("marketDetail.trendUp")}</div>
             </div>
             <div className="kv">
               <span className="k">{t("marketDetail.entryZone")}</span>
@@ -221,6 +251,7 @@ export function MarketDetailPage() {
             </div>
             <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 12 }} to="/ai-research">
               {t("marketDetail.fullReport")}
+              <ArrowRightIcon />
             </Link>
           </div>
           <div className="panel card" data-rise data-order={3}>
@@ -229,7 +260,7 @@ export function MarketDetailPage() {
             </div>
             <div className="bot-row" style={{ marginBottom: 10 }}>
               <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 14 }}>
-                ₿
+                <BtcIcon />
               </span>
               <div className="bot-meta">
                 <div className="bn">BTC Trend Bot</div>
@@ -237,7 +268,7 @@ export function MarketDetailPage() {
               </div>
               <span className="badge badge-run" style={{ height: 22 }}>
                 <span className="dot" />
-                Running
+                {t("status.running")}
               </span>
             </div>
             <div style={{ padding: "12px 14px", border: "1px dashed var(--line)", borderRadius: 10, textAlign: "center" }}>
@@ -247,7 +278,7 @@ export function MarketDetailPage() {
             </div>
             <div className="kv" style={{ marginTop: 8 }}>
               <span className="k">{t("marketDetail.signals24h")}</span>
-              <span className="v">{t("marketDetail.signalsCount")}</span>
+              <span className="v">{t("marketDetail.signalsCountLead")} {t("signals.side.long")}</span>
             </div>
             <div className="kv">
               <span className="k">{t("marketDetail.linkedStrategy")}</span>

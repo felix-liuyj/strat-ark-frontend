@@ -66,12 +66,14 @@ function buildCandles(): Candle[] {
 export const CANDLES: Candle[] = buildCandles();
 
 /* ---- 自选行情 watchlist ---- */
+export type MarketSignal = "watch" | "long" | "neutral" | "avoid";
+
 export interface WatchRow {
   pair: string;
   price: string;
   pct: number;
   vol: string;
-  signal: string;
+  signal: MarketSignal;
   badge: BadgeVariant;
   spark: number[];
   /** 现货 / 合约分类（用于 chips 过滤；设计稿数据未区分，全部视为 Spot） */
@@ -79,14 +81,14 @@ export interface WatchRow {
 }
 
 export const WATCHLIST: WatchRow[] = [
-  { pair: "BTC/USDT", price: "68,610", pct: 1.42, vol: "32.4B", signal: "Watch", badge: "warn", spark: [20, 18, 22, 16, 19, 12, 14, 8], market: "spot" },
-  { pair: "ETH/USDT", price: "3,512", pct: 1.86, vol: "14.1B", signal: "Long", badge: "run", spark: [24, 22, 20, 18, 16, 14, 11, 8], market: "spot" },
-  { pair: "SOL/USDT", price: "172.40", pct: 8.61, vol: "6.8B", signal: "Long", badge: "run", spark: [26, 24, 20, 22, 15, 12, 9, 5], market: "spot" },
-  { pair: "BNB/USDT", price: "604.2", pct: -0.42, vol: "1.9B", signal: "Neutral", badge: "neutral", spark: [14, 15, 13, 16, 14, 17, 15, 16], market: "spot" },
-  { pair: "XRP/USDT", price: "0.5240", pct: 2.11, vol: "2.2B", signal: "Watch", badge: "warn", spark: [18, 17, 19, 15, 16, 13, 14, 11], market: "spot" },
-  { pair: "AVAX/USDT", price: "38.20", pct: 6.1, vol: "0.9B", signal: "Long", badge: "run", spark: [22, 20, 18, 19, 14, 12, 10, 7], market: "spot" },
-  { pair: "DOGE/USDT", price: "0.1420", pct: -5.3, vol: "1.1B", signal: "Avoid", badge: "live", spark: [10, 12, 11, 15, 16, 19, 21, 24], market: "spot" },
-  { pair: "LINK/USDT", price: "18.90", pct: 4.7, vol: "0.6B", signal: "Long", badge: "run", spark: [20, 19, 17, 18, 13, 12, 9, 8], market: "spot" },
+  { pair: "BTC/USDT", price: "68,610", pct: 1.42, vol: "32.4B", signal: "watch", badge: "warn", spark: [20, 18, 22, 16, 19, 12, 14, 8], market: "spot" },
+  { pair: "ETH/USDT", price: "3,512", pct: 1.86, vol: "14.1B", signal: "long", badge: "run", spark: [24, 22, 20, 18, 16, 14, 11, 8], market: "spot" },
+  { pair: "SOL/USDT", price: "172.40", pct: 8.61, vol: "6.8B", signal: "long", badge: "run", spark: [26, 24, 20, 22, 15, 12, 9, 5], market: "spot" },
+  { pair: "BNB/USDT", price: "604.2", pct: -0.42, vol: "1.9B", signal: "neutral", badge: "neutral", spark: [14, 15, 13, 16, 14, 17, 15, 16], market: "spot" },
+  { pair: "XRP/USDT", price: "0.5240", pct: 2.11, vol: "2.2B", signal: "watch", badge: "warn", spark: [18, 17, 19, 15, 16, 13, 14, 11], market: "spot" },
+  { pair: "AVAX/USDT", price: "38.20", pct: 6.1, vol: "0.9B", signal: "long", badge: "run", spark: [22, 20, 18, 19, 14, 12, 10, 7], market: "spot" },
+  { pair: "DOGE/USDT", price: "0.1420", pct: -5.3, vol: "1.1B", signal: "avoid", badge: "live", spark: [10, 12, 11, 15, 16, 19, 21, 24], market: "spot" },
+  { pair: "LINK/USDT", price: "18.90", pct: 4.7, vol: "0.6B", signal: "long", badge: "run", spark: [20, 19, 17, 18, 13, 12, 9, 8], market: "spot" },
 ];
 
 /** 生成 7D 走势 sparkline 折线点串（对应源 spark()）。 */

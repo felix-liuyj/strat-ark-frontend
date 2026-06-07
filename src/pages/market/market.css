@@ -4,6 +4,8 @@
 .pg-market .mover { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .pg-market .mover:last-child { border-bottom: 0; }
 .pg-market .mover .mi { width: 30px; height: 30px; border-radius: 8px; background: rgba(148, 163, 184, 0.08); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.pg-market .m-d .pos,
+.pg-market .m-d .neg { display: inline-flex; align-items: center; gap: 3px; }
 .pg-market .mover .mn { font-weight: 600; font-size: 13.5px; }
 .pg-market .mover .mp { margin-left: auto; font-family: var(--font-mono); font-weight: 600; font-size: 13.5px; }
 .pg-market .heat { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
