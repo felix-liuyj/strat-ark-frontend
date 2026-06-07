@@ -220,7 +220,16 @@
 .pg-login .lo-foot a {
   color: var(--brand);
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
+.pg-login .lo-inline-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.pg-login .btn .lo-inline-icon { margin-left: 4px; }
 .pg-login .lo-risk {
   margin-top: 26px;
 }

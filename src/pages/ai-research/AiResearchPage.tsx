@@ -153,7 +153,7 @@ export function AiResearchPage() {
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const fallbackRef = useRef<number | null>(null);
 
-  /** 复刻原 runAnalysis：逐个 Agent 进入分析态→揭示结论，结尾重绘信心环与综合建议。 */
+  /** 复刻原 runAnalysis：逐个 Agent 进入分析态并揭示结论，结尾重绘信心环与综合建议。 */
   const runAnalysis = () => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || running) return;

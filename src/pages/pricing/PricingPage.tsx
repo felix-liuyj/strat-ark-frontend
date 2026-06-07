@@ -17,6 +17,14 @@ function CheckIcon() {
   );
 }
 
+function ArrowRightIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M9 18l6-6-6-6M3 12h12" />
+    </svg>
+  );
+}
+
 function PriceCard({ plan, billing }: { plan: PlanDef; billing: Billing }) {
   const t = useT();
   const { user } = useAuth();
@@ -56,7 +64,7 @@ function PriceCard({ plan, billing }: { plan: PlanDef; billing: Billing }) {
         onClick={() => changeTo(plan.id)}
       >
         {ctaLabel}
-        {!isCurrent && isUp && <span className="arr"> →</span>}
+        {!isCurrent && isUp && <span className="arr"><ArrowRightIcon /></span>}
       </button>
       <div className="pc-feats">
         {plan.features.map((f) => (
@@ -82,7 +90,7 @@ export function PricingPage() {
   return (
     <>
       <Topbar title={`${t("pricing.title")} Pricing`} subtitle={t("pricing.subtitle")} />
-      <div className="content" ref={contentRef}>
+      <div className="content pg-pricing" ref={contentRef}>
         <div className="pricing-top" data-rise data-order={0}>
           <div className="billing-toggle" role="tablist">
             <button className={billing === "monthly" ? "on" : ""} onClick={() => setBilling("monthly")}>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 
-/** 资源利用条（对应设计稿 .meter > i[data-w]）。宽度 0 → width，1s，power2.out。 */
+/** 资源利用条（对应设计稿 .meter > i[data-w]）。宽度从 0 到 width，1s，power2.out。 */
 export function Meter({ width, color }: { width: string; color: string }) {
   const ref = useRef<HTMLElement>(null);
 

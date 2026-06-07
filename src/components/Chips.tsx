@@ -9,7 +9,7 @@ export function Chips({ items, multi = false, defaultOn }: { items: string[]; mu
       const next = new Set(multi ? prev : []);
       if (prev.has(item)) {
         if (multi) next.delete(item);
-        // 单选模式下点击已选项 → 取消（与原型一致：toggle .on）
+        // 单选模式下点击已选项会取消选中（与原型一致：toggle .on）
       } else {
         next.add(item);
       }

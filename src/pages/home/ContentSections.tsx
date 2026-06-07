@@ -103,7 +103,7 @@ export function AiRoomSection() {
             ))}
           </ul>
           <Link className="btn btn-ghost" to="/ai-research" data-reveal>
-            {t("home.aiRoom.open")} <span className="arr">→</span>
+            {t("home.aiRoom.open")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
           </Link>
         </div>
         <div className="airoom-vis" data-reveal>
@@ -195,7 +195,9 @@ export function SafetySection() {
             </span>
             <p>{t("home.safety.dryDesc")}</p>
           </div>
-          <div className="dvl-arrow">{t("home.safety.arrow")} →</div>
+          <div className="dvl-arrow">
+            {t("home.safety.arrow")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
+          </div>
           <div className="dvl dvl-live">
             <span className="badge badge-live">
               <span className="dot" />
@@ -251,7 +253,7 @@ export function CtaSection() {
         <p className="cta-sub">{t("home.cta.sub")}</p>
         <div className="cta-actions">
           <Link className="btn btn-primary" to="/dashboard">
-            {t("home.nav.console")} <span className="arr">→</span>
+            {t("home.nav.console")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
           </Link>
           <Link className="btn btn-ghost" to="/login">
             {t("home.cta.trial")}

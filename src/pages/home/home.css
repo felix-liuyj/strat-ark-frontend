@@ -35,7 +35,8 @@
 .site .nav-links a:hover { color: var(--text); }
 .site .nav-cta { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .site .nav-cta .icon-btn svg { width: 16px; height: 16px; }
-.site .arr { transition: transform .25s; display: inline-block; }
+.site .arr { transition: transform .25s; display: inline-flex; align-items: center; vertical-align: -2px; }
+.site .arr svg { width: 14px; height: 14px; }
 .site .btn:hover .arr { transform: translateX(3px); }
 
 /* ---------- HERO ---------- */

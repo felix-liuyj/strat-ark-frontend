@@ -67,7 +67,7 @@ export function BacktestPage() {
             </div>
             <div className="fg">
               <label>{t("backtest.formDateRange")}</label>
-              <input defaultValue="2025-01-01 → 2026-06-01" />
+              <input defaultValue="2025-01-01 - 2026-06-01" />
             </div>
             <div className="fg">
               <label>{t("backtest.formBalance")}</label>
@@ -116,7 +116,7 @@ export function BacktestPage() {
                 <td className="sym">Trend EMA RSI V1</td>
                 <td>BTC/USDT</td>
                 <td>1h</td>
-                <td className="tiny">2025-01 → 2026-06</td>
+                <td className="tiny">2025-01 - 2026-06</td>
                 <td>
                   <span className="badge badge-run" style={{ height: 22 }}>
                     <span className="dot" />
@@ -131,7 +131,7 @@ export function BacktestPage() {
                 <td className="sym">RSI Bollinger</td>
                 <td>ETH/USDT</td>
                 <td>15m</td>
-                <td className="tiny">2025-06 → 2026-06</td>
+                <td className="tiny">2025-06 - 2026-06</td>
                 <td>
                   <span className="badge badge-run" style={{ height: 22 }}>
                     <span className="dot" />
@@ -146,16 +146,16 @@ export function BacktestPage() {
                 <td className="sym">Donchian Breakout</td>
                 <td>{t("backtest.multi")}</td>
                 <td>4h</td>
-                <td className="tiny">2024-06 → 2026-06</td>
+                <td className="tiny">2024-06 - 2026-06</td>
                 <td>
                   <span className="badge badge-dry" style={{ height: 22 }}>
                     <span className="dot" />
                     {t("status.running")}
                   </span>
                 </td>
-                <td className="mono muted">—</td>
-                <td className="mono muted">—</td>
-                <td className="mono muted">—</td>
+                <td className="mono muted">-</td>
+                <td className="mono muted">-</td>
+                <td className="mono muted">-</td>
               </tr>
             </tbody>
           </table>

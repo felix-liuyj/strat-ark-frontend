@@ -121,7 +121,7 @@ export const dict = {
     "risk.ruleLiquidity": "Liquidity Filter",
     "risk.events": "Risk Events",
     "risk.evVolatility": "Volatility filter triggered",
-    "risk.evVolatilityDesc": "SOL/USDT volatility spike — position cut 50%",
+    "risk.evVolatilityDesc": "SOL/USDT volatility spike, position cut 50%",
     "risk.evRejected": "Signal rejected",
     "risk.evRejectedDesc": "DOGE/USDT confidence 44% < threshold",
     "risk.evExposure": "Single-asset exposure alert",

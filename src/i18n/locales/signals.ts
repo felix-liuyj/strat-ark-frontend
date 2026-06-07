@@ -45,7 +45,7 @@ export const dict = {
     "signals.approveTitle": "批准信号",
     "signals.approveQ": "？",
     "signals.approveBody":
-      "批准后该信号可被策略使用。批准不等于自动下单——是否进入实盘仍受 Live Mode 流程与风控规则约束。",
+      "批准后该信号可被策略使用。批准不等于自动下单，是否进入实盘仍受 Live Mode 流程与风控规则约束。",
     "signals.approvedToast": "信号已批准",
     "signals.rejectTitle": "拒绝信号",
     "signals.rejectBody": "拒绝后该信号将不可被策略使用，可在历史记录中查看。",
@@ -55,7 +55,7 @@ export const dict = {
     "signals.createdToast": "信号已创建 · 待风控审核",
     /* 风险声明 */
     "signals.riskNote":
-      "信号需经风控审核与人工批准后方可被策略使用。批准信号不等于自动下单——是否进入实盘仍受 Live Mode 流程与风控规则约束。",
+      "信号需经风控审核与人工批准后方可被策略使用。批准信号不等于自动下单，是否进入实盘仍受 Live Mode 流程与风控规则约束。",
   },
   en: {
     "signals.title": "Signal Center",
@@ -92,7 +92,7 @@ export const dict = {
     "signals.approveTitle": "Approve signal",
     "signals.approveQ": "?",
     "signals.approveBody":
-      "Once approved, the signal can be used by strategies. Approval is not auto-execution — going live is still governed by the Live Mode flow and risk rules.",
+      "Once approved, the signal can be used by strategies. Approval is not auto-execution; going live is still governed by the Live Mode flow and risk rules.",
     "signals.approvedToast": "signal approved",
     "signals.rejectTitle": "Reject signal",
     "signals.rejectBody":
@@ -102,6 +102,6 @@ export const dict = {
     "signals.submit": "Submit signal",
     "signals.createdToast": "Signal created · pending risk review",
     "signals.riskNote":
-      "Signals must pass risk review and manual approval before strategies can use them. Approving a signal is not auto-execution — going live is still governed by the Live Mode flow and risk rules.",
+      "Signals must pass risk review and manual approval before strategies can use them. Approving a signal is not auto-execution; going live is still governed by the Live Mode flow and risk rules.",
   },
 } as const;

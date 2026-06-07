@@ -182,7 +182,11 @@ export function AuditLogPage() {
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
-              <span className="ic ico-brand">∑</span>
+              <span className="ic ico-brand">
+                <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path d="M5 5h14M5 12h14M5 19h14M8 5v14" />
+                </svg>
+              </span>
               {t("audit.kpiEventsToday")}
             </div>
             <div className="m-v">

@@ -66,7 +66,7 @@ export const dict = {
   },
   en: {
     "backtest.subtitle":
-      "Validate strategies on historical data — return, drawdown, win rate and trade quality",
+      "Validate strategies on historical data: return, drawdown, win rate and trade quality",
     "backtest.modeDry": "Dry-run",
     "backtest.newBacktest": "New Backtest",
     "backtest.formStrategy": "Strategy",
@@ -103,7 +103,7 @@ export const dict = {
     "backtest.adviceVolFilter": "volatility filter",
     "backtest.adviceAnd": " and a ",
     "backtest.adviceCooldown": "cooldown",
-    "backtest.adviceSuffix": " — pausing entries when ADX < 20 can cut sideways drawdown by ~30%.",
+    "backtest.adviceSuffix": ", pausing entries when ADX < 20 can cut sideways drawdown by ~30%.",
     "backtest.perfMetrics": "Performance Metrics",
     "backtest.mTotalReturn": "Total Return",
     "backtest.mCagr": "CAGR",

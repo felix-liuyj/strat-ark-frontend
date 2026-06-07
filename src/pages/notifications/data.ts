@@ -7,7 +7,7 @@ export interface NotifIcon {
   color: string;
 }
 
-/** 类型 → 图标配色（设计稿 ico 映射；svg 子图元在页面按类型渲染以求逐像素一致）。 */
+/** 类型到图标配色（设计稿 ico 映射；svg 子图元在页面按类型渲染以求逐像素一致）。 */
 export const NOTIF_ICONS: Record<NotifType, NotifIcon> = {
   trade: { bg: "rgba(34,197,94,.12)", color: "var(--success)" },
   risk: { bg: "rgba(245,158,11,.12)", color: "var(--warn)" },
@@ -80,7 +80,7 @@ export const NOTIF_FILTERS = [
 ] as const;
 export type NotifFilterKey = (typeof NOTIF_FILTERS)[number];
 
-/** 类型筛选 key → 命中的通知类型集合（全部/未读单独处理）。 */
+/** 类型筛选 key 到命中的通知类型集合（全部/未读单独处理）。 */
 export const FILTER_TYPES: Record<
   Exclude<NotifFilterKey, "notif.filterAll" | "notif.filterUnread">,
   NotifType[]

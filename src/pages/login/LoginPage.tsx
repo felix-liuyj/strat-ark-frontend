@@ -6,6 +6,22 @@ import { ACCOUNTS, accountTagline, switchAccount } from "@/auth/auth";
 import { useT } from "@/i18n/i18n";
 import "@/pages/login/login.css";
 
+function ArrowLeftIcon() {
+  return (
+    <svg className="lo-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M15 18l-6-6 6-6M9 12h12" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg className="lo-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M9 18l6-6-6-6M3 12h12" />
+    </svg>
+  );
+}
+
 /**
  * 登录页（特例：独立页，无侧栏/顶栏）。
  * 复刻设计稿 Login.html 的入场动画：logo / [data-lo] / [data-lf] 依次升起，
@@ -137,7 +153,8 @@ export function LoginPage() {
         {/* ---- form panel ---- */}
         <div className="lo-form-wrap">
           <Link className="back-home" to="/">
-            ← {t("login.backHome")}
+            <ArrowLeftIcon />
+            {t("login.backHome")}
           </Link>
           <div className="lo-form">
             <h2 data-lf>{t("login.welcome")}</h2>
@@ -208,12 +225,13 @@ export function LoginPage() {
                 <a href="#">{t("login.forgot")}</a>
               </div>
               <Link className="btn btn-primary" to="/dashboard" data-lf style={{ width: "100%" }}>
-                {t("login.submit")} <span style={{ marginLeft: 2 }}>→</span>
+                {t("login.submit")}
+                <ArrowRightIcon />
               </Link>
             </form>
 
             <div className="lo-foot" data-lf>
-              {t("login.noAccount")} <a href="#">{t("login.trial")} →</a>
+              {t("login.noAccount")} <a href="#">{t("login.trial")} <ArrowRightIcon /></a>
             </div>
 
             <div className="lo-demo" data-lf>

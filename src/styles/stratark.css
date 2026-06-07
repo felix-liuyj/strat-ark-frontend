@@ -99,7 +99,7 @@
 :root[data-theme="light"] .badge-neutral { color: #475569; }
 :root[data-theme="light"] .pos { color: #15803D; }
 :root[data-theme="light"] .neg { color: #DC2626; }
-/* catch-all: hardcoded pastel inline text (tuned for dark) → readable on white */
+/* catch-all: hardcoded pastel inline text tuned for dark, readable on white */
 :root[data-theme="light"] [style*="color:#86EFAC"] { color: #15803D !important; }
 :root[data-theme="light"] [style*="color:#93C5FD"] { color: #1D4ED8 !important; }
 :root[data-theme="light"] [style*="color:#FCD34D"] { color: #B45309 !important; }
@@ -139,6 +139,7 @@ body {
   html { scroll-behavior: auto; }
 }
 img, svg { display: block; max-width: 100%; }
+.inline-svg-icon { width: 1em; height: 1em; flex: none; }
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; cursor: pointer; }
 ::selection { background: rgba(94,234,212,.28); color: #fff; }
@@ -253,11 +254,11 @@ p { margin: 0; }
 .logo .cn { font-family: var(--font-display); font-size: 13px; color: var(--text-dim); letter-spacing: .26em; font-weight: 600; }
 
 /* =========================================================================
-   Brand wordmark — language toggle (StratArk in EN, 策舟 in ZH; never both)
+   Brand wordmark language toggle (StratArk in EN, 策舟 in ZH; never both)
    Driven by <html lang> which the i18n engine sets.
    ========================================================================= */
 /* Both variants are stacked in a single grid cell so the inactive one still
-   reserves its box — the logo area keeps the SAME width in both languages
+   reserves its box, so the logo area keeps the SAME width in both languages
    (sized to the wider English wordmark). The ZH name is centered within that
    reserved width with widened tracking so the characters never crowd. */
 .wordmark { display: inline-grid; align-items: center; }
@@ -287,7 +288,7 @@ html[lang="en"] .wm-zh { visibility: hidden; }
 .risk-strip svg { flex: none; color: var(--warn); margin-top: 2px; }
 
 /* =========================================================================
-   Reveal animation base (GSAP toggles via [data-anim]) — graceful fallback
+   Reveal animation base (GSAP toggles via [data-anim]) with graceful fallback
    ========================================================================= */
 [data-reveal] { opacity: 0; }
 /* 设计稿原文此处为一处空规则 + 误并入选择器列表的 @media（无视觉作用），拆成合法的等价空规则。 */

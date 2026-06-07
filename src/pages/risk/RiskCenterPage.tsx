@@ -9,6 +9,15 @@ import { FG } from "@/components/Field";
 import { Switch } from "@/components/Switch";
 import "@/pages/risk/risk.css";
 
+function ArrowRightIcon() {
+  return (
+    <svg className="inline-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 /** 风控规则行（当前 / 限额）。 */
 interface RuleRow {
   label: string;
@@ -333,8 +342,9 @@ export function RiskCenterPage() {
           <div className="panel card" data-rise data-order={2}>
             <div className="card-head">
               <h3>{t("risk.events")}</h3>
-              <Link className="tiny" style={{ color: "var(--brand)" }} to="/notifications">
+              <Link className="tiny" style={{ color: "var(--brand)", display: "inline-flex", alignItems: "center", gap: 5 }} to="/notifications">
                 {t("common.viewAll")}
+                <ArrowRightIcon />
               </Link>
             </div>
             {EVENTS.map((ev) => (

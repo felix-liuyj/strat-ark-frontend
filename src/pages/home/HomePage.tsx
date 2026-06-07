@@ -56,7 +56,7 @@ function SiteNav() {
             {t("home.nav.login")}
           </Link>
           <Link className="btn btn-primary btn-sm" to="/dashboard">
-            {t("home.nav.console")} <span className="arr">→</span>
+            {t("home.nav.console")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
           </Link>
         </div>
       </div>

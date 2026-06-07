@@ -36,8 +36,8 @@ export const dict = {
     "dashboard.btcLed": "BTC 主导，ALT 跟随偏弱",
     "dashboard.aiSummaryBody":
       "BTC 维持上升趋势但短期动量走弱；情绪面中性偏多，建议保持中等仓位并关注 66.5K 支撑。",
-    "dashboard.openAiRoom": "打开 AI Research Room →",
-    "dashboard.openSignalCenter": "打开信号中心 →",
+    "dashboard.openAiRoom": "打开 AI Research Room",
+    "dashboard.openSignalCenter": "打开信号中心",
     /* 卡片标题 */
     "dashboard.activeBots": "交易机器人",
     "dashboard.dryLiveSummary": "2 个 Dry-run · 0 个 Live",
@@ -84,9 +84,9 @@ export const dict = {
     "dashboard.trendUp": "Trend Up",
     "dashboard.btcLed": "BTC-led, altcoins lagging",
     "dashboard.aiSummaryBody":
-      "BTC holds its uptrend but short-term momentum is fading; sentiment is mildly bullish — keep a moderate position and watch 66.5K support.",
-    "dashboard.openAiRoom": "Open AI Research Room →",
-    "dashboard.openSignalCenter": "Open Signal Center →",
+      "BTC holds its uptrend but short-term momentum is fading; sentiment is mildly bullish, keep a moderate position and watch 66.5K support.",
+    "dashboard.openAiRoom": "Open AI Research Room",
+    "dashboard.openSignalCenter": "Open Signal Center",
     "dashboard.activeBots": "Active Bots",
     "dashboard.dryLiveSummary": "2 Dry-run · 0 Live",
     "dashboard.positions2": "2 positions",
@@ -101,6 +101,6 @@ export const dict = {
     "dashboard.thUnrealizedPnl": "Unrealized PnL",
     "dashboard.riskNotePrefix": "Currently in ",
     "dashboard.riskNoteSuffix":
-      " mode — no real orders are placed. Crypto trading carries significant risk; this platform is not investment advice and guarantees no returns. Pass risk checks and confirm the risk disclosure before switching to live.",
+      " mode; no real orders are placed. Crypto trading carries significant risk; this platform is not investment advice and guarantees no returns. Pass risk checks and confirm the risk disclosure before switching to live.",
   },
 } as const;

@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { useT } from "@/i18n/i18n";
 import { TRUST_ITEMS } from "@/pages/home/data";
+import { HomeIcon } from "@/pages/home/icons";
 
 /** 官网首页 Hero：标题/副文/行动按钮/指标 + 右侧权益面板（曲线描边、浮动信号卡）+ 信任条。 */
 export function HeroSection() {
@@ -32,7 +33,7 @@ export function HeroSection() {
           </p>
           <div className="hero-actions" data-reveal>
             <Link className="btn btn-primary" to="/dashboard">
-              {t("home.nav.console")} <span className="arr">→</span>
+              {t("home.nav.console")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
             </Link>
             <a className="btn btn-ghost" href="#modules">
               {t("home.nav.moduleDetail")}

@@ -41,7 +41,7 @@ const INITIAL_ROWS: SignalRow[] = [
 const STATUS_FILTERS: StatusFilter[] = ["all", "pending", "approved", "executed", "rejected"];
 const SOURCE_FILTERS = ["AI", "Strategy", "Webhook"] as const;
 
-/** 状态筛选项 → i18n key（值用于过滤逻辑，展示走 key）。 */
+/** 状态筛选项到 i18n key（值用于过滤逻辑，展示走 key）。 */
 const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
   all: "signals.filterAll",
   pending: "signals.filterPending",

@@ -8,6 +8,15 @@ import { useUI } from "@/ui/UIProvider";
 import { STRATEGIES, type Strategy, type StrategyRisk, type StrategyStatus } from "@/pages/strategy/data";
 import "@/pages/strategy/strategy.css";
 
+function ArrowRightIcon() {
+  return (
+    <svg className="inline-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 /** 分类筛选 chip 的 i18n key（Chips 组件按值渲染，这里直接给 key 列表）。 */
 const CATEGORY_CHIP_KEYS = [
   "strategy.catAll",
@@ -18,14 +27,14 @@ const CATEGORY_CHIP_KEYS = [
   "strategy.catRisk",
 ];
 
-/** 风险逻辑 token → 风险标签 i18n key。 */
+/** 风险逻辑 token 到风险标签 i18n key。 */
 const RISK_LABEL_KEY: Record<StrategyRisk, string> = {
   high: "strategy.riskHigh",
   medium: "strategy.riskMed",
   low: "strategy.riskLow",
 };
 
-/** 状态逻辑 token → i18n key。 */
+/** 状态逻辑 token 到 i18n key。 */
 const STATUS_KEY: Record<StrategyStatus, string> = {
   active: "strategy.statusActive",
   testing: "strategy.statusTesting",
@@ -218,7 +227,10 @@ export function StrategyLabPage() {
               </div>
               <div style={{ display: "flex", gap: 8 }}>
                 <button className="btn btn-ghost btn-sm" onClick={onBacktest}>{t("strategy.runBacktest")}</button>
-                <button className="btn btn-primary btn-sm" onClick={onApply}>{t("strategy.applyToBot")}</button>
+                <button className="btn btn-primary btn-sm" onClick={onApply}>
+                  {t("strategy.applyToBot")}
+                  <ArrowRightIcon />
+                </button>
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>

@@ -9,7 +9,7 @@ import { Badge } from "@/components/Badge";
 import { BOTS, STATUS_FILTERS, type BotIconKind, type BotRow, type StatusFilter } from "@/pages/bots/data";
 import "@/pages/bots/bots.css";
 
-/** 状态筛选项（逻辑值）→ i18n key（展示走 key，过滤逻辑仍用原值）。 */
+/** 状态筛选项（逻辑值）到 i18n key（展示走 key，过滤逻辑仍用原值）。 */
 const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
   all: "bots.filterAll",
   running: "bots.filterRunning",

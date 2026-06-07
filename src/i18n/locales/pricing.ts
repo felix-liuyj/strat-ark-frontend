@@ -32,6 +32,6 @@ export const dict = {
     "pricing.toggleYearly": "Yearly",
     "pricing.save2Months": "Save 2 months",
     "pricing.demoNotice":
-      "This is a demo environment — plan changes are simulated and never incur a real charge or payment. Once real billing is connected, checkout and invoicing will be handled by the backend and payment service.",
+      "This is a demo environment, plan changes are simulated and never incur a real charge or payment. Once real billing is connected, checkout and invoicing will be handled by the backend and payment service.",
   },
 } as const;

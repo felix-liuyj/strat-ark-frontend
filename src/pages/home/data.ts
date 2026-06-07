@@ -90,7 +90,7 @@ export const MODULES: ModuleItem[] = [
     tabTitle: "Signal Center", tabSub: "home.module.signal.sub", icon: "signals", to: "/signals",
     desc: "home.module.signal.desc",
     type: "rows",
-    rows: [["BTC/USDT · Long", "AI + Strategy"], ["home.module.signal.confidence", "72%"], ["home.hero.risk", "strategy.riskMed"], ["home.module.signal.status", "status.pending"]],
+    rows: [["home.module.signal.btcLong", "home.module.signal.aiStrategy"], ["home.module.signal.confidence", "72%"], ["home.hero.risk", "strategy.riskMed"], ["home.module.signal.status", "status.pending"]],
     feats: ["home.tag.strategySignal", "home.tag.aiSignal", "home.tag.manual", "Webhook", "TradingView", "home.tag.stateMachine"],
   },
 ];

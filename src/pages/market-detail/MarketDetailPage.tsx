@@ -79,7 +79,7 @@ function OrderRow({ row }: { row: ObRow }) {
   );
 }
 
-/** Market Detail 单标的详情：价格头 → 主图/订单簿 → 成交/AI 快照/关联 Bot。 */
+/** Market Detail 单标的详情：价格头、主图、订单簿、成交、AI 快照和关联 Bot。 */
 export function MarketDetailPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);

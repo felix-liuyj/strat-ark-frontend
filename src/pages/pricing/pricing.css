@@ -22,6 +22,8 @@
 .pc-per { font-size: 14px; color: var(--text-mut); }
 .pc-bill { margin-top: 2px; }
 .pc-cta { width: 100%; justify-content: center; margin: 18px 0 18px; }
+.pc-cta .arr { display: inline-flex; margin-left: 4px; }
+.pc-cta .arr svg { width: 14px; height: 14px; }
 .pc-cta:disabled { opacity: .55; cursor: default; }
 .pc-feats { display: flex; flex-direction: column; gap: 11px; border-top: 1px solid var(--line-soft); padding-top: 18px; }
 .pc-feat { display: flex; align-items: center; gap: 11px; font-size: 13.5px; color: var(--text); }

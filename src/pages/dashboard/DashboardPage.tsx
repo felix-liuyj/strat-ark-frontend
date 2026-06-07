@@ -8,6 +8,15 @@ import { CountUp } from "@/components/CountUp";
 import { Seg } from "@/components/Seg";
 import "@/pages/dashboard/dashboard.css";
 
+function ArrowRightIcon() {
+  return (
+    <svg className="inline-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 /** 顶栏右侧：总权益 / 今日盈亏 / 模拟盘标识 / 通知铃。 */
 function TopbarRight() {
   const t = useT();
@@ -176,7 +185,7 @@ function MetricIcon({ kind }: { kind: "wallet" | "exposure" | "up" | "down" }) {
   );
 }
 
-/** Dashboard 仪表盘：风控横幅 → KPI 指标卡 → 权益曲线/AI 概要 → 机器人/信号/持仓 → 风险声明。 */
+/** Dashboard 仪表盘：风控横幅、KPI 指标卡、权益曲线、AI 概要、机器人、信号、持仓与风险声明。 */
 export function DashboardPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
@@ -471,6 +480,7 @@ export function DashboardPage() {
             </div>
             <Link className="btn btn-ghost btn-sm" to="/ai-research" style={{ width: "100%", marginTop: 14 }}>
               {t("dashboard.openAiRoom")}
+              <ArrowRightIcon />
             </Link>
           </div>
         </div>
@@ -481,8 +491,9 @@ export function DashboardPage() {
           <div className="panel card" data-rise data-order={4}>
             <div className="card-head">
               <h3>{t("dashboard.activeBots")}</h3>
-              <Link className="ch-act" style={{ color: "var(--brand)" }} to="/bots">
+              <Link className="ch-act" style={{ color: "var(--brand)", display: "inline-flex", alignItems: "center", gap: 5 }} to="/bots">
                 {t("common.viewAll")}
+                <ArrowRightIcon />
               </Link>
             </div>
             <div className="grid" style={{ gap: 10 }}>
@@ -516,8 +527,9 @@ export function DashboardPage() {
           <div className="panel card" data-rise data-order={4}>
             <div className="card-head">
               <h3>{t("dashboard.latestSignals")}</h3>
-              <Link className="ch-act" style={{ color: "var(--brand)" }} to="/signals">
+              <Link className="ch-act" style={{ color: "var(--brand)", display: "inline-flex", alignItems: "center", gap: 5 }} to="/signals">
                 {t("dashboard.openSignalCenter")}
+                <ArrowRightIcon />
               </Link>
             </div>
             <table className="tbl">

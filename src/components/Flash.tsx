@@ -12,7 +12,7 @@ export interface FlashApi {
   node: ReactElement;
 }
 
-/** 行内动作提示（设计稿 flash()）：写入文案 → 下一帧加 .show → 2.6s 后淡出。 */
+/** 行内动作提示（设计稿 flash()）：写入文案后显示，再于 2.6s 后淡出。 */
 export function useFlash(): FlashApi {
   const [state, setState] = useState<FlashState>({ msg: "", cls: "", show: false });
   const timer = useRef<ReturnType<typeof setTimeout>>();

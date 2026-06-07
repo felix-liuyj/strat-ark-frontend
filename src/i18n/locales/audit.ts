@@ -129,6 +129,10 @@ export const dict = {
     /* ---- 条目：target（对象）含中文部分 ---- */
     "audit.tgtAllRunningBots": "所有运行中机器人",
     "audit.tgtDailyReport": "2026-06-05 日报",
+    "audit.tgtEthLong31": "ETH/USDT · 多头 3.1",
+    "audit.tgtSolShort": "SOL/USDT · 空头",
+    "audit.tgtBtcLong": "BTC/USDT · 多头",
+    "audit.tgtRsiToEthMeanRev": "RSI-BB v3 应用到 ETH Mean Rev",
 
     /* ---- 条目：meta 值（含中文） ---- */
     "audit.mvUnrealizedOverLimit": "未实现盈亏 > 单日亏损限额 3%",
@@ -136,6 +140,7 @@ export const dict = {
     "audit.mvNeedsReview": "需复核",
     "audit.mvUserRevoked": "用户主动撤销",
     "audit.mvStreak3": "3 连亏",
+    "audit.mvReplicas2To4": "2 到 4",
   },
   en: {
     /* ---- Topbar ---- */
@@ -261,6 +266,10 @@ export const dict = {
     /* ---- 条目：target（对象）含中文部分 ---- */
     "audit.tgtAllRunningBots": "All running bots",
     "audit.tgtDailyReport": "2026-06-05 daily report",
+    "audit.tgtEthLong31": "ETH/USDT · Long 3.1",
+    "audit.tgtSolShort": "SOL/USDT · Short",
+    "audit.tgtBtcLong": "BTC/USDT · Long",
+    "audit.tgtRsiToEthMeanRev": "RSI-BB v3 applied to ETH Mean Rev",
 
     /* ---- 条目：meta 值（含中文） ---- */
     "audit.mvUnrealizedOverLimit": "Unrealized PnL > daily loss limit 3%",
@@ -268,5 +277,6 @@ export const dict = {
     "audit.mvNeedsReview": "Needs review",
     "audit.mvUserRevoked": "Revoked by user",
     "audit.mvStreak3": "3-loss streak",
+    "audit.mvReplicas2To4": "2 to 4",
   },
 } as const;

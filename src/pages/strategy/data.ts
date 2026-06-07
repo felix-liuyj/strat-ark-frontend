@@ -136,8 +136,8 @@ export const STRATEGIES: Strategy[] = [
     status: "active",
     ret: "strategy.retGuard",
     dd: "-3.1%",
-    win: "—",
-    sharpe: "—",
+    win: "-",
+    sharpe: "-",
     params: [
       ["Max Drawdown", "-10%"],
       ["Vol Threshold", "2.5%"],

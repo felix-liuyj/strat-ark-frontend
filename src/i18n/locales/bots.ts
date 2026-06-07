@@ -43,7 +43,7 @@ export const dict = {
   },
   en: {
     "bots.title": "Bot Control",
-    "bots.subtitle": "Manage all trading bots — fully traceable from dry-run to live execution",
+    "bots.subtitle": "Manage all trading bots, fully traceable from dry-run to live execution",
     "bots.modeDry": "Dry-run",
     "bots.createBot": "+ Create Bot",
     "bots.kpiActive": "Active Bots",

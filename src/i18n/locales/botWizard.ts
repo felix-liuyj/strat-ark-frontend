@@ -16,8 +16,8 @@ export const dict = {
     "botWizard.stepRisk": "风控规则",
     "botWizard.stepReview": "确认启动",
     /* 页脚导航 */
-    "botWizard.prev": "← 上一步",
-    "botWizard.next": "下一步 →",
+    "botWizard.prev": "上一步",
+    "botWizard.next": "下一步",
     "botWizard.createBot": "创建 Bot",
     "botWizard.created": "已创建",
     "botWizard.step": "步骤",
@@ -89,8 +89,8 @@ export const dict = {
     "botWizard.stepPairs": "Pairs & Params",
     "botWizard.stepRisk": "Risk",
     "botWizard.stepReview": "Review",
-    "botWizard.prev": "← Back",
-    "botWizard.next": "Next →",
+    "botWizard.prev": "Back",
+    "botWizard.next": "Next",
     "botWizard.createBot": "Create Bot",
     "botWizard.created": "Created",
     "botWizard.step": "Step",
@@ -149,6 +149,6 @@ export const dict = {
     "botWizard.ackPrefix":
       "I have read and understand: crypto trading carries significant risk, and this platform is not investment advice and does not guarantee returns. Currently in ",
     "botWizard.ackSuffix":
-      "Created — switching to live still requires passing risk checks and a second confirmation.",
+      "Created, switching to live still requires passing risk checks and a second confirmation.",
   },
 } as const;

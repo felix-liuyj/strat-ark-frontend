@@ -16,7 +16,7 @@ function formatValue(v: number, { dec = 0, comma = false, pre = "", suf = "" }: 
   return `${pre}${body}${suf}`;
 }
 
-/** 数字滚动计数（对应设计稿 [data-count]）。0 → value，1.2s，power2.out。 */
+/** 数字滚动计数（对应设计稿 [data-count]）。从 0 到 value，1.2s，power2.out。 */
 export function CountUp(props: CountUpProps) {
   const { value, dec = 0, comma = false, pre = "", suf = "" } = props;
   const ref = useRef<HTMLSpanElement>(null);

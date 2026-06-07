@@ -29,7 +29,7 @@ export const dict = {
     "strategy.marketBreakout": "放量突破行情",
     "strategy.marketAi": "AI 信号驱动",
     "strategy.marketGuard": "风险过滤层",
-    /* 风险标签（data.risk → stable token + 风险后缀） */
+    /* 风险标签（data.risk 到 stable token + 风险后缀） */
     "strategy.riskHigh": "高风险",
     "strategy.riskMed": "中风险",
     "strategy.riskLow": "低风险",
@@ -59,7 +59,7 @@ export const dict = {
     "strategy.equity": "回测表现 · Equity",
     "strategy.versions": "版本记录 · Versions",
     "strategy.source": "源码预览 · Source",
-    "strategy.applyToBot": "应用到 Bot →",
+    "strategy.applyToBot": "应用到 Bot",
     "strategy.runBacktest": "回测",
     /* 版本记录条目 */
     "strategy.verCurrent": "v1.3 · current",
@@ -133,7 +133,7 @@ export const dict = {
     "strategy.equity": "Equity",
     "strategy.versions": "Versions",
     "strategy.source": "Source",
-    "strategy.applyToBot": "Apply to Bot →",
+    "strategy.applyToBot": "Apply to Bot",
     "strategy.runBacktest": "Backtest",
     "strategy.verCurrent": "v1.3 · current",
     "strategy.verNote13": "Tuned RSI threshold, added a cooldown",

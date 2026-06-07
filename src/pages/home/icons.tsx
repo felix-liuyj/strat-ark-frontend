@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /* =========================================================================
-   官网首页图标集 — 全部内嵌 SVG（遵循项目「严禁字符图标 / Emoji，icon 用 SVG」）。
+   官网首页图标集，全部内嵌 SVG（遵循项目「严禁字符图标 / Emoji，icon 用 SVG」）。
    设计稿中的字符图标（模块 tab、风控卡的锁/警示、勾选、日月主题切换）在此转为
    线性 SVG；模块图标语义对齐侧栏导航（[[nav]] NAV_ICONS）。
    ========================================================================= */
@@ -86,6 +86,7 @@ const PATHS: Record<string, ReactNode> = {
     </>
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  "arrow-right": <path d="M9 18l6-6-6-6M3 12h12" />,
 };
 
 export type HomeIconName = keyof typeof PATHS;

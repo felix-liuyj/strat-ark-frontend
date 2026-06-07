@@ -82,7 +82,7 @@ function Candles() {
   );
 }
 
-/** Market 行情：市场 KPI → 主图/涨跌榜 → 自选行情（可过滤、行点击跳详情）→ 热力图。 */
+/** Market 行情：市场 KPI、主图、涨跌榜、自选行情和热力图。 */
 export function MarketPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);

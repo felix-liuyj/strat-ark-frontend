@@ -14,7 +14,7 @@ export interface DrawChartProps {
   gridY?: number[];
   /** 网格线终点 x（与 viewBox 宽一致） */
   gridX2?: number;
-  /** 填充区域 path 的 d（data-area，opacity 0 → 1） */
+  /** 填充区域 path 的 d（data-area，opacity 从 0 到 1） */
   areaD: string;
   /** 折线 path 的 d（data-draw，描边动画） */
   lineD: string;
@@ -26,7 +26,7 @@ export interface DrawChartProps {
 
 /**
  * 复刻 app.js 的 data-draw / data-area 动画：折线按总长度描边绘制（1.4s），
- * 填充区域 opacity 0 → 1（1s, delay .6）。reduced-motion 时直接呈现最终态。
+ * 填充区域 opacity 从 0 到 1（1s, delay .6）。reduced-motion 时直接呈现最终态。
  */
 export function DrawChart(props: DrawChartProps) {
   const { viewBox, height, gradId, gradStops, gridY, gridX2 = 720, areaD, lineD, lineColor, lineWidth } = props;

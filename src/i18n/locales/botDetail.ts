@@ -143,9 +143,9 @@ export const dict = {
     "botDetail.emergencyStoppedToast": "Emergency-stopped",
     "botDetail.deletedToast": "Deleted",
     "botDetail.pauseBody": "Pauses this bot; open positions are unchanged and can resume anytime.",
-    "botDetail.restartBody": "Restarts this bot's container — a brief interruption, then resumes.",
+    "botDetail.restartBody": "Restarts this bot's container, a brief interruption, then resumes.",
     "botDetail.emergencyStopBody":
-      "Immediately stops this bot and suspends all positions and open orders. Emergency stop is for risk events — please confirm.",
+      "Immediately stops this bot and suspends all positions and open orders. Emergency stop is for risk events; please confirm.",
     "botDetail.liveBannerTitle": "Currently Dry-run paper trading · switching to live needs strong confirmation",
     "botDetail.liveBannerDesc":
       "Live Mode can only be enabled after at least one backtest, passing risk checks, and confirming API permissions and the risk disclosure.",
@@ -202,7 +202,7 @@ export const dict = {
     "botDetail.paramsUpdatedToast": "Strategy parameters updated",
     "botDetail.aiSummary": "AI Summary",
     "botDetail.trendUp": "Trend up",
-    "botDetail.aiAligned": "The bot's current position aligns with the AI trend view — hold.",
+    "botDetail.aiAligned": "The bot's current position aligns with the AI trend view, hold.",
     "botDetail.aiBody":
       "BTC holds its uptrend with short-term momentum fading. The bot's current position aligns with the AI view; if price breaks below 66,500, trigger the stop-loss and pause new entries.",
     "botDetail.openFullReport": "Open full report",

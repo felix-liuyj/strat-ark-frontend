@@ -14,7 +14,7 @@ function ModulePreview({ m }: { m: ModuleItem }) {
       <div className="mp-head">
         <span className="mp-title">{m.tabTitle}</span>
         <Link className="btn btn-ghost btn-sm" to={m.to}>
-          {t("home.modules.view")} →
+          {t("home.modules.view")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
         </Link>
       </div>
       <p className="mp-desc">{t(m.desc)}</p>

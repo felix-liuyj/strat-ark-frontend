@@ -1,6 +1,6 @@
 /* =========================================================================
-   StratArk · app.css — product shell (sidebar + topbar) & shared widgets
-   Paths are relative to /app/*.html  →  ../css, ../assets
+   StratArk · app.css, product shell (sidebar + topbar) & shared widgets
+   Paths are relative to /app/*.html: ../css, ../assets
    ========================================================================= */
 .app {
   display: grid;

@@ -96,7 +96,7 @@ export const dict = {
     "subscription.switchPlan": "Switch plan",
     "subscription.cancelPlan": "Cancel plan",
     "subscription.alreadyCurrent": "Already your current plan",
-    "subscription.changeBody": "Simulated flow — no real charge; the plan takes effect immediately.",
+    "subscription.changeBody": "Simulated flow, no real charge; the plan takes effect immediately.",
     "subscription.switchedTo": "Switched to",
     "subscription.cancelBody": "Cancelling downgrades you to Free (simulated, no real refund).",
     "subscription.cancelledToast": "Subscription cancelled · downgraded to Free",

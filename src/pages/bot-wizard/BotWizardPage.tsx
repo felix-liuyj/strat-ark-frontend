@@ -8,6 +8,25 @@ import { Switch } from "@/components/Switch";
 import "@/pages/bot-wizard/bot-wizard.css";
 
 const TOTAL = 5;
+
+function ArrowLeftIcon() {
+  return (
+    <svg className="inline-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
+    </svg>
+  );
+}
+
+function ArrowRightIcon() {
+  return (
+    <svg className="inline-svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
 /** 步骤条标签 i18n key（按序）。 */
 const STEP_LABEL_KEYS = [
   "botWizard.stepBasics",
@@ -380,6 +399,7 @@ export function BotWizardPage() {
             {/* footer */}
             <div className="wiz-foot">
               <button className="btn btn-ghost" style={{ visibility: cur === 0 ? "hidden" : "visible" }} onClick={onPrev}>
+                <ArrowLeftIcon />
                 {t("botWizard.prev")}
               </button>
               <div className="spacer" />
@@ -392,6 +412,7 @@ export function BotWizardPage() {
                 onClick={onNext}
               >
                 {nextLabel}
+                {!isLast && <ArrowRightIcon />}
               </button>
             </div>
           </div>

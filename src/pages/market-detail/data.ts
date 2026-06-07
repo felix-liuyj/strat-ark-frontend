@@ -1,5 +1,5 @@
 /* 源 Market Detail.html 内联脚本用单一确定性 RNG（seed=11）按顺序生成：
-   蜡烛图 → 卖盘(asks) → 买盘(bids) → 成交(tape)。RNG 状态在四段之间连续传递，
+   蜡烛图、卖盘(asks)、买盘(bids)、成交(tape)。RNG 状态在四段之间连续传递，
    故必须在同一函数里按相同顺序消费，才能得到与设计稿逐像素一致的静态结果。 */
 
 export const CANDLE_W = 760;

@@ -192,7 +192,7 @@ export const dict = {
     "engine.timeout": "请求超时 Timeout (s)",
     "engine.retries": "重试次数 Retries",
     "engine.mtls": "mTLS 双向认证",
-    "engine.mtlsDesc": "使用集群内 mTLS 证书加密 Backend ↔ 引擎通信。",
+    "engine.mtlsDesc": "使用集群内 mTLS 证书加密 Backend 与引擎通信。",
     "engine.saveConnection": "保存连接",
     "engine.exchangeEndpoints": "交易所连接 · Exchange Endpoints",
     "engine.manageAccounts": "账户管理",
@@ -318,7 +318,7 @@ export const dict = {
     "engine.taStatusTiny": "Multi-agent research · signal explanation · risk summary",
     "engine.ftEstopTitle": "Emergency stop the Freqtrade engine?",
     "engine.ftEstopBody":
-      "Immediately stops this engine and all bots it hosts, suspending running tasks. This affects live trading — proceed with caution.",
+      "Immediately stops this engine and all bots it hosts, suspending running tasks. This affects live trading; proceed with caution.",
     "engine.ftEstopToast": "Freqtrade engine emergency-stopped",
     "engine.taEstopTitle": "Emergency stop the TradingAgents engine?",
     "engine.taEstopBody":
@@ -460,14 +460,14 @@ export const dict = {
     /* ---- Freqtrade 连接设置 ---- */
     "engine.serviceEndpoint": "Service Endpoint",
     "engine.ftConnDesc":
-      "The backend orchestrates this engine over an internal REST API. Credentials are stored encrypted and never echoed in plain text — test before saving after any change.",
+      "The backend orchestrates this engine over an internal REST API. Credentials are stored encrypted and never echoed in plain text, test before saving after any change.",
     "engine.serviceUrl": "Service URL",
     "engine.healthPath": "Health Path",
     "engine.restApiToken": "REST API Token",
     "engine.timeout": "Timeout (s)",
     "engine.retries": "Retries",
     "engine.mtls": "mTLS mutual authentication",
-    "engine.mtlsDesc": "Use in-cluster mTLS certificates to encrypt backend ↔ engine traffic.",
+    "engine.mtlsDesc": "Use in-cluster mTLS certificates to encrypt backend and engine traffic.",
     "engine.saveConnection": "Save connection",
     "engine.exchangeEndpoints": "Exchange Endpoints",
     "engine.manageAccounts": "Manage accounts",
