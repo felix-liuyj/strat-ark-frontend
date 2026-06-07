@@ -157,7 +157,7 @@ React 18 · TypeScript（strict）· Vite 6 · React Router 6 · GSAP + @gsap/re
 - 容器化：[`Dockerfile`](Dockerfile)（`node:20` 构建 → `nginx:alpine` 托管），[`nginx.conf`](nginx.conf) 提供 SPA history 回退与静态资源缓存
 - 全栈编排（仓库上层根目录，base / 引擎 / 生产 override 三份）：
   - `docker-compose.yml` — base：postgres + redis + backend + frontend
-  - `docker-compose.engines.yml` — 两个引擎独立编排（Freqtrade / TradingAgents），可单跑 `docker compose -f docker-compose.engines.yml up -d`
+  - `docker-compose.engines.yml` — 两个引擎独立编排（Freqtrade / TradingAgents），已按生产全面加固（非 root / read_only / docker secrets 等），可单跑 `docker compose -f docker-compose.engines.yml up -d`
   - `docker-compose.prod.yml` — 主栈生产化 override，经 `include` 自动引入引擎文件（`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`）
 
 ## 联系方式
