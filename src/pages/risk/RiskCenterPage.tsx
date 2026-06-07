@@ -19,14 +19,14 @@ interface RuleRow {
 }
 
 const RULES: RuleRow[] = [
-  { label: "Daily Loss Limit", width: "40%", color: "var(--success)", value: "1.2% / 3%" },
-  { label: "Max Drawdown", width: "62%", color: "var(--warn)", value: "6.2% / 10%" },
-  { label: "Max Position Size", width: "82%", color: "var(--warn)", value: "4.1% / 5%" },
-  { label: "Max Leverage", width: "33%", color: "var(--success)", value: "1x / 3x" },
-  { label: "Cooldown (连亏)", width: "33%", color: "var(--success)", value: "1 / 3" },
-  { label: "News Risk Filter", width: "100%", color: "var(--success)", value: "开启", valueColor: "var(--success)" },
-  { label: "Volatility Filter", width: "100%", color: "var(--success)", value: "开启", valueColor: "var(--success)" },
-  { label: "Liquidity Filter", width: "100%", color: "var(--success)", value: "开启", valueColor: "var(--success)" },
+  { label: "risk.ruleDailyLoss", width: "40%", color: "var(--success)", value: "1.2% / 3%" },
+  { label: "risk.ruleMaxDrawdown", width: "62%", color: "var(--warn)", value: "6.2% / 10%" },
+  { label: "risk.ruleMaxPosition", width: "82%", color: "var(--warn)", value: "4.1% / 5%" },
+  { label: "risk.ruleMaxLeverage", width: "33%", color: "var(--success)", value: "1x / 3x" },
+  { label: "risk.ruleCooldown", width: "33%", color: "var(--success)", value: "1 / 3" },
+  { label: "risk.ruleNews", width: "100%", color: "var(--success)", value: "risk.ruleOn", valueColor: "var(--success)" },
+  { label: "risk.ruleVolatility", width: "100%", color: "var(--success)", value: "risk.ruleOn", valueColor: "var(--success)" },
+  { label: "risk.ruleLiquidity", width: "100%", color: "var(--success)", value: "risk.ruleOn", valueColor: "var(--success)" },
 ];
 
 /** 触发记录事件。 */
@@ -38,11 +38,11 @@ interface RiskEvent {
 }
 
 const EVENTS: RiskEvent[] = [
-  { dot: "var(--warn)", title: "波动率过滤触发", desc: "SOL/USDT 波动异常，仓位下调 50%", time: "08:15" },
-  { dot: "var(--danger)", title: "信号被拒绝", desc: "DOGE/USDT 置信度 44% < 阈值", time: "08:50" },
-  { dot: "var(--warn)", title: "单币种敞口预警", desc: "BTC 敞口达 4.1% / 5%", time: "09:30" },
-  { dot: "var(--success)", title: "订单风控通过", desc: "BTC/USDT 入场已批准", time: "10:28" },
-  { dot: "var(--blue)", title: "每日风控扫描完成", desc: "未发现高风险项", time: "10:00" },
+  { dot: "var(--warn)", title: "risk.evVolatility", desc: "risk.evVolatilityDesc", time: "08:15" },
+  { dot: "var(--danger)", title: "risk.evRejected", desc: "risk.evRejectedDesc", time: "08:50" },
+  { dot: "var(--warn)", title: "risk.evExposure", desc: "risk.evExposureDesc", time: "09:30" },
+  { dot: "var(--success)", title: "risk.evApproved", desc: "risk.evApprovedDesc", time: "10:28" },
+  { dot: "var(--blue)", title: "risk.evScan", desc: "risk.evScanDesc", time: "10:00" },
 ];
 
 /** 风控分层概览卡。 */
@@ -64,10 +64,10 @@ const LEVELS: RiskLevelCard[] = [
         <path d="M9 12l2 2 4-4" />
       </svg>
     ),
-    title: "账户级风险",
-    sub: "权益、回撤、总敞口",
+    title: "risk.levelAccount",
+    sub: "risk.levelAccountSub",
     badge: "run",
-    badgeLabel: "正常",
+    badgeLabel: "status.normal",
   },
   {
     ico: "ico-green",
@@ -77,10 +77,10 @@ const LEVELS: RiskLevelCard[] = [
         <path d="M9 8V5a3 3 0 0 1 6 0v3" />
       </svg>
     ),
-    title: "Bot 级风险",
-    sub: "3 个 Bot 全部正常",
+    title: "risk.levelBot",
+    sub: "risk.levelBotSub",
     badge: "run",
-    badgeLabel: "正常",
+    badgeLabel: "status.normal",
   },
   {
     ico: "ico-amber",
@@ -89,10 +89,10 @@ const LEVELS: RiskLevelCard[] = [
         <path d="M3 17l5-6 4 4 7-9" />
       </svg>
     ),
-    title: "策略级风险",
-    sub: "Donchian 接近回撤阈值",
+    title: "risk.levelStrategy",
+    sub: "risk.levelStrategySub",
     badge: "warn",
-    badgeLabel: "关注",
+    badgeLabel: "status.watch",
   },
   {
     ico: "ico-amber",
@@ -101,10 +101,10 @@ const LEVELS: RiskLevelCard[] = [
         <path d="M4 7h16M4 12h16M4 17h10" />
       </svg>
     ),
-    title: "持仓级风险",
-    sub: "单币种敞口偏高",
+    title: "risk.levelPosition",
+    sub: "risk.levelPositionSub",
     badge: "warn",
-    badgeLabel: "关注",
+    badgeLabel: "status.watch",
   },
   {
     ico: "ico-green",
@@ -113,10 +113,10 @@ const LEVELS: RiskLevelCard[] = [
         <path d="M4 7h16M4 12h16M4 17h10" />
       </svg>
     ),
-    title: "订单级风险",
-    sub: "单笔规模、滑点检查",
+    title: "risk.levelOrder",
+    sub: "risk.levelOrderSub",
     badge: "run",
-    badgeLabel: "正常",
+    badgeLabel: "status.normal",
   },
   {
     ico: "ico-brand",
@@ -126,10 +126,10 @@ const LEVELS: RiskLevelCard[] = [
         <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
       </svg>
     ),
-    title: "AI 信号级风险",
-    sub: "置信度过滤、新闻风险",
+    title: "risk.levelSignal",
+    sub: "risk.levelSignalSub",
     badge: "run",
-    badgeLabel: "正常",
+    badgeLabel: "status.normal",
   },
 ];
 
@@ -139,40 +139,40 @@ function EditRulesContent() {
   return (
     <>
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-        <FG label={t("每日亏损上限 %")}>
+        <FG label={t("risk.dailyLossCap")}>
           <input defaultValue="3" />
         </FG>
-        <FG label={t("最大回撤 %")}>
+        <FG label={t("risk.maxDrawdown")}>
           <input defaultValue="10" />
         </FG>
-        <FG label={t("单笔最大仓位 %")}>
+        <FG label={t("risk.maxPosition")}>
           <input defaultValue="5" />
         </FG>
-        <FG label={t("最大杠杆")}>
+        <FG label={t("risk.maxLeverage")}>
           <input defaultValue="3" />
         </FG>
-        <FG label={t("连亏冷却次数")}>
+        <FG label={t("risk.cooldownCount")}>
           <input defaultValue="3" />
         </FG>
-        <FG label={t("冷却时长 (h)")}>
+        <FG label={t("risk.cooldownHours")}>
           <input defaultValue="6" />
         </FG>
       </div>
       <div className="set-row" style={{ padding: "12px 0" }}>
         <div className="sr-main">
-          <div className="sr-t">{t("新闻风险过滤")}</div>
+          <div className="sr-t">{t("risk.newsFilter")}</div>
         </div>
         <Switch defaultOn />
       </div>
       <div className="set-row" style={{ padding: "12px 0" }}>
         <div className="sr-main">
-          <div className="sr-t">{t("波动率过滤")}</div>
+          <div className="sr-t">{t("risk.volatilityFilter")}</div>
         </div>
         <Switch defaultOn />
       </div>
       <div className="set-row" style={{ padding: "12px 0" }}>
         <div className="sr-main">
-          <div className="sr-t">{t("流动性过滤")}</div>
+          <div className="sr-t">{t("risk.liquidityFilter")}</div>
         </div>
         <Switch defaultOn />
       </div>
@@ -186,10 +186,10 @@ function TopbarActions({ onEdit }: { onEdit: () => void }) {
     <>
       <span className="mode-pill mode-dry">
         <span className="dot" />
-        <span>{t("Dry-run 模拟盘")}</span>
+        <span>{t("risk.modeDry")}</span>
       </span>
       <button className="btn btn-ghost btn-sm" onClick={onEdit}>
-        {t("编辑规则")}
+        {t("risk.editRules")}
       </button>
     </>
   );
@@ -203,18 +203,18 @@ export function RiskCenterPage() {
 
   const openEditRules = () => {
     ui.modal({
-      title: t("编辑风控规则"),
-      subtitle: t("调整后对全部 Bot 即时生效"),
+      title: t("risk.editTitle"),
+      subtitle: t("risk.editSubtitle"),
       tone: "warn",
       size: "lg",
       content: <EditRulesContent />,
       buttons: [
-        { label: t("取消") },
+        { label: t("common.cancel") },
         {
-          label: t("保存规则"),
+          label: t("risk.saveRules"),
           primary: true,
           onClick: () => {
-            ui.toast(t("风控规则已更新 · 已下发全部 Bot"), "ok");
+            ui.toast(t("risk.savedToast"), "ok");
           },
         },
       ],
@@ -224,8 +224,8 @@ export function RiskCenterPage() {
   return (
     <>
       <Topbar
-        title={t("Risk Center 风控中心")}
-        subtitle={t("将风险约束置于收益追求之前 · 多层风控拦截")}
+        title={t("risk.title")}
+        subtitle={t("risk.subtitle")}
         right={<TopbarActions onEdit={openEditRules} />}
       />
       <div className="content pg-risk" ref={contentRef}>
@@ -262,32 +262,32 @@ export function RiskCenterPage() {
             </div>
             <div>
               <div style={{ fontSize: 12, color: "var(--text-mut)", textTransform: "uppercase", letterSpacing: ".06em" }}>
-                {t("Overall Risk · 总体风险")}
+                {t("risk.overall")}
               </div>
               <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>
-                {t("系统正常 · Normal")}{" "}
+                {t("risk.systemNormal")}{" "}
                 <span className="badge badge-run" style={{ marginLeft: 8 }}>
                   <span className="dot" />
-                  {t("0 待处理告警")}
+                  {t("risk.pendingAlerts")}
                 </span>
               </div>
             </div>
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 30 }}>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("今日亏损")}</div>
+              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("risk.todayLoss")}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 1.2% <span className="muted">/ 3%</span>
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("账户回撤")}</div>
+              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("risk.accountDrawdown")}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 6.2% <span className="muted">/ 10%</span>
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("总敞口")}</div>
+              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("risk.totalExposure")}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 17% <span className="muted">/ 60%</span>
               </div>
@@ -316,12 +316,12 @@ export function RiskCenterPage() {
         <div className="grid" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
           <div className="panel card" data-rise data-order={2}>
             <div className="card-head">
-              <h3>{t("Risk Rules · 风控规则")}</h3>
-              <span className="tiny muted">{t("当前 / 限额")}</span>
+              <h3>{t("risk.rules")}</h3>
+              <span className="tiny muted">{t("risk.currentLimit")}</span>
             </div>
             {RULES.map((r) => (
               <div className="risk-row" key={r.label}>
-                <span className="rl">{r.label}</span>
+                <span className="rl">{t(r.label)}</span>
                 <Meter width={r.width} color={r.color} />
                 <span className="rv" style={r.valueColor ? { color: r.valueColor } : undefined}>
                   {t(r.value)}
@@ -332,9 +332,9 @@ export function RiskCenterPage() {
 
           <div className="panel card" data-rise data-order={2}>
             <div className="card-head">
-              <h3>{t("Risk Events · 触发记录")}</h3>
+              <h3>{t("risk.events")}</h3>
               <Link className="tiny" style={{ color: "var(--brand)" }} to="/notifications">
-                {t("全部 →")}
+                {t("common.viewAll")}
               </Link>
             </div>
             {EVENTS.map((ev) => (
@@ -354,9 +354,7 @@ export function RiskCenterPage() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
-          <p className="risk-note">
-            {t("高风险告警始终静态可见，不依赖动画呈现。所有下单与切换实盘前必须经过风控服务评估；触发硬性限额将自动拦截订单或停止策略。")}
-          </p>
+          <p className="risk-note">{t("risk.note")}</p>
         </div>
       </div>
     </>

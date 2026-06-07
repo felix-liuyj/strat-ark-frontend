@@ -5,9 +5,9 @@ import { useLang, useT, type Lang } from "@/i18n/i18n";
 import { ACCOUNTS, accountTagline, useAuth } from "@/auth/auth";
 
 const THEME_OPTS: { value: ThemePref; label: string }[] = [
-  { value: "dark", label: "深色" },
-  { value: "light", label: "浅色" },
-  { value: "auto", label: "自动" },
+  { value: "dark", label: "account.dark" },
+  { value: "light", label: "account.light" },
+  { value: "auto", label: "account.auto" },
 ];
 
 const LANG_OPTS: { value: Lang; label: string }[] = [
@@ -63,7 +63,7 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
 
       <div className={`acct-menu ${open ? "open" : ""}`} role="menu">
         <div className="am-section">
-          <div className="am-label">{t("主题")}</div>
+          <div className="am-label">{t("account.theme")}</div>
           <div className="am-seg am-seg-3">
             {THEME_OPTS.map((opt) => (
               <button
@@ -81,7 +81,7 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
           </div>
         </div>
         <div className="am-section">
-          <div className="am-label">{t("语言")}</div>
+          <div className="am-label">{t("account.language")}</div>
           <div className="am-seg">
             {LANG_OPTS.map((opt) => (
               <button
@@ -100,7 +100,7 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
         </div>
         <div className="am-divider" />
         <div className="am-section">
-          <div className="am-label">{t("切换账号")}</div>
+          <div className="am-label">{t("account.switchAccount")}</div>
           {ACCOUNTS.map((a) => (
             <button
               key={a.id}
@@ -133,13 +133,13 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21a8 8 0 0 1 16 0" />
           </svg>
-          <span>{t("个人中心")}</span>
+          <span>{t("account.userCenter")}</span>
         </Link>
         <Link className="am-item am-danger" to="/login" role="menuitem">
           <svg width="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
           </svg>
-          <span>{t("退出登录")}</span>
+          <span>{t("account.signOut")}</span>
         </Link>
       </div>
     </div>

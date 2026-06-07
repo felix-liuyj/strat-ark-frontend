@@ -193,7 +193,7 @@ export function LoginPage() {
                     placeholder="••••••••"
                     defaultValue="strategy123"
                   />
-                  <span className="eye" id="eye" aria-label="toggle" onClick={() => setShowPw((v) => !v)}>
+                  <span className="eye" id="eye" aria-label={t("a11y.togglePassword")} onClick={() => setShowPw((v) => !v)}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
                       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                       <circle cx="12" cy="12" r="3" />
@@ -217,7 +217,7 @@ export function LoginPage() {
             </div>
 
             <div className="lo-demo" data-lf>
-              <div className="lo-demo-t">{t("演示账号 · 一键登录")}</div>
+              <div className="lo-demo-t">{t("login.demoAccounts")}</div>
               <div className="lo-demo-grid">
                 {ACCOUNTS.map((a) => (
                   <button key={a.id} type="button" className="lo-demo-btn" onClick={() => loginAs(a.id)}>

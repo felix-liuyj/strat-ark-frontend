@@ -52,24 +52,24 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
       <>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("桌面弹窗通知")}</div>
-            <div className="sr-d">{t("浏览器桌面通知（需授权）")}</div>
+            <div className="sr-t">{t("notif.cfgDesktop")}</div>
+            <div className="sr-d">{t("notif.cfgDesktopDesc")}</div>
           </div>
           <Switch defaultOn />
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("声音提醒")}</div>
-            <div className="sr-d">{t("新通知播放提示音")}</div>
+            <div className="sr-t">{t("notif.cfgSound")}</div>
+            <div className="sr-d">{t("notif.cfgSoundDesc")}</div>
           </div>
           <Switch />
         </div>
         <div className="fg" style={{ marginTop: 4 }}>
-          <label>{t("站内保留时长")}</label>
+          <label>{t("notif.cfgRetention")}</label>
           <select>
-            <option>{t("30 天")}</option>
-            <option>{t("90 天")}</option>
-            <option>{t("永久")}</option>
+            <option>{t("notif.cfgRetain30")}</option>
+            <option>{t("notif.cfgRetain90")}</option>
+            <option>{t("notif.cfgRetainForever")}</option>
           </select>
         </div>
       </>
@@ -79,19 +79,19 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
     return (
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <div className="fg" style={{ gridColumn: "1/-1" }}>
-          <label>{t("收件邮箱")}</label>
+          <label>{t("notif.cfgRecipient")}</label>
           <input defaultValue="alex@stratark.io" />
         </div>
         <div className="fg">
-          <label>{t("发送频率")}</label>
+          <label>{t("notif.cfgFrequency")}</label>
           <select>
-            <option>{t("实时")}</option>
-            <option>{t("每日摘要")}</option>
-            <option>{t("每周摘要")}</option>
+            <option>{t("notif.cfgFreqRealtime")}</option>
+            <option>{t("notif.cfgFreqDaily")}</option>
+            <option>{t("notif.cfgFreqWeekly")}</option>
           </select>
         </div>
         <div className="fg">
-          <label>{t("摘要时间")}</label>
+          <label>{t("notif.cfgDigestTime")}</label>
           <input defaultValue="09:00" />
         </div>
       </div>
@@ -109,10 +109,10 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
           <input defaultValue="@stratark_alex" />
         </div>
         <div className="fg">
-          <label>{t("消息格式")}</label>
+          <label>{t("notif.cfgMsgFormat")}</label>
           <select>
-            <option>{t("精简")}</option>
-            <option>{t("详细")}</option>
+            <option>{t("notif.cfgFormatCompact")}</option>
+            <option>{t("notif.cfgFormatDetailed")}</option>
           </select>
         </div>
       </div>
@@ -122,11 +122,11 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
     return (
       <div className="form-grid">
         <div className="fg">
-          <label>{t("群机器人 Webhook")}</label>
+          <label>{t("notif.cfgLarkWebhook")}</label>
           <input defaultValue="https://open.feishu.cn/open-apis/bot/v2/hook/••••" />
         </div>
         <div className="fg">
-          <label>{t("签名密钥")} Secret</label>
+          <label>{t("notif.cfgSigningSecret")} Secret</label>
           <input type="password" defaultValue="••••••••" />
         </div>
       </div>
@@ -140,7 +140,7 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
           <input defaultValue="https://discord.com/api/webhooks/••••" />
         </div>
         <div className="fg">
-          <label>{t("用户名覆盖")}</label>
+          <label>{t("notif.cfgUsernameOverride")}</label>
           <input defaultValue="StratArk" />
         </div>
       </div>
@@ -149,25 +149,25 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
   return (
     <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
       <div className="fg" style={{ gridColumn: "1/-1" }}>
-        <label>{t("回调地址")} URL</label>
+        <label>{t("notif.cfgCallbackUrl")} URL</label>
         <input defaultValue="https://api.example.com/hooks/stratark" />
       </div>
       <div className="fg">
-        <label>{t("请求方法")}</label>
+        <label>{t("notif.cfgMethod")}</label>
         <select>
           <option>POST</option>
           <option>PUT</option>
         </select>
       </div>
       <div className="fg">
-        <label>{t("内容类型")}</label>
+        <label>{t("notif.cfgContentType")}</label>
         <select>
           <option>application/json</option>
           <option>application/x-www-form-urlencoded</option>
         </select>
       </div>
       <div className="fg" style={{ gridColumn: "1/-1" }}>
-        <label>{t("签名密钥")} Secret</label>
+        <label>{t("notif.cfgSigningSecret")} Secret</label>
         <input type="password" defaultValue="whsec_••••••••" />
       </div>
     </div>
@@ -181,23 +181,23 @@ export function ChannelsCard() {
 
   const openConfig = (c: ChannelRow) => {
     ui.modal({
-      title: `${t(c.name)} · ${t("渠道配置")}`,
-      subtitle: t("该渠道的专属配置，保存后即时生效"),
+      title: `${t(c.name)} · ${t("notif.channelConfig")}`,
+      subtitle: t("notif.channelConfigSubtitle"),
       tone: "brand",
       content: <ChannelConfig kind={c.kind} t={t} />,
       buttons: [
-        { label: t("取消") },
+        { label: t("common.cancel") },
         {
-          label: t("发送测试"),
+          label: t("notif.sendTest"),
           onClick: () => {
-            ui.toast(`${t(c.name)} · ${t("测试通知已发送")}`, "ok");
+            ui.toast(`${t(c.name)} · ${t("notif.testSentToast")}`, "ok");
             return false;
           },
         },
         {
-          label: t("保存渠道"),
+          label: t("notif.saveChannel"),
           primary: true,
-          onClick: () => ui.toast(`${t(c.name)} · ${t("配置已保存")}`, "ok"),
+          onClick: () => ui.toast(`${t(c.name)} · ${t("notif.configSavedToast")}`, "ok"),
         },
       ],
     });
@@ -206,7 +206,7 @@ export function ChannelsCard() {
   return (
     <div className="panel card" style={{ marginBottom: 16 }}>
       <div className="card-head">
-        <h3>{t("通知渠道")} · Channels</h3>
+        <h3>{t("notif.channels")}</h3>
       </div>
       {CHANNELS.map((c) => (
         <div className="ch" key={c.kind}>
@@ -219,7 +219,7 @@ export function ChannelsCard() {
             <div className="ch-n">{t(c.name)}</div>
             <div className="ch-s">{t(c.sub)}</div>
           </div>
-          <button className="ch-set" onClick={() => openConfig(c)} aria-label={`${t(c.name)} ${t("渠道配置")}`} title={t("渠道配置")}>
+          <button className="ch-set" onClick={() => openConfig(c)} aria-label={`${t(c.name)} ${t("notif.channelConfig")}`} title={t("notif.channelConfig")}>
             <GearIcon />
           </button>
           <Switch defaultOn={c.on} aria-label={t(c.name)} />

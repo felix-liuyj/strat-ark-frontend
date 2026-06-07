@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
+import { useT } from "@/i18n/i18n";
 import { CloseIcon, ToastIcon, ToneIcon } from "@/ui/icons";
 import type { ToastType } from "@/ui/icons";
 import type { ConfirmOptions, ModalButton, ModalOptions, ToastItem, UIApi } from "@/ui/types";
@@ -34,6 +35,7 @@ interface ActiveModal {
 let toastSeq = 0;
 
 export function UIProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const [modal, setModal] = useState<ActiveModal | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const keyRef = useRef(0);
@@ -67,9 +69,9 @@ export function UIProvider({ children }: { children: ReactNode }) {
         size: "md",
         tone: o.danger ? "danger" : o.tone ?? "warn",
         buttons: [
-          { label: o.cancelText ?? "取消" },
+          { label: o.cancelText ?? t("common.cancel") },
           {
-            label: o.okText ?? "确认",
+            label: o.okText ?? t("common.confirm"),
             primary: !o.danger,
             danger: o.danger,
             onClick: () => {
@@ -80,7 +82,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
         ],
       });
     },
-    [openModal, toast],
+    [openModal, t, toast],
   );
 
   const api = useMemo<UIApi>(() => ({ modal: openModal, confirm, toast, close }), [openModal, confirm, toast, close]);
@@ -119,6 +121,7 @@ function ModalView({
   closeApiRef: MutableRefObject<(() => void) | null>;
   onDismiss: () => void;
 }) {
+  const t = useT();
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
@@ -178,7 +181,7 @@ function ModalView({
   };
 
   const tone = options.tone ?? "brand";
-  const buttons = options.buttons ?? [{ label: "确定", primary: true }];
+  const buttons = options.buttons ?? [{ label: t("common.confirm"), primary: true }];
 
   return (
     <div
@@ -199,7 +202,7 @@ function ModalView({
             <h3>{options.title}</h3>
             {options.subtitle && <div className="sa-modal-sub">{options.subtitle}</div>}
           </div>
-          <button className="sa-modal-close" aria-label="close" onClick={playClose}>
+          <button className="sa-modal-close" aria-label={t("a11y.close")} onClick={playClose}>
             <CloseIcon />
           </button>
         </div>

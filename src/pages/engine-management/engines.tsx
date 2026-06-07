@@ -13,8 +13,8 @@ import {
   TRADINGAGENTS_OPERATIONS,
 } from "@/pages/engine-management/data";
 
-const FREQTRADE_LABEL = "Freqtrade 执行引擎";
-const TRADINGAGENTS_LABEL = "TradingAgents 投研引擎";
+const FREQTRADE_LABEL = "engine.tabFreqtrade";
+const TRADINGAGENTS_LABEL = "engine.tabTradingAgents";
 
 const FreqtradeLogo = (
   <svg width="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7}>
@@ -37,7 +37,7 @@ export function FreqtradeEngine() {
         name="Freqtrade Orchestrator"
         sub="stratark-prod / deploy/freqtrade-orchestrator · freqtrade-orchestrator:2026.4.2"
         statusText="Running · Healthy"
-        statusTiny="交易执行 · 回测 · 容器编排"
+        statusTiny="engine.ftStatusTiny"
         facts={[
           { k: "Replicas", v: "3 / 3" },
           { k: "Uptime", v: "6d 04h" },
@@ -50,10 +50,10 @@ export function FreqtradeEngine() {
         configView={<FreqtradeConfig />}
         advancedView={<OperationsView engineLabel={FREQTRADE_LABEL} operations={FREQTRADE_OPERATIONS} danger={FREQTRADE_DANGER} />}
         estop={{
-          title: "紧急停机 Freqtrade 引擎？",
-          body: "将立即停止该引擎及其托管的全部 Bot，挂起运行任务。此操作影响实盘交易，请谨慎。",
-          okText: "紧急停机",
-          toast: "Freqtrade 引擎已紧急停机",
+          title: "engine.ftEstopTitle",
+          body: "engine.ftEstopBody",
+          okText: "engine.estopBtn",
+          toast: "engine.ftEstopToast",
         }}
       />
       <MonitorView data={FREQTRADE_MONITOR} />
@@ -70,12 +70,12 @@ export function TradingAgentsEngine() {
         name="TradingAgents Worker"
         sub="stratark-prod / deploy/tradingagents-worker · tradingagents-worker:2026.4.0"
         statusText="Running · Healthy"
-        statusTiny="多智能体投研 · 信号解释 · 风险摘要"
+        statusTiny="engine.taStatusTiny"
         facts={[
           { k: "Replicas", v: "4 / 4" },
           { k: "Uptime", v: "3d 02h" },
           { k: "Version", v: "2026.4.0" },
-          { k: "Gateway", v: t("已连接"), pos: true },
+          { k: "Gateway", v: t("status.connected"), pos: true },
         ]}
         testLabel="gateway 142ms"
         engineLabel={TRADINGAGENTS_LABEL}
@@ -85,10 +85,10 @@ export function TradingAgentsEngine() {
           <OperationsView engineLabel={TRADINGAGENTS_LABEL} operations={TRADINGAGENTS_OPERATIONS} danger={TRADINGAGENTS_DANGER} />
         }
         estop={{
-          title: "紧急停机 TradingAgents 引擎？",
-          body: "将立即停止该引擎，丢弃队列中未完成的分析任务。",
-          okText: "紧急停机",
-          toast: "TradingAgents 引擎已紧急停机",
+          title: "engine.taEstopTitle",
+          body: "engine.taEstopBody",
+          okText: "engine.estopBtn",
+          toast: "engine.taEstopToast",
         }}
       />
       <MonitorView data={TRADINGAGENTS_MONITOR} />

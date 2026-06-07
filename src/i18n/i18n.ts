@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
-import { EN } from "@/i18n/dict";
+import { MESSAGES } from "@/i18n/messages";
 
 export type Lang = "zh" | "en";
 
@@ -28,35 +28,17 @@ export function applyLang(): void {
   document.documentElement.lang = getLang();
 }
 
-const hasCJK = (s: string) => /[㐀-鿿]/.test(s);
-
-/** 对「中文 · English」/「English · 中文」双语串自动拆分，未登记词典时兜底。 */
-function autoSplit(src: string): { zh: string; en: string } | null {
-  const parts = src.split(" · ");
-  if (parts.length !== 2) return null;
-  const a = parts[0].trim();
-  const b = parts[1].trim();
-  const ca = hasCJK(a);
-  const cb = hasCJK(b);
-  if (ca && !cb && /[A-Za-z0-9]/.test(b)) return { zh: a, en: b };
-  if (cb && !ca && /[A-Za-z0-9]/.test(a)) return { zh: b, en: a };
-  return null;
-}
-
-/** 按指定语言翻译一个中文源串（zh 返回源串本身或双语 zh 部分）。 */
-export function translate(src: string, lang: Lang): string {
-  if (lang === "en") {
-    if (EN[src] !== undefined) return EN[src];
-    const v = autoSplit(src);
-    return v ? v.en : src;
-  }
-  const v = autoSplit(src);
-  return v ? v.zh : src;
+/**
+ * 按「共同 key」翻译：语言之间隔离（zh / en 各一份目录），以同一 key 取文案。
+ * 缺失时直接回退 key 本身，避免跨语言目录兜底掩盖缺失。见 [[i18n-architecture]]。
+ */
+export function translate(key: string, lang: Lang): string {
+  return MESSAGES[lang][key] ?? key;
 }
 
 /** 模块级 t（用当前语言）。组件内请用 useT() 以便语言切换时重渲染。 */
-export function t(src: string): string {
-  return translate(src, getLang());
+export function t(key: string): string {
+  return translate(key, getLang());
 }
 
 function subscribe(callback: () => void): () => void {
@@ -75,7 +57,7 @@ export function useLang(): LangState {
 }
 
 /** 响应式翻译 hook：语言切换时使用方组件自动重渲染。 */
-export function useT(): (src: string) => string {
+export function useT(): (key: string) => string {
   const lang = useSyncExternalStore(subscribe, getLang, () => "zh" as Lang);
-  return useCallback((src: string) => translate(src, lang), [lang]);
+  return useCallback((key: string) => translate(key, lang), [lang]);
 }

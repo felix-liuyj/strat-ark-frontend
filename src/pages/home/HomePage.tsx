@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useT } from "@/i18n/i18n";
 import { useTheme } from "@/theme/theme";
 import { FOOTER_COLS, NAV_LINKS } from "@/pages/home/data";
 import { HomeIcon } from "@/pages/home/icons";
@@ -26,6 +27,7 @@ function Brand({ withCn = false }: { withCn?: boolean }) {
 function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
   const { resolved, setPref } = useTheme();
+  const t = useT();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -46,7 +48,7 @@ function SiteNav() {
           ))}
         </nav>
         <div className="nav-cta">
-          <button className="icon-btn" aria-label="切换主题" onClick={() => setPref(resolved === "light" ? "dark" : "light")}>
+          <button className="icon-btn" aria-label={t("a11y.toggleTheme")} onClick={() => setPref(resolved === "light" ? "dark" : "light")}>
             <HomeIcon name={resolved === "light" ? "moon" : "sun"} strokeWidth={1.8} />
           </button>
           <Link className="btn btn-ghost btn-sm" to="/login">

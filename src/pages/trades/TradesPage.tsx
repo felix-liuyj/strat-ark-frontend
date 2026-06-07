@@ -16,41 +16,42 @@ function TopbarActions() {
     <>
       <span className="mode-pill mode-dry">
         <span className="dot" />
-        <span>{t("Dry-run 模拟盘")}</span>
+        <span>{t("trades.modeDry")}</span>
       </span>
-      <button className="btn btn-ghost btn-sm" onClick={() => ui.toast(t("交易记录已导出 · 开始下载"), "ok")}>
-        {t("导出 CSV")}
+      <button className="btn btn-ghost btn-sm" onClick={() => ui.toast(t("trades.exportedToast"), "ok")}>
+        {t("common.exportCsv")}
       </button>
     </>
   );
 }
 
 /** 单条交易记录行。 */
-function TradeTableRow({ t }: { t: TradeRow }) {
-  const pos = t.pnl >= 0;
-  const open = t.status === "open";
+function TradeTableRow({ row }: { row: TradeRow }) {
+  const t = useT();
+  const pos = row.pnl >= 0;
+  const open = row.status === "open";
   return (
     <tr className="row-hover">
-      <td className="mono tiny">{t.time}</td>
-      <td className="sym">{t.symbol}</td>
-      <td className={t.side === "Long" ? "pos" : "neg"}>{t.side}</td>
-      <td className="tiny muted">{t.bot}</td>
-      <td className="mono">{t.open}</td>
-      <td className={`mono ${t.close === "—" ? "muted" : ""}`.trim()}>{t.close}</td>
-      <td className="mono">{t.qty}</td>
+      <td className="mono tiny">{row.time}</td>
+      <td className="sym">{row.symbol}</td>
+      <td className={row.side === "Long" ? "pos" : "neg"}>{row.side}</td>
+      <td className="tiny muted">{row.bot}</td>
+      <td className="mono">{row.open}</td>
+      <td className={`mono ${row.close === "—" ? "muted" : ""}`.trim()}>{row.close}</td>
+      <td className="mono">{row.qty}</td>
       <td className={`mono ${pos ? "pos" : "neg"}`}>
-        {pos ? "+" : "-"}${Math.abs(t.pnl)} ({pos ? "+" : ""}
-        {t.pnlPct}%)
+        {pos ? "+" : "-"}${Math.abs(row.pnl)} ({pos ? "+" : ""}
+        {row.pnlPct}%)
       </td>
-      <td className={`tiny ${open ? "" : "muted"}`.trim()}>{t.duration}</td>
+      <td className={`tiny ${open ? "" : "muted"}`.trim()}>{t(row.duration)}</td>
       <td>
         {open ? (
           <Badge variant="run" height={22}>
-            Open
+            {t("trades.statusOpen")}
           </Badge>
         ) : (
           <span className="badge badge-neutral" style={{ height: 22 }}>
-            Closed
+            {t("trades.statusClosed")}
           </span>
         )}
       </td>
@@ -62,8 +63,9 @@ export function TradesPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
 
+  const t = useT();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<TradeFilter>("全部");
+  const [filter, setFilter] = useState<TradeFilter>("trades.filterAll");
   const [bots, setBots] = useState<Set<string>>(() => new Set(TRADE_BOTS));
 
   const toggleBot = (name: string) => {
@@ -80,10 +82,10 @@ export function TradesPage() {
       const matchQuery = t.symbol.toLowerCase().includes(query.trim().toLowerCase());
       const matchBot = bots.has(t.bot);
       let matchFilter = true;
-      if (filter === "Open 持仓中") matchFilter = t.status === "open";
-      else if (filter === "Closed 已平仓") matchFilter = t.status === "closed";
-      else if (filter === "盈利") matchFilter = t.pnl >= 0;
-      else if (filter === "亏损") matchFilter = t.pnl < 0;
+      if (filter === "trades.filterOpen") matchFilter = t.status === "open";
+      else if (filter === "trades.filterClosed") matchFilter = t.status === "closed";
+      else if (filter === "trades.filterProfit") matchFilter = t.pnl >= 0;
+      else if (filter === "trades.filterLoss") matchFilter = t.pnl < 0;
       return matchQuery && matchBot && matchFilter;
     });
   }, [query, filter, bots]);
@@ -91,31 +93,31 @@ export function TradesPage() {
   return (
     <>
       <Topbar
-        title="Trades 交易记录"
-        subtitle="全部机器人的开仓、平仓与未完成订单"
+        title={t("trades.title")}
+        subtitle={t("trades.subtitle")}
         right={<TopbarActions />}
       />
       <div className="content pg-trades" ref={contentRef}>
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k">Total Trades · 总交易</div>
+            <div className="m-k">{t("trades.kpiTotal")}</div>
             <div className="m-v">
               <CountUp value={312} />
             </div>
-            <div className="m-d">近 30 天</div>
+            <div className="m-d">{t("trades.kpiTotalDesc")}</div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k">Win Rate · 胜率</div>
+            <div className="m-k">{t("trades.kpiWinRate")}</div>
             <div className="m-v">57.4%</div>
-            <div className="m-d">179 W / 133 L</div>
+            <div className="m-d">{t("trades.kpiWinRateDesc")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k">Profit Factor · 盈亏比</div>
+            <div className="m-k">{t("trades.kpiProfitFactor")}</div>
             <div className="m-v">1.92</div>
-            <div className="m-d">毛利 / 毛损</div>
+            <div className="m-d">{t("trades.kpiProfitFactorDesc")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k">Net PnL · 净盈亏</div>
+            <div className="m-k">{t("trades.kpiNetPnl")}</div>
             <div className="m-v pos">+$32,700</div>
             <div className="m-d">
               <span className="pos">+13.2%</span>
@@ -129,7 +131,7 @@ export function TradesPage() {
               <circle cx="11" cy="11" r="7" />
               <path d="m21 21-4-4" />
             </svg>
-            <input placeholder="搜索交易对…" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input placeholder={t("trades.searchPair")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="chips">
             {TRADE_FILTERS.map((f) => (
@@ -139,7 +141,7 @@ export function TradesPage() {
                 role="button"
                 onClick={() => setFilter(f)}
               >
-                {f}
+                {t(f)}
               </span>
             ))}
           </div>
@@ -162,21 +164,21 @@ export function TradesPage() {
           <table className="tbl">
             <thead>
               <tr>
-                <th>时间</th>
-                <th>交易对</th>
-                <th>方向</th>
-                <th>Bot</th>
-                <th className="mono">开仓</th>
-                <th className="mono">平仓</th>
-                <th className="mono">数量</th>
-                <th className="mono">盈亏</th>
-                <th>时长</th>
-                <th>状态</th>
+                <th>{t("th.time")}</th>
+                <th>{t("th.pair")}</th>
+                <th>{t("th.side")}</th>
+                <th>{t("trades.thBot")}</th>
+                <th className="mono">{t("trades.thOpen")}</th>
+                <th className="mono">{t("trades.thClose")}</th>
+                <th className="mono">{t("th.size")}</th>
+                <th className="mono">{t("th.pnl")}</th>
+                <th>{t("th.duration")}</th>
+                <th>{t("th.status")}</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((t, i) => (
-                <TradeTableRow key={`${t.time}-${i}`} t={t} />
+              {rows.map((row, i) => (
+                <TradeTableRow key={`${row.time}-${i}`} row={row} />
               ))}
             </tbody>
           </table>

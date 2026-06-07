@@ -7,12 +7,12 @@ import { Seg } from "@/components/Seg";
 import { CANDLES, CANDLE_H, CANDLE_W, HEAT_DATA, WATCHLIST, heatTone, sparkPoints, sparkUp } from "@/pages/market/data";
 import "@/pages/market/market.css";
 
-/** 自选行情过滤分类（对应 Watchlist 的 chips 单选；label 为中文源串，渲染处过 t）。 */
+/** 自选行情过滤分类（对应 Watchlist 的 chips 单选；label 为 i18n key，渲染处过 t）。 */
 type WatchFilter = "all" | "spot" | "futures";
 const WATCH_TABS: { key: WatchFilter; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "spot", label: "现货 Spot" },
-  { key: "futures", label: "合约 Futures" },
+  { key: "all", label: "market.tab.all" },
+  { key: "spot", label: "market.tab.spot" },
+  { key: "futures", label: "market.tab.futures" },
 ];
 
 /** 顶栏右侧：模拟盘标识 + 通知铃。 */
@@ -22,9 +22,9 @@ function TopbarRight() {
     <>
       <span className="mode-pill mode-dry">
         <span className="dot" />
-        {t("Dry-run 模拟盘")}
+        {t("market.modeDry")}
       </span>
-      <button className="icon-btn" aria-label="notifications">
+      <button className="icon-btn" aria-label={t("a11y.notifications")}>
         <span className="ping" />
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
@@ -65,37 +65,37 @@ export function MarketPage() {
 
   return (
     <>
-      <Topbar title={t("Market 行情")} subtitle={t("实时行情与市场概览 · 数据延迟约 2s")} right={<TopbarRight />} />
+      <Topbar title={t("market.title")} subtitle={t("market.subtitle")} right={<TopbarRight />} />
       <div className="content pg-market" ref={contentRef}>
         {/* 市场 KPI */}
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k">{t("Total Market Cap · 总市值")}</div>
+            <div className="m-k">{t("market.totalCap")}</div>
             <div className="m-v">$2.38T</div>
             <div className="m-d">
               <span className="pos">▲ +1.8%</span> 24h
             </div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k">{t("24h Volume · 成交额")}</div>
+            <div className="m-k">{t("market.volume24h")}</div>
             <div className="m-v">$98.2B</div>
             <div className="m-d">
               <span className="neg">▼ -4.1%</span> 24h
             </div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k">{t("BTC Dominance · 占比")}</div>
+            <div className="m-k">{t("market.btcDominance")}</div>
             <div className="m-v">54.2%</div>
             <div className="m-d">
               <span className="pos">▲ +0.3%</span> 24h
             </div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k">{t("Fear & Greed · 情绪")}</div>
+            <div className="m-k">{t("market.fearGreed")}</div>
             <div className="m-v" style={{ color: "var(--success)" }}>
               62
             </div>
-            <div className="m-d">{t("Greed 贪婪")}</div>
+            <div className="m-d">{t("market.greed")}</div>
           </div>
         </div>
 
@@ -125,11 +125,11 @@ export function MarketPage() {
 
           <div className="panel card" data-rise data-order={3}>
             <div className="card-head">
-              <h3>{t("Top Movers · 涨跌榜")}</h3>
+              <h3>{t("market.topMovers")}</h3>
               <span className="tiny muted">24h</span>
             </div>
             <div style={{ fontSize: 11, color: "var(--text-mut)", textTransform: "uppercase", letterSpacing: ".08em", marginBottom: 4 }}>
-              {t("Gainers 涨幅")}
+              {t("market.gainers")}
             </div>
             <div className="mover">
               <span className="mi" style={{ color: "#F59E0B" }}>
@@ -162,7 +162,7 @@ export function MarketPage() {
               <span className="mp pos">+4.7%</span>
             </div>
             <div style={{ fontSize: 11, color: "var(--text-mut)", textTransform: "uppercase", letterSpacing: ".08em", margin: "16px 0 4px" }}>
-              {t("Losers 跌幅")}
+              {t("market.losers")}
             </div>
             <div className="mover">
               <span className="mi" style={{ color: "#94A3B8" }}>
@@ -190,7 +190,7 @@ export function MarketPage() {
         {/* 自选行情（chips 过滤，行点击跳详情） */}
         <div className="panel card" data-rise data-order={4} style={{ marginBottom: 18 }}>
           <div className="card-head">
-            <h3>{t("Watchlist · 自选行情")}</h3>
+            <h3>{t("market.watchlist")}</h3>
             <div className="chips">
               {WATCH_TABS.map((tab) => (
                 <span
@@ -207,12 +207,12 @@ export function MarketPage() {
           <table className="tbl">
             <thead>
               <tr>
-                <th>{t("交易对")}</th>
-                <th className="mono">{t("价格")}</th>
+                <th>{t("th.pair")}</th>
+                <th className="mono">{t("th.price")}</th>
                 <th>24h %</th>
-                <th className="mono">{t("24h 成交额")}</th>
-                <th>{t("7D 走势")}</th>
-                <th>{t("AI 信号")}</th>
+                <th className="mono">{t("market.volume24hCol")}</th>
+                <th>{t("market.trend7d")}</th>
+                <th>{t("market.aiSignal")}</th>
                 <th />
               </tr>
             </thead>
@@ -255,7 +255,7 @@ export function MarketPage() {
                         to="/market-detail"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {t("详情 →")}
+                        {t("common.detail")}
                       </Link>
                     </td>
                   </tr>
@@ -268,8 +268,8 @@ export function MarketPage() {
         {/* 热力图 */}
         <div className="panel card" data-rise data-order={5}>
           <div className="card-head">
-            <h3>{t("Market Heatmap · 热力图")}</h3>
-            <span className="tiny muted">{t("按 24h 涨跌幅")}</span>
+            <h3>{t("market.heatmap")}</h3>
+            <span className="tiny muted">{t("market.by24hChange")}</span>
           </div>
           <div className="heat">
             {HEAT_DATA.map(([sym, v]) => {

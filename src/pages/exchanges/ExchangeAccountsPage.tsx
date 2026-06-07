@@ -13,23 +13,23 @@ function AddExchangeContent() {
   const t = useT();
   return (
     <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-      <FG label={t("交易所")}>
+      <FG label={t("exchanges.exchange")}>
         <select defaultValue="Binance Futures">
           <option>Binance Futures</option>
           <option>Bybit</option>
-          <option>{t("OKX（即将开放）")}</option>
+          <option>{t("exchanges.okxSoon")}</option>
         </select>
       </FG>
-      <FG label={t("账户名称")}>
-        <input placeholder={t("例如 主账户")} />
+      <FG label={t("exchanges.accountName")}>
+        <input placeholder={t("exchanges.accountNamePh")} />
       </FG>
       <FG label="API Key">
-        <input type="password" placeholder={t("粘贴 API Key")} />
+        <input type="password" placeholder={t("exchanges.pasteApiKey")} />
       </FG>
       <FG label="API Secret">
-        <input type="password" placeholder={t("粘贴 Secret")} />
+        <input type="password" placeholder={t("exchanges.pasteSecret")} />
       </FG>
-      <FG label={t("IP 白名单（可选）")} full>
+      <FG label={t("exchanges.ipAllowlistOptional")} full>
         <input placeholder="10.0.0.0/24" />
       </FG>
     </div>
@@ -42,19 +42,19 @@ function PermissionContent() {
   return (
     <>
       <div className="kv">
-        <span className="k">{t("读取余额")}</span>
-        <span className="v pos">{t("允许")}</span>
+        <span className="k">{t("exchanges.readBalance")}</span>
+        <span className="v pos">{t("exchanges.allow")}</span>
       </div>
       <div className="kv">
-        <span className="k">{t("现货 / 合约交易")}</span>
-        <span className="v pos">{t("允许")}</span>
+        <span className="k">{t("exchanges.spotFutures")}</span>
+        <span className="v pos">{t("exchanges.allow")}</span>
       </div>
       <div className="kv">
-        <span className="k">{t("提现 Withdraw")}</span>
-        <span className="v neg">{t("已禁用")}</span>
+        <span className="k">{t("exchanges.withdraw")}</span>
+        <span className="v neg">{t("exchanges.disabled")}</span>
       </div>
       <div className="kv">
-        <span className="k">{t("IP 白名单")}</span>
+        <span className="k">{t("exchanges.ipAllowlist")}</span>
         <span className="v mono">10.0.0.0/24</span>
       </div>
     </>
@@ -70,25 +70,25 @@ export function ExchangeAccountsPage() {
 
   const openAddEx = () => {
     ui.modal({
-      title: t("添加交易所"),
-      subtitle: t("API Key 加密存储 · 建议关闭提现权限并启用 IP 白名单"),
+      title: t("exchanges.addTitle"),
+      subtitle: t("exchanges.addSubtitle"),
       tone: "brand",
       size: "lg",
       content: <AddExchangeContent />,
       buttons: [
-        { label: t("取消") },
+        { label: t("common.cancel") },
         {
-          label: t("连接测试"),
+          label: t("exchanges.testConnection"),
           onClick: () => {
-            ui.toast(t("连接正常 · 权限安全"), "ok");
+            ui.toast(t("exchanges.connOkSafe"), "ok");
             return false;
           },
         },
         {
-          label: t("添加"),
+          label: t("exchanges.addBtn"),
           primary: true,
           onClick: () => {
-            ui.toast(t("交易所已添加"), "ok");
+            ui.toast(t("exchanges.addedToast"), "ok");
           },
         },
       ],
@@ -96,29 +96,29 @@ export function ExchangeAccountsPage() {
   };
 
   const onAction = (ex: ExchangeCard, label: string) => {
-    if (label === "删除") {
+    if (label === "common.delete") {
       ui.confirm({
-        title: `${t("删除")} ${ex.name}？`,
-        body: t("将移除该交易所连接与已加密的 API Key，使用它的机器人将无法继续交易。"),
-        okText: t("删除"),
+        title: `${t("common.delete")} ${ex.name}？`,
+        body: t("exchanges.deleteBody"),
+        okText: t("common.delete"),
         danger: true,
         onConfirm: () => {
           setRemoved((prev) => new Set(prev).add(ex.id));
-          ui.toast(`${ex.name} ${t("已删除")}`, "danger");
+          ui.toast(`${ex.name} ${t("exchanges.deletedToast")}`, "danger");
         },
       });
-    } else if (label === "连接测试") {
-      ui.toast(`${ex.name} ${t("连接正常 · 权限已校验")}`, "ok");
-    } else if (label === "同步余额") {
-      ui.toast(`${ex.name} ${t("余额已同步")}`, "ok");
-    } else if (label === "设为默认") {
-      ui.toast(`${ex.name} ${t("已设为默认交易所")}`, "ok");
-    } else if (label === "查看权限") {
+    } else if (label === "exchanges.actTest") {
+      ui.toast(`${ex.name} ${t("exchanges.connOkVerified")}`, "ok");
+    } else if (label === "exchanges.actSync") {
+      ui.toast(`${ex.name} ${t("exchanges.balanceSynced")}`, "ok");
+    } else if (label === "exchanges.actDefault") {
+      ui.toast(`${ex.name} ${t("exchanges.setDefaultToast")}`, "ok");
+    } else if (label === "exchanges.actPerm") {
       ui.modal({
-        title: `${ex.name} · ${t("权限详情")}`,
+        title: `${ex.name} · ${t("exchanges.permDetails")}`,
         tone: "brand",
         content: <PermissionContent />,
-        buttons: [{ label: t("关闭"), primary: true }],
+        buttons: [{ label: t("common.close"), primary: true }],
       });
     }
   };
@@ -126,41 +126,41 @@ export function ExchangeAccountsPage() {
   return (
     <>
       <Topbar
-        title={t("Exchange Accounts")}
-        subtitle={t("交易所 API Key 管理 · 加密存储、权限检测")}
+        title={t("exchanges.title")}
+        subtitle={t("exchanges.subtitle")}
         right={
           <button className="btn btn-primary btn-sm" onClick={openAddEx}>
-            {t("+ 添加交易所")}
+            {t("exchanges.add")}
           </button>
         }
       />
       <div className="content pg-exchanges" ref={contentRef}>
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k">{t("已连接交易所")}</div>
+            <div className="m-k">{t("exchanges.kpiConnected")}</div>
             <div className="m-v">
               <CountUp value={2} />
             </div>
             <div className="m-d">Binance · Bybit</div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k">{t("总余额 · Total")}</div>
+            <div className="m-k">{t("exchanges.kpiTotalBalance")}</div>
             <div className="m-v">$20,140</div>
-            <div className="m-d">{t("折合 USDT")}</div>
+            <div className="m-d">{t("exchanges.kpiInUsdt")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k">{t("权限检查")}</div>
+            <div className="m-k">{t("exchanges.kpiPermCheck")}</div>
             <div className="m-v" style={{ color: "var(--success)", fontSize: 22 }}>
-              {t("安全")}
+              {t("exchanges.kpiSafe")}
             </div>
-            <div className="m-d">{t("均未开启提现")}</div>
+            <div className="m-d">{t("exchanges.kpiNoWithdraw")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k">{t("最近同步")}</div>
+            <div className="m-k">{t("exchanges.kpiLastSync")}</div>
             <div className="m-v" style={{ fontSize: 22 }}>
               10:30
             </div>
-            <div className="m-d">{t("2 分钟前")}</div>
+            <div className="m-d">{t("exchanges.kpi2minAgo")}</div>
           </div>
         </div>
 
@@ -183,15 +183,15 @@ export function ExchangeAccountsPage() {
                 </div>
                 <span className="badge badge-run" style={{ height: 24 }}>
                   <span className="dot" />
-                  {t("已连接")}
+                  {t("exchanges.connected")}
                 </span>
               </div>
               <div className="kv">
-                <span className="k">{t("权限")}</span>
+                <span className="k">{t("exchanges.permission")}</span>
                 <span className="v">{t(ex.permission)}</span>
               </div>
               <div className="kv">
-                <span className="k">{t("余额")}</span>
+                <span className="k">{t("exchanges.balance")}</span>
                 <span className="v mono">{ex.balance}</span>
               </div>
               <div
@@ -211,13 +211,13 @@ export function ExchangeAccountsPage() {
                 ))}
               </div>
               <div className="kv">
-                <span className="k">{t("最近同步")}</span>
+                <span className="k">{t("exchanges.lastSync")}</span>
                 <span className="v tiny muted">{ex.lastSync}</span>
               </div>
               <div className="ex-actions">
                 {ex.actions.map((label) => (
                   <button
-                    className={`mini-btn ${label === "删除" ? "no" : ""}`.trim()}
+                    className={`mini-btn ${label === "common.delete" ? "no" : ""}`.trim()}
                     key={label}
                     onClick={() => onAction(ex, label)}
                   >
@@ -244,9 +244,9 @@ export function ExchangeAccountsPage() {
             >
               +
             </div>
-            <div style={{ fontWeight: 600 }}>{t("添加交易所")}</div>
+            <div style={{ fontWeight: 600 }}>{t("exchanges.addTitle")}</div>
             <div className="tiny muted" style={{ textAlign: "center", maxWidth: 200 }}>
-              {t("支持 Binance / Bybit，OKX 即将开放。API Key 加密存储。")}
+              {t("exchanges.addCardHint")}
             </div>
           </div>
         </div>
@@ -255,9 +255,7 @@ export function ExchangeAccountsPage() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
-          <p className="risk-note">
-            {t("API Key 加密存储且不明文显示。强烈建议关闭提现权限、开启 IP 白名单并仅授予交易权限。检测到提现权限开启时，平台将阻止启用实盘。")}
-          </p>
+          <p className="risk-note">{t("exchanges.note")}</p>
         </div>
       </div>
     </>

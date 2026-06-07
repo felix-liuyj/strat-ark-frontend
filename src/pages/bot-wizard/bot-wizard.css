@@ -32,4 +32,4 @@
 .pg-bot-wizard .ack.on { border-color:var(--line-hi); background:rgba(94,234,212,.04); }
 .pg-bot-wizard .ack .ack-box { width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;margin-top:1px; }
 .pg-bot-wizard .ack.on .ack-box { border-color:var(--brand);background:rgba(94,234,212,.14); }
-.pg-bot-wizard .ack.on .ack-box::after { content:"✓";color:var(--brand);font-size:12px;font-weight:700; }
+.pg-bot-wizard .ack.on .ack-box::after { content:"";width:8px;height:4px;border-left:2px solid var(--brand);border-bottom:2px solid var(--brand);transform:rotate(-45deg) translate(1px,-1px); }

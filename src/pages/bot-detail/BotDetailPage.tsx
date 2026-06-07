@@ -25,7 +25,7 @@ function TopbarRight() {
   return (
     <span className="mode-pill mode-dry">
       <span className="dot" />
-      <span>{t("Dry-run 模拟盘")}</span>
+      <span>{t("botDetail.modeDry")}</span>
     </span>
   );
 }
@@ -64,41 +64,41 @@ function BotHeader() {
           className="ctl"
           onClick={() =>
             ui.confirm({
-              title: `${t("暂停")} ${NAME}？`,
-              body: t("将暂停该机器人，当前持仓保持不变，可随时恢复。"),
-              okText: t("暂停"),
-              toast: `${NAME} ${t("已暂停")}`,
+              title: `${t("common.pause")} ${NAME}？`,
+              body: t("botDetail.pauseBody"),
+              okText: t("common.pause"),
+              toast: `${NAME} ${t("botDetail.pausedToast")}`,
             })
           }
         >
-          ⏸ {t("暂停")}
+          ⏸ {t("common.pause")}
         </button>
         <button
           className="ctl"
           onClick={() =>
             ui.confirm({
-              title: `${t("重启")} ${NAME}？`,
-              body: t("将重启该机器人容器，短暂中断后恢复运行。"),
-              okText: t("重启"),
-              toast: `${NAME} ${t("正在重启")}`,
+              title: `${t("botDetail.restart")} ${NAME}？`,
+              body: t("botDetail.restartBody"),
+              okText: t("botDetail.restart"),
+              toast: `${NAME} ${t("botDetail.restartingToast")}`,
             })
           }
         >
-          ↻ {t("重启")}
+          ↻ {t("botDetail.restart")}
         </button>
         <button
           className="estop"
           onClick={() =>
             ui.confirm({
-              title: `${t("紧急停止")} ${NAME}？`,
-              body: t("将立即停止该机器人并挂起全部持仓与挂单。紧急停止用于风险事件，请确认。"),
-              okText: t("紧急停止"),
+              title: `${t("botDetail.emergencyStop")} ${NAME}？`,
+              body: t("botDetail.emergencyStopBody"),
+              okText: t("botDetail.emergencyStop"),
               danger: true,
-              toast: `${NAME} ${t("已紧急停止")}`,
+              toast: `${NAME} ${t("botDetail.emergencyStoppedToast")}`,
             })
           }
         >
-          ⏹ {t("Emergency Stop 紧急停止")}
+          ⏹ {t("botDetail.emergencyStopFull")}
         </button>
       </div>
     </div>
@@ -115,24 +115,24 @@ function LiveBanner() {
         <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
       </svg>
       <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 600, fontSize: 14 }}>{t("当前为 Dry-run 模拟盘 · 切换实盘需强确认")}</div>
+        <div style={{ fontWeight: 600, fontSize: 14 }}>{t("botDetail.liveBannerTitle")}</div>
         <div className="tiny muted" style={{ marginTop: 3 }}>
-          {t("需完成至少一次回测、通过风控检查、确认 API 权限与风险声明后方可开启 Live Mode。")}
+          {t("botDetail.liveBannerDesc")}
         </div>
       </div>
       <button
         className="btn btn-ghost btn-sm"
         onClick={() =>
           ui.confirm({
-            title: t("切换到实盘 Live Mode？"),
-            body: t("实盘将产生真实订单与资金风险。需完成回测、通过风控检查并确认风险声明后方可开启。"),
-            okText: t("我已知晓，切换实盘"),
+            title: t("botDetail.switchToLiveTitle"),
+            body: t("botDetail.switchToLiveBody"),
+            okText: t("botDetail.switchToLiveOk"),
             danger: true,
-            toast: t("已提交实盘切换 · 等待风控与 2FA 确认"),
+            toast: t("botDetail.switchSubmittedToast"),
           })
         }
       >
-        {t("切换实盘 →")}
+        {t("botDetail.switchToLive")}
       </button>
     </div>
   );
@@ -150,7 +150,7 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
             $10,230
           </div>
           <div className="m-d">
-            <span className="pos">+2.3%</span> {t("今日")}
+            <span className="pos">+2.3%</span> {t("botDetail.today")}
           </div>
         </div>
         <div className="panel metric" style={{ padding: 16 }}>
@@ -178,7 +178,7 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
       <div className="grid" style={{ gridTemplateColumns: "1.6fr 1fr" }}>
         <div className="panel card">
           <div className="card-head">
-            <h3>{t("Equity Curve · 权益曲线")}</h3>
+            <h3>{t("botDetail.equityCurve")}</h3>
             <Seg options={["1D", "7D", "30D"]} defaultIndex={1} />
           </div>
           <svg viewBox="0 0 720 200" preserveAspectRatio="none" style={{ width: "100%", height: 190 }}>
@@ -212,7 +212,7 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
         </div>
         <div className="panel card">
           <div className="card-head">
-            <h3>{t("Recent Trades · 最近交易")}</h3>
+            <h3>{t("botDetail.recentTrades")}</h3>
           </div>
           <div className="kv">
             <span className="k">BTC/USDT Long</span>
@@ -235,7 +235,7 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
             <span className="v pos">+0.6%</span>
           </div>
           <button className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} onClick={goTrades}>
-            {t("查看全部交易 →")}
+            {t("botDetail.viewAllTrades")}
           </button>
         </div>
       </div>
@@ -249,20 +249,20 @@ function TradesPanel() {
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("Trade History · 交易记录")}</h3>
-        <span className="tiny muted">{t("128 笔 · 胜率 57%")}</span>
+        <h3>{t("botDetail.tradeHistory")}</h3>
+        <span className="tiny muted">{t("botDetail.tradeStats")}</span>
       </div>
       <table className="tbl">
         <thead>
           <tr>
-            <th>{t("时间")}</th>
-            <th>{t("交易对")}</th>
-            <th>{t("方向")}</th>
-            <th className="mono">{t("开仓")}</th>
-            <th className="mono">{t("平仓")}</th>
-            <th className="mono">{t("数量")}</th>
-            <th className="mono">{t("盈亏")}</th>
-            <th>{t("持仓时长")}</th>
+            <th>{t("th.time")}</th>
+            <th>{t("th.pair")}</th>
+            <th>{t("th.side")}</th>
+            <th className="mono">{t("botDetail.thEntry")}</th>
+            <th className="mono">{t("botDetail.thExit")}</th>
+            <th className="mono">{t("th.size")}</th>
+            <th className="mono">{t("th.pnl")}</th>
+            <th>{t("botDetail.thHoldTime")}</th>
           </tr>
         </thead>
         <tbody>
@@ -328,20 +328,20 @@ function PositionsPanel() {
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("Open Positions · 当前持仓")}</h3>
-        <span className="tiny muted">{t("2 个 · 敞口 $30,874")}</span>
+        <h3>{t("botDetail.openPositions")}</h3>
+        <span className="tiny muted">{t("botDetail.positionStats")}</span>
       </div>
       <table className="tbl">
         <thead>
           <tr>
-            <th>{t("交易对")}</th>
-            <th>{t("方向")}</th>
-            <th className="mono">{t("开仓价")}</th>
-            <th className="mono">{t("当前价")}</th>
-            <th className="mono">{t("数量")}</th>
-            <th className="mono">{t("价值")}</th>
-            <th className="mono">{t("未实现")}</th>
-            <th>{t("止损")}</th>
+            <th>{t("th.pair")}</th>
+            <th>{t("th.side")}</th>
+            <th className="mono">{t("botDetail.thEntryPrice")}</th>
+            <th className="mono">{t("botDetail.thMarkPrice")}</th>
+            <th className="mono">{t("th.size")}</th>
+            <th className="mono">{t("botDetail.thValue")}</th>
+            <th className="mono">{t("botDetail.thUnrealized")}</th>
+            <th>{t("botDetail.thStopLoss")}</th>
           </tr>
         </thead>
         <tbody>
@@ -377,8 +377,8 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
   const t = useT();
   const openEdit = () =>
     ui.modal({
-      title: t("编辑策略参数"),
-      subtitle: t("参数修改影响实盘行为 · 需二次确认"),
+      title: t("botDetail.editParamsTitle"),
+      subtitle: t("botDetail.editParamsSubtitle"),
       tone: "warn",
       size: "lg",
       content: (
@@ -416,15 +416,15 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
           </div>
         </div>
       ),
-      buttons: [{ label: t("取消") }, { label: t("保存参数"), primary: true, onClick: () => ui.toast(t("策略参数已更新"), "ok") }],
+      buttons: [{ label: t("common.cancel") }, { label: t("botDetail.saveParams"), primary: true, onClick: () => ui.toast(t("botDetail.paramsUpdatedToast"), "ok") }],
     });
 
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("Strategy Config · 策略配置")}</h3>
+        <h3>{t("botDetail.strategyConfig")}</h3>
         <Badge variant="warn" height={24}>
-          {t("参数修改需二次确认")}
+          {t("botDetail.paramSecondConfirm")}
         </Badge>
       </div>
       <div className="param-grid2">
@@ -467,16 +467,16 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
         <div className="param">
           <div className="pk">Protection</div>
           <div className="pv" style={{ fontSize: 13 }}>
-            {t("冷却 / 回撤")}
+            {t("botDetail.protectionVal")}
           </div>
         </div>
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
         <button className="btn btn-ghost btn-sm" onClick={openEdit}>
-          {t("编辑参数")}
+          {t("botDetail.editParams")}
         </button>
         <button className="btn btn-ghost btn-sm" onClick={goSettings}>
-          {t("高级设置 →")}
+          {t("botDetail.advanced")}
         </button>
       </div>
     </div>
@@ -490,49 +490,49 @@ function AiPanel() {
     <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
       <div className="panel card">
         <div className="card-head">
-          <h3>{t("AI Summary · 投研摘要")}</h3>
+          <h3>{t("botDetail.aiSummary")}</h3>
           <Badge variant="dry" height={22}>
             TradingAgents
           </Badge>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "6px 0 14px", borderBottom: "1px solid var(--line)" }}>
           <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 24, color: "var(--brand)" }}>Trend ↑</div>
-          <div className="tiny muted">{t("该 Bot 当前持仓与 AI 趋势判断一致，建议维持。")}</div>
+          <div className="tiny muted">{t("botDetail.aiAligned")}</div>
         </div>
         <p style={{ fontSize: 13.5, color: "var(--text-dim)", lineHeight: 1.7, marginTop: 12 }}>
-          {t("BTC 维持上升趋势，动量短期走弱。当前 Bot 持仓方向与 AI 判断一致；若价格跌破 66,500，建议触发止损并暂停新开仓。")}
+          {t("botDetail.aiBody")}
         </p>
         <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} to="/ai-research">
-          {t("打开完整报告 →")}
+          {t("botDetail.openFullReport")}
         </Link>
       </div>
       <div className="panel card">
         <div className="card-head">
-          <h3>{t("Signal Alignment · 信号一致性")}</h3>
+          <h3>{t("botDetail.signalAlignment")}</h3>
         </div>
         <div className="kv">
-          <span className="k">{t("AI 综合建议")}</span>
+          <span className="k">{t("botDetail.aiRecommendation")}</span>
           <span className="v" style={{ color: "var(--brand)" }}>
             Watch · 72%
           </span>
         </div>
         <div className="kv">
-          <span className="k">{t("策略信号")}</span>
+          <span className="k">{t("botDetail.strategySignal")}</span>
           <span className="v pos">Long</span>
         </div>
         <div className="kv">
-          <span className="k">{t("Bot 当前方向")}</span>
-          <span className="v pos">Long ✓ {t("一致")}</span>
+          <span className="k">{t("botDetail.botCurrentSide")}</span>
+          <span className="v pos">Long · {t("botDetail.aligned")}</span>
         </div>
         <div className="kv">
-          <span className="k">{t("风险等级")}</span>
+          <span className="k">{t("botDetail.riskLevel")}</span>
           <span className="v" style={{ color: "var(--warn)" }}>
             Medium
           </span>
         </div>
         <div className="kv">
-          <span className="k">{t("建议动作")}</span>
-          <span className="v">{t("维持 · 关注 66.5K")}</span>
+          <span className="k">{t("botDetail.suggestedAction")}</span>
+          <span className="v">{t("botDetail.holdWatch")}</span>
         </div>
       </div>
     </div>
@@ -545,33 +545,33 @@ function RiskPanel() {
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("Bot Risk · 机器人风控")}</h3>
+        <h3>{t("botDetail.botRisk")}</h3>
         <Badge variant="run" height={22}>
-          {t("正常")}
+          {t("status.normal")}
         </Badge>
       </div>
       <div className="risk-row">
-        <span className="rl">{t("单日亏损")}</span>
+        <span className="rl">{t("botDetail.dailyLoss")}</span>
         <Meter width="40%" color="var(--success)" />
         <span className="rv">1.2% / 3%</span>
       </div>
       <div className="risk-row">
-        <span className="rl">{t("最大回撤")}</span>
+        <span className="rl">{t("botDetail.maxDrawdown")}</span>
         <Meter width="62%" color="var(--warn)" />
         <span className="rv">6.2% / 10%</span>
       </div>
       <div className="risk-row">
-        <span className="rl">{t("单币种敞口")}</span>
+        <span className="rl">{t("botDetail.singleExposure")}</span>
         <Meter width="82%" color="var(--warn)" />
         <span className="rv">4.1% / 5%</span>
       </div>
       <div className="risk-row">
-        <span className="rl">{t("连续亏损")}</span>
+        <span className="rl">{t("botDetail.losingStreak")}</span>
         <Meter width="33%" color="var(--success)" />
         <span className="rv">1 / 3</span>
       </div>
       <div className="risk-row">
-        <span className="rl">{t("杠杆")}</span>
+        <span className="rl">{t("botDetail.leverage")}</span>
         <Meter width="33%" color="var(--success)" />
         <span className="rv">1x / 3x</span>
       </div>
@@ -585,8 +585,8 @@ function LogsPanel() {
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("Freqtrade Logs · 原始日志")}</h3>
-        <Seg options={[t("全部"), "Trade", "Error"]} />
+        <h3>{t("botDetail.logs")}</h3>
+        <Seg options={[t("common.all"), "Trade", "Error"]} />
       </div>
       <pre className="log">
         <span className="t">2026-06-06 10:30:02</span> <span className="i">INFO</span> Bot heartbeat OK · open_trades=2{"\n"}
@@ -611,59 +611,59 @@ function SettingsPanel() {
     <>
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("Bot Settings · 设置")}</h3>
+          <h3>{t("botDetail.botSettings")}</h3>
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("Telegram 通知")}</div>
-            <div className="sr-d">{t("订单成交、止损触发、每日报告推送到 Telegram。")}</div>
+            <div className="sr-t">{t("botDetail.telegramNotify")}</div>
+            <div className="sr-d">{t("botDetail.telegramDesc")}</div>
           </div>
           <Switch defaultOn />
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("异常自动停机")}</div>
-            <div className="sr-d">{t("API 异常或交易所延迟时自动停止 Bot。")}</div>
+            <div className="sr-t">{t("botDetail.autoHalt")}</div>
+            <div className="sr-d">{t("botDetail.autoHaltDesc")}</div>
           </div>
           <Switch defaultOn />
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("AI 信号过滤")}</div>
-            <div className="sr-d">{t("仅在 AI 信号置信度 ≥ 0.65 时允许开仓。")}</div>
+            <div className="sr-t">{t("botDetail.aiSignalFilter")}</div>
+            <div className="sr-d">{t("botDetail.aiSignalFilterDesc")}</div>
           </div>
           <Switch defaultOn />
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("允许实盘 Live Mode")}</div>
-            <div className="sr-d">{t("需完成回测、风控检查并二次确认。当前未启用。")}</div>
+            <div className="sr-t">{t("botDetail.allowLive")}</div>
+            <div className="sr-d">{t("botDetail.allowLiveDesc")}</div>
           </div>
           <Switch />
         </div>
       </div>
       <div className="panel card" style={{ borderColor: "rgba(239,68,68,.25)" }}>
         <div className="card-head">
-          <h3 style={{ color: "#FCA5A5" }}>{t("Danger Zone · 危险操作")}</h3>
+          <h3 style={{ color: "#FCA5A5" }}>{t("botDetail.dangerZone")}</h3>
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("删除 Bot")}</div>
-            <div className="sr-d">{t("将停止容器并永久删除该 Bot 的配置与数据，操作不可撤销。")}</div>
+            <div className="sr-t">{t("botDetail.deleteBot")}</div>
+            <div className="sr-d">{t("botDetail.deleteBotDesc")}</div>
           </div>
           <button
             className="btn btn-danger btn-sm"
             onClick={() =>
               ui.confirm({
-                title: `${t("删除")} ${NAME}？`,
-                body: t("将停止容器并永久删除该 Bot 的配置与数据，操作不可撤销。"),
-                okText: t("删除"),
+                title: `${t("common.delete")} ${NAME}？`,
+                body: t("botDetail.deleteBotDesc"),
+                okText: t("common.delete"),
                 danger: true,
-                toast: `${NAME} ${t("已删除")}`,
+                toast: `${NAME} ${t("botDetail.deletedToast")}`,
               })
             }
           >
-            {t("删除 Bot")}
+            {t("botDetail.deleteBot")}
           </button>
         </div>
       </div>
@@ -700,7 +700,7 @@ export function BotDetailPage() {
 
   return (
     <>
-      <Topbar title={<TopbarTitle />} subtitle={t("Bot ID: bot_7f3a · 容器 running")} right={<TopbarRight />} />
+      <Topbar title={<TopbarTitle />} subtitle={t("botDetail.subtitle")} right={<TopbarRight />} />
       <div className="content pg-bot-detail" ref={contentRef}>
         <BotHeader />
         <LiveBanner />

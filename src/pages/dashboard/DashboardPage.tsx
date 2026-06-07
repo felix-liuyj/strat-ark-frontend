@@ -23,9 +23,9 @@ function TopbarRight() {
       </div>
       <span className="mode-pill mode-dry">
         <span className="dot" />
-        {t("Dry-run 模拟盘")}
+        {t("dashboard.modeDry")}
       </span>
-      <Link className="icon-btn" aria-label="notifications" to="/notifications">
+      <Link className="icon-btn" aria-label={t("a11y.notifications")} to="/notifications">
         <span className="ping" />
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
@@ -43,7 +43,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <Topbar title="Dashboard" subtitle={t("交易系统总览 · 2026-06-06 10:30 UTC+8")} right={<TopbarRight />} />
+      <Topbar title="Dashboard" subtitle={t("dashboard.subtitle")} right={<TopbarRight />} />
       <div className="content pg-dashboard" ref={contentRef}>
         {/* ---- 风险状态优先（risk-first 原则） ---- */}
         <div
@@ -78,10 +78,10 @@ export function DashboardPage() {
             </div>
             <div>
               <div style={{ fontSize: 12, color: "var(--text-mut)", textTransform: "uppercase", letterSpacing: ".06em" }}>
-                {t("Risk Status · 风险状态")}
+                {t("dashboard.riskStatus")}
               </div>
               <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>
-                {t("系统正常 · Normal")}{" "}
+                {t("dashboard.systemNormal")}{" "}
                 <span className="badge badge-run" style={{ marginLeft: 8 }}>
                   <span className="dot" />
                   All systems healthy
@@ -91,25 +91,25 @@ export function DashboardPage() {
           </div>
           <div style={{ marginLeft: "auto", display: "flex", gap: 30 }}>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("今日亏损 / 限额")}</div>
+              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("dashboard.dailyLossLimit")}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 1.2% <span className="muted">/ 3%</span>
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("最大回撤 / 限额")}</div>
+              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("dashboard.maxDrawdownLimit")}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 6.2% <span className="muted">/ 10%</span>
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("单币种敞口")}</div>
+              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("dashboard.singleExposure")}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 4.1% <span className="muted">/ 5%</span>
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("连亏次数")}</div>
+              <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t("dashboard.losingStreak")}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 1 <span className="muted">/ 3</span>
               </div>
@@ -121,13 +121,13 @@ export function DashboardPage() {
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
-              <span className="ic ico-brand">$</span>{t("Total Equity · 总权益")}
+              <span className="ic ico-brand">$</span>{t("dashboard.totalEquity")}
             </div>
             <div className="m-v">
               $<CountUp value={248512} comma />
             </div>
             <div className="m-d">
-              <span className="pos">▲ +$6,860</span> {t("今日")}
+              <span className="pos">▲ +$6,860</span> {t("dashboard.today")}
             </div>
             <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
               <path
@@ -146,13 +146,13 @@ export function DashboardPage() {
                   <path d="M3 17l5-6 4 4 7-9" />
                 </svg>
               </span>
-              {t("Today PnL · 今日盈亏")}
+              {t("dashboard.todayPnl")}
             </div>
             <div className="m-v pos">
               +<CountUp value={2.84} dec={2} />%
             </div>
             <div className="m-d">
-              <span className="pos">+$6,860</span> · {t("14 笔交易")}
+              <span className="pos">+$6,860</span> · {t("dashboard.tradesCount")}
             </div>
             <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
               <path
@@ -172,13 +172,13 @@ export function DashboardPage() {
                   <circle cx="12" cy="12" r="9" />
                 </svg>
               </span>
-              {t("7D PnL · 7日盈亏")}
+              {t("dashboard.pnl7d")}
             </div>
             <div className="m-v pos">
               +<CountUp value={11.6} dec={1} />%
             </div>
             <div className="m-d">
-              <span className="pos">+$25,840</span> {t("本周")}
+              <span className="pos">+$25,840</span> {t("dashboard.thisWeek")}
             </div>
             <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
               <path
@@ -198,12 +198,12 @@ export function DashboardPage() {
                   <path d="M21 18v-5h-5" />
                 </svg>
               </span>
-              {t("Max Drawdown · 最大回撤")}
+              {t("dashboard.maxDrawdown")}
             </div>
             <div className="m-v">
               -<CountUp value={6.2} dec={1} />%
             </div>
-            <div className="m-d">{t("峰值 $264,300 · 30D")}</div>
+            <div className="m-d">{t("dashboard.drawdownPeak")}</div>
             <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
               <path
                 d="M0,6 L25,10 L50,8 L75,16 L100,12 L125,20 L150,14 L175,10 L200,12"
@@ -221,7 +221,7 @@ export function DashboardPage() {
           {/* 权益与回撤 */}
           <div className="panel card" data-rise data-order={3}>
             <div className="card-head">
-              <h3>{t("Equity Curve · 权益曲线")}</h3>
+              <h3>{t("dashboard.equityCurve")}</h3>
               <Seg options={["1D", "7D", "30D", "90D", "1Y"]} defaultIndex={2} />
             </div>
             <svg viewBox="0 0 720 240" preserveAspectRatio="none" style={{ width: "100%", height: 230 }}>
@@ -252,9 +252,9 @@ export function DashboardPage() {
             </svg>
             <div className="divider" style={{ margin: "10px 0 14px" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <span style={{ fontSize: 12.5, color: "var(--text-dim)", fontWeight: 600 }}>{t("Drawdown · 回撤")}</span>
+              <span style={{ fontSize: 12.5, color: "var(--text-dim)", fontWeight: 600 }}>{t("dashboard.drawdown")}</span>
               <span className="mono tiny" style={{ color: "var(--warn)" }}>
-                {t("峰值回撤")} -9.1%
+                {t("dashboard.peakDrawdown")} -9.1%
               </span>
             </div>
             <svg viewBox="0 0 720 70" preserveAspectRatio="none" style={{ width: "100%", height: 64 }}>
@@ -307,15 +307,15 @@ export function DashboardPage() {
                 </span>
               </div>
               <div>
-                <div style={{ fontSize: 12, color: "var(--text-mut)" }}>{t("综合市场倾向")}</div>
+                <div style={{ fontSize: 12, color: "var(--text-mut)" }}>{t("dashboard.overallBias")}</div>
                 <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22, color: "var(--brand)" }}>
                   Trend Up ↑
                 </div>
-                <div className="tiny muted">{t("BTC 主导，ALT 跟随偏弱")}</div>
+                <div className="tiny muted">{t("dashboard.btcLed")}</div>
               </div>
             </div>
             <p style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.65, margin: "14px 0" }}>
-              {t("BTC 维持上升趋势但短期动量走弱；情绪面中性偏多，建议保持中等仓位并关注 66.5K 支撑。")}
+              {t("dashboard.aiSummaryBody")}
             </p>
             <div className="kv">
               <span className="k">BTC/USDT</span>
@@ -334,7 +334,7 @@ export function DashboardPage() {
               </span>
             </div>
             <Link className="btn btn-ghost btn-sm" to="/ai-research" style={{ width: "100%", marginTop: 14 }}>
-              {t("打开 AI Research Room →")}
+              {t("dashboard.openAiRoom")}
             </Link>
           </div>
         </div>
@@ -344,9 +344,9 @@ export function DashboardPage() {
           {/* 活跃机器人 */}
           <div className="panel card" data-rise data-order={4}>
             <div className="card-head">
-              <h3>{t("Active Bots · 交易机器人")}</h3>
+              <h3>{t("dashboard.activeBots")}</h3>
               <Link className="ch-act" style={{ color: "var(--brand)" }} to="/bots">
-                {t("全部 →")}
+                {t("common.viewAll")}
               </Link>
             </div>
             <div className="grid" style={{ gap: 10 }}>
@@ -362,7 +362,7 @@ export function DashboardPage() {
                 </span>
                 <div className="bot-num" style={{ marginLeft: 14 }}>
                   <div className="bp pos">+2.3%</div>
-                  <div className="tiny muted">{t("2 持仓")}</div>
+                  <div className="tiny muted">{t("dashboard.positions2")}</div>
                 </div>
               </div>
               <div className="bot-row">
@@ -379,7 +379,7 @@ export function DashboardPage() {
                 </span>
                 <div className="bot-num" style={{ marginLeft: 14 }}>
                   <div className="bp pos">+0.8%</div>
-                  <div className="tiny muted">{t("1 持仓")}</div>
+                  <div className="tiny muted">{t("dashboard.positions1")}</div>
                 </div>
               </div>
               <div className="bot-row" style={{ opacity: 0.7 }}>
@@ -396,7 +396,7 @@ export function DashboardPage() {
                 </span>
                 <div className="bot-num" style={{ marginLeft: 14 }}>
                   <div className="bp muted">—</div>
-                  <div className="tiny muted">{t("0 持仓")}</div>
+                  <div className="tiny muted">{t("dashboard.positions0")}</div>
                 </div>
               </div>
             </div>
@@ -405,7 +405,7 @@ export function DashboardPage() {
           {/* 最新信号 */}
           <div className="panel card" data-rise data-order={4}>
             <div className="card-head">
-              <h3>{t("Latest Signals · 最新信号")}</h3>
+              <h3>{t("dashboard.latestSignals")}</h3>
               <Link className="ch-act" style={{ color: "var(--brand)" }} to="/signals">
                 Signal Center →
               </Link>
@@ -413,13 +413,13 @@ export function DashboardPage() {
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>{t("时间")}</th>
-                  <th>{t("交易对")}</th>
-                  <th>{t("方向")}</th>
-                  <th>{t("来源")}</th>
-                  <th>{t("置信度")}</th>
-                  <th>{t("风险")}</th>
-                  <th>{t("状态")}</th>
+                  <th>{t("th.time")}</th>
+                  <th>{t("th.pair")}</th>
+                  <th>{t("th.side")}</th>
+                  <th>{t("th.source")}</th>
+                  <th>{t("th.confidence")}</th>
+                  <th>{t("th.risk")}</th>
+                  <th>{t("th.status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -504,19 +504,19 @@ export function DashboardPage() {
         {/* ---- 当前持仓 ---- */}
         <div className="panel card" data-rise data-order={5}>
           <div className="card-head">
-            <h3>{t("Open Positions · 当前持仓")}</h3>
-            <span className="tiny muted">{t("3 个持仓 · 总敞口 $42,180")}</span>
+            <h3>{t("dashboard.openPositions")}</h3>
+            <span className="tiny muted">{t("dashboard.positionsSummary")}</span>
           </div>
           <table className="tbl">
             <thead>
               <tr>
-                <th>{t("交易对")}</th>
-                <th>{t("方向")}</th>
-                <th>{t("开仓价")}</th>
-                <th>{t("当前价")}</th>
-                <th>{t("数量")}</th>
-                <th>{t("持仓价值")}</th>
-                <th>{t("未实现盈亏")}</th>
+                <th>{t("th.pair")}</th>
+                <th>{t("th.side")}</th>
+                <th>{t("dashboard.thEntryPrice")}</th>
+                <th>{t("dashboard.thMarkPrice")}</th>
+                <th>{t("th.size")}</th>
+                <th>{t("dashboard.thValue")}</th>
+                <th>{t("dashboard.thUnrealizedPnl")}</th>
                 <th>Bot</th>
               </tr>
             </thead>
@@ -561,8 +561,8 @@ export function DashboardPage() {
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
           <p className="risk-note">
-            {t("当前为 ")}<b style={{ color: "#93C5FD" }}>{t("Dry-run 模拟盘")}</b>
-            {t("，不产生真实订单。加密资产交易具有较高风险，本平台不构成投资建议，也不保证收益结果。切换实盘前需通过风控检查并确认风险声明。")}
+            {t("dashboard.riskNotePrefix")}<b style={{ color: "#93C5FD" }}>{t("dashboard.modeDry")}</b>
+            {t("dashboard.riskNoteSuffix")}
           </p>
         </div>
       </div>

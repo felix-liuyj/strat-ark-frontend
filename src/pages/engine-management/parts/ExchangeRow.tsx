@@ -15,14 +15,14 @@ export interface ExchangeRowProps {
 }
 
 /** 交易所连接表格行（设计稿 .tbl 行 + openExEdit 弹窗）。 */
-export function ExchangeRow({ name, endpoint, permission = "读 / 交易", latency, latencyWarn, status, testToast }: ExchangeRowProps) {
+export function ExchangeRow({ name, endpoint, permission = "engine.exReadTrade", latency, latencyWarn, status, testToast }: ExchangeRowProps) {
   const ui = useUI();
   const t = useT();
 
   const openEdit = () => {
     ui.modal({
-      title: `${name} · ${t("连接编辑")}`,
-      subtitle: t("凭证加密存储，保存后即时生效"),
+      title: `${name} · ${t("engine.exConnEdit")}`,
+      subtitle: t("engine.exConnEditSub"),
       tone: "brand",
       size: "lg",
       content: (
@@ -30,25 +30,25 @@ export function ExchangeRow({ name, endpoint, permission = "读 / 交易", laten
           <TextField full label="REST Endpoint" value={endpoint} />
           <TextField password label="API Key" value="••••••••••••" />
           <TextField password label="API Secret" value="••••••••••••" />
-          <SelectField label={t("权限 Permission")} options={[t("读 / 交易"), t("只读")]} />
-          <TextField label={t("IP 白名单")} value="10.0.0.0/24" />
-          <TextField label={t("请求超时 (s)")} value="10" />
+          <SelectField label={t("engine.exPermission")} options={[t("engine.exReadTrade"), t("engine.exReadOnly")]} />
+          <TextField label={t("engine.exIpAllowlist")} value="10.0.0.0/24" />
+          <TextField label={t("engine.exReqTimeout")} value="10" />
         </div>
       ),
       buttons: [
-        { label: t("取消") },
+        { label: t("common.cancel") },
         {
-          label: t("测试连接"),
+          label: t("common.testConnection"),
           onClick: () => {
-            ui.toast(`${name} ${t("连接正常 · 已校验权限")}`, "ok");
+            ui.toast(`${name} ${t("engine.exConnVerified")}`, "ok");
             return false;
           },
         },
         {
-          label: t("保存"),
+          label: t("common.save"),
           primary: true,
           onClick: () => {
-            ui.toast(`${name} ${t("连接已保存")}`, "ok");
+            ui.toast(`${name} ${t("engine.exConnSaved")}`, "ok");
           },
         },
       ],
@@ -74,10 +74,10 @@ export function ExchangeRow({ name, endpoint, permission = "读 / 交易", laten
       </td>
       <td className="act-btns">
         <button className="mini-btn" onClick={openEdit}>
-          {t("编辑")}
+          {t("common.edit")}
         </button>
         <button className="mini-btn" onClick={() => ui.toast(t(testToast.msg), testToast.type ?? "ok")}>
-          {t("测试")}
+          {t("engine.exTest")}
         </button>
       </td>
     </tr>

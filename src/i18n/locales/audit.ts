@@ -1,0 +1,272 @@
+/* =========================================================================
+   Audit Log 审计日志页 i18n 分片。「共同 key + 语言隔离」：zh / en 两份同 key
+   文案，互不引用。通用项复用 common.*（common.exportCsv / th.time / status.*），
+   不在此重复登记。mono 代码 / Request ID / 哈希 / 纯数字 / 交易对 / 邮箱 /
+   dry_run 等技术值不译，由调用处直接渲染原值，故不入此表。见 [[i18n-architecture]]。
+   ========================================================================= */
+export const dict = {
+  zh: {
+    /* ---- Topbar ---- */
+    "audit.title": "Audit Log 审计日志",
+    "audit.subtitle": "全平台操作审计 · 交易 / 风控 / 实盘 / 安全 · 不可篡改记录",
+    "audit.appendOnly": "Append-only 不可篡改",
+    "audit.exportingToast": "审计日志导出中 · 将打包为 CSV",
+
+    /* ---- KPI 指标卡 ---- */
+    "audit.kpiEventsToday": "Events Today · 今日事件",
+    "audit.kpiVsYesterday": "较昨日",
+    "audit.kpiLiveMode": "Live-mode 实盘操作",
+    "audit.kpiNeed2fa": "需 2FA + 风控确认",
+    "audit.kpiRiskBlocks": "Risk Blocks · 风控拦截",
+    "audit.kpiBlockedDesc": "订单 / 实盘切换被拦截",
+    "audit.kpiAuthEvents": "Auth Events · 认证",
+    "audit.kpiAuthDesc": "登录 / 2FA / OAuth 绑定",
+
+    /* ---- 工具栏 / 表头 ---- */
+    "audit.searchPh": "搜索操作者 / 对象 / IP / 事件 ID…",
+    "audit.today": "今日",
+    "audit.thActor": "操作者",
+    "audit.thRole": "角色",
+    "audit.thCategory": "类别",
+    "audit.thAction": "操作",
+    "audit.thTarget": "对象",
+    "audit.thResult": "结果",
+    "audit.thSourceIp": "来源 IP",
+
+    /* ---- 详情行：链式签名 ---- */
+    "audit.eventId": "事件 ID",
+    "audit.chainedSig": "链式签名",
+    "audit.integrityVerified": "已校验完整性",
+
+    /* ---- 底部风险声明 ---- */
+    "audit.noteIsAppendOnlyLead": "审计日志为",
+    "audit.noteAppendOnly": "仅追加（append-only）",
+    "audit.noteRest":
+      "记录，每条事件均带链式签名哈希，不可被编辑或删除。所有交易、实盘切换、风控与安全相关操作均强制记录，保留期可在「设置 · 数据」中配置。",
+
+    /* ---- 角色标签（roleLabel） ---- */
+    "audit.roleAdmin": "管理员",
+    "audit.roleSystem": "系统",
+    "audit.roleUser": "用户",
+
+    /* ---- 类别标签（CAT） ---- */
+    "audit.catLive": "实盘切换",
+    "audit.catRisk": "风控",
+    "audit.catTrade": "交易",
+    "audit.catBot": "Bot 控制",
+    "audit.catStrategy": "策略",
+    "audit.catSecurity": "安全",
+    "audit.catSystem": "系统",
+    "audit.catAuth": "认证",
+
+    /* ---- 结果标签（RES） ---- */
+    "audit.resOk": "成功",
+    "audit.resBlocked": "已拦截",
+    "audit.resFail": "失败",
+    "audit.resPending": "待确认",
+
+    /* ---- 类别筛选 chip（CAT_FILTERS，部分与 CAT 同义另列） ---- */
+    "audit.filterSecurity": "安全 / API Key",
+
+    /* ---- 元数据字段标签（META_LABELS） ---- */
+    "audit.metaReason": "原因",
+    "audit.metaRule": "规则",
+    "audit.metaBefore": "变更前",
+    "audit.metaAfter": "变更后",
+    "audit.metaAction": "动作",
+    "audit.metaBot": "机器人",
+    "audit.metaMode": "模式",
+    "audit.metaStrategy": "策略",
+    "audit.metaExchange": "交易所",
+    "audit.metaTimeframe": "周期",
+    "audit.metaReport": "报告",
+    "audit.metaConfidence": "置信度",
+    "audit.metaDecision": "结论",
+    "audit.metaLatency": "耗时",
+    "audit.metaSize": "数量",
+    "audit.metaPnl": "盈亏",
+    "audit.metaPrice": "价格",
+    "audit.metaField": "字段",
+    "audit.metaApproval": "审批",
+    "audit.metaScope": "权限",
+    "audit.metaProvider": "提供方",
+    "audit.metaDevice": "设备",
+    "audit.metaSession": "会话",
+    "audit.metaEmail": "邮箱",
+    "audit.metaService": "服务",
+    "audit.metaNamespace": "命名空间",
+    "audit.metaReplicas": "副本",
+    "audit.metaImage": "镜像",
+    "audit.metaStreak": "连亏",
+    "audit.metaCooldown": "冷却",
+    "audit.metaEquity": "权益",
+    "audit.metaMethod": "方式",
+    "audit.metaAttempts": "尝试",
+    "audit.metaStopped": "已停止",
+    "audit.metaTrigger": "触发",
+    "audit.metaVersion": "版本",
+
+    /* ---- 条目：action（操作）---- */
+    "audit.actLiveMode": "切换实盘 Live Mode",
+    "audit.actAutoBlockOrder": "自动拦截订单",
+    "audit.actStartBot": "启动机器人",
+    "audit.actTaAnalysisDone": "TradingAgents 分析任务完成",
+    "audit.actManualClose": "手动平仓",
+    "audit.actEditStrategyParams": "修改策略参数",
+    "audit.actApiPlaceOrder": "API 下单",
+    "audit.actLoginGoogle": "登录成功 (Google OAuth)",
+    "audit.actBindThirdParty": "绑定第三方账号",
+    "audit.actRestartService": "重启服务",
+    "audit.actStreakCooldown": "连亏冷却触发",
+    "audit.actRevokeApiKey": "撤销 API Key",
+    "audit.actUpdateRiskRule": "更新风控规则",
+    "audit.actGenDailyReport": "生成每日报告",
+    "audit.act2faFailed": "2FA 验证失败",
+    "audit.actEmergencyStopAll": "紧急停止全部",
+    "audit.actApplyStrategy": "应用策略到 Bot",
+    "audit.actTaWorkerScale": "TradingAgents Worker 扩容",
+
+    /* ---- 条目：target（对象）含中文部分 ---- */
+    "audit.tgtAllRunningBots": "所有运行中机器人",
+    "audit.tgtDailyReport": "2026-06-05 日报",
+
+    /* ---- 条目：meta 值（含中文） ---- */
+    "audit.mvUnrealizedOverLimit": "未实现盈亏 > 单日亏损限额 3%",
+    "audit.mvExposureOverThreshold": "单币种敞口 5.1% > 阈值 5%",
+    "audit.mvNeedsReview": "需复核",
+    "audit.mvUserRevoked": "用户主动撤销",
+    "audit.mvStreak3": "3 连亏",
+  },
+  en: {
+    /* ---- Topbar ---- */
+    "audit.title": "Audit Log",
+    "audit.subtitle": "Platform-wide audit · trade / risk / live / security · tamper-proof records",
+    "audit.appendOnly": "Append-only, tamper-proof",
+    "audit.exportingToast": "Exporting audit log · will be packaged as CSV",
+
+    /* ---- KPI 指标卡 ---- */
+    "audit.kpiEventsToday": "Events Today",
+    "audit.kpiVsYesterday": "vs yesterday",
+    "audit.kpiLiveMode": "Live-mode actions",
+    "audit.kpiNeed2fa": "Needs 2FA + risk confirmation",
+    "audit.kpiRiskBlocks": "Risk Blocks",
+    "audit.kpiBlockedDesc": "Order / live-switch blocked",
+    "audit.kpiAuthEvents": "Auth Events",
+    "audit.kpiAuthDesc": "Login / 2FA / OAuth binding",
+
+    /* ---- 工具栏 / 表头 ---- */
+    "audit.searchPh": "Search actor / object / IP / event ID…",
+    "audit.today": "Today",
+    "audit.thActor": "Actor",
+    "audit.thRole": "Role",
+    "audit.thCategory": "Category",
+    "audit.thAction": "Action",
+    "audit.thTarget": "Object",
+    "audit.thResult": "Result",
+    "audit.thSourceIp": "Source IP",
+
+    /* ---- 详情行：链式签名 ---- */
+    "audit.eventId": "Event ID",
+    "audit.chainedSig": "Chained signature",
+    "audit.integrityVerified": "Integrity verified",
+
+    /* ---- 底部风险声明 ---- */
+    "audit.noteIsAppendOnlyLead": "The audit log is",
+    "audit.noteAppendOnly": "Append-only",
+    "audit.noteRest":
+      ", where every event carries a chained signature hash and cannot be edited or deleted. All trade, live-switch, risk and security actions are recorded by force, and the retention period is configurable under Settings · Data.",
+
+    /* ---- 角色标签（roleLabel） ---- */
+    "audit.roleAdmin": "Admin",
+    "audit.roleSystem": "System",
+    "audit.roleUser": "User",
+
+    /* ---- 类别标签（CAT） ---- */
+    "audit.catLive": "Live switch",
+    "audit.catRisk": "Risk",
+    "audit.catTrade": "Trade",
+    "audit.catBot": "Bot control",
+    "audit.catStrategy": "Strategy",
+    "audit.catSecurity": "Security",
+    "audit.catSystem": "System",
+    "audit.catAuth": "Auth",
+
+    /* ---- 结果标签（RES） ---- */
+    "audit.resOk": "Success",
+    "audit.resBlocked": "Blocked",
+    "audit.resFail": "Failed",
+    "audit.resPending": "Pending",
+
+    /* ---- 类别筛选 chip（CAT_FILTERS） ---- */
+    "audit.filterSecurity": "Security / API Key",
+
+    /* ---- 元数据字段标签（META_LABELS） ---- */
+    "audit.metaReason": "Reason",
+    "audit.metaRule": "Rule",
+    "audit.metaBefore": "Before",
+    "audit.metaAfter": "After",
+    "audit.metaAction": "Action",
+    "audit.metaBot": "Bot",
+    "audit.metaMode": "Mode",
+    "audit.metaStrategy": "Strategy",
+    "audit.metaExchange": "Exchange",
+    "audit.metaTimeframe": "Timeframe",
+    "audit.metaReport": "Report",
+    "audit.metaConfidence": "Confidence",
+    "audit.metaDecision": "Decision",
+    "audit.metaLatency": "Latency",
+    "audit.metaSize": "Size",
+    "audit.metaPnl": "PnL",
+    "audit.metaPrice": "Price",
+    "audit.metaField": "Field",
+    "audit.metaApproval": "Approval",
+    "audit.metaScope": "Scope",
+    "audit.metaProvider": "Provider",
+    "audit.metaDevice": "Device",
+    "audit.metaSession": "Session",
+    "audit.metaEmail": "Email",
+    "audit.metaService": "Service",
+    "audit.metaNamespace": "Namespace",
+    "audit.metaReplicas": "Replicas",
+    "audit.metaImage": "Image",
+    "audit.metaStreak": "Losing streak",
+    "audit.metaCooldown": "Cooldown",
+    "audit.metaEquity": "Equity",
+    "audit.metaMethod": "Method",
+    "audit.metaAttempts": "Attempts",
+    "audit.metaStopped": "Stopped",
+    "audit.metaTrigger": "Trigger",
+    "audit.metaVersion": "Version",
+
+    /* ---- 条目：action（操作）---- */
+    "audit.actLiveMode": "Switch to Live Mode",
+    "audit.actAutoBlockOrder": "Auto-blocked order",
+    "audit.actStartBot": "Start bot",
+    "audit.actTaAnalysisDone": "TradingAgents analysis completed",
+    "audit.actManualClose": "Manual close",
+    "audit.actEditStrategyParams": "Edit strategy parameters",
+    "audit.actApiPlaceOrder": "API order placed",
+    "audit.actLoginGoogle": "Login successful (Google OAuth)",
+    "audit.actBindThirdParty": "Link third-party account",
+    "audit.actRestartService": "Restart service",
+    "audit.actStreakCooldown": "Losing-streak cooldown triggered",
+    "audit.actRevokeApiKey": "Revoke API Key",
+    "audit.actUpdateRiskRule": "Update risk rule",
+    "audit.actGenDailyReport": "Generate daily report",
+    "audit.act2faFailed": "2FA verification failed",
+    "audit.actEmergencyStopAll": "Emergency stop all",
+    "audit.actApplyStrategy": "Apply strategy to bot",
+    "audit.actTaWorkerScale": "TradingAgents Worker scaled up",
+
+    /* ---- 条目：target（对象）含中文部分 ---- */
+    "audit.tgtAllRunningBots": "All running bots",
+    "audit.tgtDailyReport": "2026-06-05 daily report",
+
+    /* ---- 条目：meta 值（含中文） ---- */
+    "audit.mvUnrealizedOverLimit": "Unrealized PnL > daily loss limit 3%",
+    "audit.mvExposureOverThreshold": "Single-asset exposure 5.1% > threshold 5%",
+    "audit.mvNeedsReview": "Needs review",
+    "audit.mvUserRevoked": "Revoked by user",
+    "audit.mvStreak3": "3-loss streak",
+  },
+} as const;

@@ -56,8 +56,8 @@ function DetailRow({ entry, index, open }: { entry: AuditEntry; index: number; o
               <path d="M9 12l2 2 4-4" />
               <circle cx="12" cy="12" r="9" />
             </svg>
-            {t("事件 ID")} <span className="mono">{eventId(index)}</span> · {t("链式签名")}{" "}
-            <span className="mono">{signatureHash(index)}</span> · {t("已校验完整性")}
+            {t("audit.eventId")} <span className="mono">{eventId(index)}</span> · {t("audit.chainedSig")}{" "}
+            <span className="mono">{signatureHash(index)}</span> · {t("audit.integrityVerified")}
           </div>
         </div>
       </td>
@@ -157,8 +157,8 @@ export function AuditLogPage() {
   return (
     <>
       <Topbar
-        title={t("Audit Log 审计日志")}
-        subtitle={t("全平台操作审计 · 交易 / 风控 / 实盘 / 安全 · 不可篡改记录")}
+        title={t("audit.title")}
+        subtitle={t("audit.subtitle")}
         right={
           <>
             <span className="mode-pill mode-ok">
@@ -166,13 +166,13 @@ export function AuditLogPage() {
                 <rect x="4" y="11" width="16" height="9" rx="2" />
                 <path d="M8 11V8a4 4 0 0 1 8 0v3" />
               </svg>
-              {t("Append-only 不可篡改")}
+              {t("audit.appendOnly")}
             </span>
             <button
               className="btn btn-ghost btn-sm"
-              onClick={() => ui.toast(t("审计日志导出中 · 将打包为 CSV"), "ok")}
+              onClick={() => ui.toast(t("audit.exportingToast"), "ok")}
             >
-              {t("导出 CSV")}
+              {t("common.exportCsv")}
             </button>
           </>
         }
@@ -183,13 +183,13 @@ export function AuditLogPage() {
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
               <span className="ic ico-brand">∑</span>
-              {t("Events Today · 今日事件")}
+              {t("audit.kpiEventsToday")}
             </div>
             <div className="m-v">
               <CountUp value={1284} comma />
             </div>
             <div className="m-d">
-              <span className="muted">{t("较昨日")}</span> <span className="pos">+8.2%</span>
+              <span className="muted">{t("audit.kpiVsYesterday")}</span> <span className="pos">+8.2%</span>
             </div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
@@ -199,12 +199,12 @@ export function AuditLogPage() {
                   <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" />
                 </svg>
               </span>
-              {t("Live-mode 实盘操作")}
+              {t("audit.kpiLiveMode")}
             </div>
             <div className="m-v">
               <CountUp value={7} />
             </div>
-            <div className="m-d">{t("需 2FA + 风控确认")}</div>
+            <div className="m-d">{t("audit.kpiNeed2fa")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
@@ -214,12 +214,12 @@ export function AuditLogPage() {
                   <circle cx="12" cy="12" r="9" />
                 </svg>
               </span>
-              {t("Risk Blocks · 风控拦截")}
+              {t("audit.kpiRiskBlocks")}
             </div>
             <div className="m-v neg">
               <CountUp value={3} />
             </div>
-            <div className="m-d">{t("订单 / 实盘切换被拦截")}</div>
+            <div className="m-d">{t("audit.kpiBlockedDesc")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
@@ -228,12 +228,12 @@ export function AuditLogPage() {
                   <path d="M12 2a5 5 0 0 1 5 5v3a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5zM5 21a7 7 0 0 1 14 0" />
                 </svg>
               </span>
-              {t("Auth Events · 认证")}
+              {t("audit.kpiAuthEvents")}
             </div>
             <div className="m-v">
               <CountUp value={96} />
             </div>
-            <div className="m-d">{t("登录 / 2FA / OAuth 绑定")}</div>
+            <div className="m-d">{t("audit.kpiAuthDesc")}</div>
           </div>
         </div>
 
@@ -245,7 +245,7 @@ export function AuditLogPage() {
               <path d="m21 21-4-4" />
             </svg>
             <input
-              placeholder={t("搜索操作者 / 对象 / IP / 事件 ID…")}
+              placeholder={t("audit.searchPh")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -263,7 +263,7 @@ export function AuditLogPage() {
             ))}
           </div>
           <div className="spacer" />
-          <Seg options={[t("今日"), "7D", "30D"]} defaultIndex={1} />
+          <Seg options={[t("audit.today"), "7D", "30D"]} defaultIndex={1} />
         </div>
 
         {/* table */}
@@ -271,14 +271,14 @@ export function AuditLogPage() {
           <table className="tbl">
             <thead>
               <tr>
-                <th style={{ paddingLeft: 20 }}>{t("时间")}</th>
-                <th>{t("操作者")}</th>
-                <th>{t("角色")}</th>
-                <th>{t("类别")}</th>
-                <th>{t("操作")}</th>
-                <th>{t("对象")}</th>
-                <th>{t("结果")}</th>
-                <th>{t("来源 IP")}</th>
+                <th style={{ paddingLeft: 20 }}>{t("th.time")}</th>
+                <th>{t("audit.thActor")}</th>
+                <th>{t("audit.thRole")}</th>
+                <th>{t("audit.thCategory")}</th>
+                <th>{t("audit.thAction")}</th>
+                <th>{t("audit.thTarget")}</th>
+                <th>{t("audit.thResult")}</th>
+                <th>{t("audit.thSourceIp")}</th>
                 <th />
               </tr>
             </thead>
@@ -295,7 +295,7 @@ export function AuditLogPage() {
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
           <p className="risk-note">
-            {t("审计日志为")}<b style={{ color: "#86EFAC" }}> {t("仅追加（append-only）")}</b>{t("记录，每条事件均带链式签名哈希，不可被编辑或删除。所有交易、实盘切换、风控与安全相关操作均强制记录，保留期可在「设置 · 数据」中配置。")}
+            {t("audit.noteIsAppendOnlyLead")}<b style={{ color: "#86EFAC" }}> {t("audit.noteAppendOnly")}</b>{t("audit.noteRest")}
           </p>
         </div>
       </div>

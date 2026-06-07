@@ -14,7 +14,7 @@ export function useSubscription() {
   /** 切换到目标套餐（升级或降级；free 走取消逻辑）。 */
   const changeTo = (target: Plan) => {
     if (target === user.plan) {
-      ui.toast(t("已是当前套餐"), "ok");
+      ui.toast(t("subscription.alreadyCurrent"), "ok");
       return;
     }
     if (target === "free") {
@@ -23,12 +23,12 @@ export function useSubscription() {
     }
     const up = PLAN_ORDER[target] > PLAN_ORDER[user.plan];
     ui.confirm({
-      title: `${up ? t("升级") : t("降级")} · ${t(planById(target).name)}`,
-      body: t("这是模拟流程，不会产生真实扣费；套餐将立即生效。"),
-      okText: t("确认"),
+      title: `${up ? t("subscription.upgrade") : t("subscription.downgrade")} · ${t(planById(target).name)}`,
+      body: t("subscription.changeBody"),
+      okText: t("common.confirm"),
       onConfirm: () => {
         setPlan(target);
-        ui.toast(`${t("套餐已切换至")} ${t(planById(target).name)}`, "ok");
+        ui.toast(`${t("subscription.switchedTo")} ${t(planById(target).name)}`, "ok");
       },
     });
   };
@@ -36,13 +36,13 @@ export function useSubscription() {
   /** 取消订阅 → 降级为免费版。 */
   const cancel = () => {
     ui.confirm({
-      title: t("取消订阅"),
-      body: t("取消后将降级为免费版（模拟，不涉及真实退款）。"),
-      okText: t("取消订阅"),
+      title: t("subscription.cancelPlan"),
+      body: t("subscription.cancelBody"),
+      okText: t("subscription.cancelPlan"),
       danger: true,
       onConfirm: () => {
         setPlan("free");
-        ui.toast(t("已取消订阅 · 已降级为免费版"), "danger");
+        ui.toast(t("subscription.cancelledToast"), "danger");
       },
     });
   };

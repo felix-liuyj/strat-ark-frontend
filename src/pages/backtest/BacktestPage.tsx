@@ -13,7 +13,7 @@ function ModePill() {
   return (
     <span className="mode-pill mode-dry">
       <span className="dot" />
-      <span>{t("Dry-run 模拟盘")}</span>
+      <span>{t("backtest.modeDry")}</span>
     </span>
   );
 }
@@ -30,18 +30,18 @@ export function BacktestPage() {
     <>
       <Topbar
         title="Backtest Center"
-        subtitle={t("用历史数据验证策略表现，评估收益、回撤、胜率与交易质量")}
+        subtitle={t("backtest.subtitle")}
         right={<ModePill />}
       />
       <div className="content pg-backtest" ref={contentRef}>
         {/* new backtest form */}
         <div className="panel card" data-rise data-order={1} style={{ marginBottom: 18 }}>
           <div className="card-head">
-            <h3>{t("New Backtest · 新建回测")}</h3>
+            <h3>{t("backtest.newBacktest")}</h3>
           </div>
           <div className="form-grid" style={{ gridTemplateColumns: "repeat(4,1fr)" }}>
             <div className="fg">
-              <label>{t("策略 Strategy")}</label>
+              <label>{t("backtest.formStrategy")}</label>
               <select>
                 <option>Trend EMA RSI V1</option>
                 <option>RSI Bollinger Reversion</option>
@@ -49,15 +49,15 @@ export function BacktestPage() {
               </select>
             </div>
             <div className="fg">
-              <label>{t("交易对 Symbol")}</label>
+              <label>{t("backtest.formSymbol")}</label>
               <select>
                 <option>BTC/USDT</option>
                 <option>ETH/USDT</option>
-                <option>{t("多币种组合")}</option>
+                <option>{t("backtest.multiBasket")}</option>
               </select>
             </div>
             <div className="fg">
-              <label>{t("周期 Timeframe")}</label>
+              <label>{t("backtest.formTimeframe")}</label>
               <select>
                 <option>1h</option>
                 <option>15m</option>
@@ -66,27 +66,27 @@ export function BacktestPage() {
               </select>
             </div>
             <div className="fg">
-              <label>{t("时间范围 Date Range")}</label>
+              <label>{t("backtest.formDateRange")}</label>
               <input defaultValue="2025-01-01 → 2026-06-01" />
             </div>
             <div className="fg">
-              <label>{t("初始资金 Balance")}</label>
+              <label>{t("backtest.formBalance")}</label>
               <input defaultValue="10,000 USDT" />
             </div>
             <div className="fg">
-              <label>{t("手续费 Fee")}</label>
+              <label>{t("backtest.formFee")}</label>
               <input defaultValue="0.04%" />
             </div>
             <div className="fg">
-              <label>{t("滑点 Slippage")}</label>
+              <label>{t("backtest.formSlippage")}</label>
               <input defaultValue="0.05%" />
             </div>
             <div className="fg" style={{ justifyContent: "flex-end" }}>
-              <button className="btn btn-primary" onClick={() => ui.toast(t("回测任务已提交 · 运行中"))}>
+              <button className="btn btn-primary" onClick={() => ui.toast(t("backtest.submittedToast"))}>
                 <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                   <path d="M5 3l14 9-14 9z" />
                 </svg>
-                {t("运行回测")}
+                {t("backtest.runBacktest")}
               </button>
             </div>
           </div>
@@ -95,19 +95,19 @@ export function BacktestPage() {
         {/* task list */}
         <div className="panel card" data-rise data-order={2} style={{ marginBottom: 18 }}>
           <div className="card-head">
-            <h3>{t("Recent Tasks · 回测任务")}</h3>
-            <span className="tiny muted">{t("选择任务查看结果")}</span>
+            <h3>{t("backtest.recentTasks")}</h3>
+            <span className="tiny muted">{t("backtest.selectTask")}</span>
           </div>
           <table className="tbl">
             <thead>
               <tr>
-                <th>{t("策略")}</th>
-                <th>{t("交易对")}</th>
-                <th>{t("周期")}</th>
-                <th>{t("区间")}</th>
-                <th>{t("状态")}</th>
-                <th className="mono">{t("收益")}</th>
-                <th className="mono">{t("回撤")}</th>
+                <th>{t("backtest.thStrategy")}</th>
+                <th>{t("th.pair")}</th>
+                <th>{t("backtest.thTimeframe")}</th>
+                <th>{t("backtest.thRange")}</th>
+                <th>{t("th.status")}</th>
+                <th className="mono">{t("backtest.thReturn")}</th>
+                <th className="mono">{t("backtest.thDrawdown")}</th>
                 <th className="mono">Sharpe</th>
               </tr>
             </thead>
@@ -120,7 +120,7 @@ export function BacktestPage() {
                 <td>
                   <span className="badge badge-run" style={{ height: 22 }}>
                     <span className="dot" />
-                    {t("完成")}
+                    {t("backtest.done")}
                   </span>
                 </td>
                 <td className="mono pos">+23.8%</td>
@@ -135,7 +135,7 @@ export function BacktestPage() {
                 <td>
                   <span className="badge badge-run" style={{ height: 22 }}>
                     <span className="dot" />
-                    {t("完成")}
+                    {t("backtest.done")}
                   </span>
                 </td>
                 <td className="mono pos">+11.2%</td>
@@ -144,13 +144,13 @@ export function BacktestPage() {
               </tr>
               <tr className="row-hover">
                 <td className="sym">Donchian Breakout</td>
-                <td>{t("多币种")}</td>
+                <td>{t("backtest.multi")}</td>
                 <td>4h</td>
                 <td className="tiny">2024-06 → 2026-06</td>
                 <td>
                   <span className="badge badge-dry" style={{ height: 22 }}>
                     <span className="dot" />
-                    {t("运行中")}
+                    {t("status.running")}
                   </span>
                 </td>
                 <td className="mono muted">—</td>
@@ -201,29 +201,29 @@ export function BacktestPage() {
           {/* AI review */}
           <div className="panel card" data-rise data-order={3}>
             <div className="card-head">
-              <h3>{t("AI Review · 回测复盘")}</h3>
+              <h3>{t("backtest.aiReview")}</h3>
               <span className="badge badge-dry" style={{ height: 22 }}>
                 <span className="dot" />
                 TradingAgents
               </span>
             </div>
             <p style={{ fontSize: "13.5px", color: "var(--text-dim)", lineHeight: 1.7 }}>
-              {t("该策略收益主要来自 ")}<b style={{ color: "var(--text)" }}>{t("BTC/USDT 的趋势行情")}</b>{t("；在 2025Q3 震荡区间出现连续亏损，回撤集中于横盘阶段。")}
+              {t("backtest.aiBodyPrefix")}<b style={{ color: "var(--text)" }}>{t("backtest.aiBodyTrend")}</b>{t("backtest.aiBodySuffix")}
             </p>
             <div className="kv">
-              <span className="k">{t("优势")}</span>
-              <span className="v pos">{t("趋势捕捉强")}</span>
+              <span className="k">{t("backtest.strengths")}</span>
+              <span className="v pos">{t("backtest.strengthVal")}</span>
             </div>
             <div className="kv">
-              <span className="k">{t("弱点")}</span>
+              <span className="k">{t("backtest.weaknesses")}</span>
               <span className="v" style={{ color: "var(--warn)" }}>
-                {t("震荡区间连亏")}
+                {t("backtest.weaknessVal")}
               </span>
             </div>
             <div className="kv">
-              <span className="k">{t("建议")}</span>
+              <span className="k">{t("backtest.suggestion")}</span>
               <span className="v" style={{ color: "var(--brand)" }}>
-                {t("加波动率过滤")}
+                {t("backtest.suggestionVal")}
               </span>
             </div>
             <div
@@ -238,7 +238,7 @@ export function BacktestPage() {
                 lineHeight: 1.6,
               }}
             >
-              {t("建议加入")}<b style={{ color: "var(--text)" }}>{t("波动率过滤")}</b>{t("与")}<b style={{ color: "var(--text)" }}>{t("冷却机制")}</b>{t("，在 ADX < 20 时暂停开仓，可降低约 30% 横盘回撤。")}
+              {t("backtest.advicePrefix")}<b style={{ color: "var(--text)" }}>{t("backtest.adviceVolFilter")}</b>{t("backtest.adviceAnd")}<b style={{ color: "var(--text)" }}>{t("backtest.adviceCooldown")}</b>{t("backtest.adviceSuffix")}
             </div>
           </div>
         </div>
@@ -246,19 +246,19 @@ export function BacktestPage() {
         {/* metrics */}
         <div className="panel card" data-rise data-order={4} style={{ marginBottom: 18 }}>
           <div className="card-head">
-            <h3>{t("Performance Metrics · 绩效指标")}</h3>
+            <h3>{t("backtest.perfMetrics")}</h3>
           </div>
           <div className="bt-metrics">
             <div className="bt-m">
-              <div className="k">{t("Total Return 总收益")}</div>
+              <div className="k">{t("backtest.mTotalReturn")}</div>
               <div className="v pos">+23.8%</div>
             </div>
             <div className="bt-m">
-              <div className="k">{t("CAGR 年化")}</div>
+              <div className="k">{t("backtest.mCagr")}</div>
               <div className="v pos">+16.9%</div>
             </div>
             <div className="bt-m">
-              <div className="k">{t("Max Drawdown 回撤")}</div>
+              <div className="k">{t("backtest.mMaxDrawdown")}</div>
               <div className="v" style={{ color: "var(--warn)" }}>
                 -9.1%
               </div>
@@ -268,19 +268,19 @@ export function BacktestPage() {
               <div className="v">1.84</div>
             </div>
             <div className="bt-m">
-              <div className="k">{t("Win Rate 胜率")}</div>
+              <div className="k">{t("backtest.mWinRate")}</div>
               <div className="v">57.3%</div>
             </div>
             <div className="bt-m">
-              <div className="k">{t("Profit Factor 盈亏比")}</div>
+              <div className="k">{t("backtest.mProfitFactor")}</div>
               <div className="v">1.92</div>
             </div>
             <div className="bt-m">
-              <div className="k">{t("Avg Duration 持仓")}</div>
+              <div className="k">{t("backtest.mAvgDuration")}</div>
               <div className="v">6.4h</div>
             </div>
             <div className="bt-m">
-              <div className="k">{t("Trades 交易次数")}</div>
+              <div className="k">{t("backtest.mTrades")}</div>
               <div className="v">428</div>
             </div>
           </div>
@@ -290,8 +290,8 @@ export function BacktestPage() {
         <div className="grid" style={{ gridTemplateColumns: "1.3fr 1fr" }}>
           <div className="panel card" data-rise data-order={5}>
             <div className="card-head">
-              <h3>{t("Daily Returns · 每日收益热力图")}</h3>
-              <span className="tiny muted">{t("近 60 个交易日")}</span>
+              <h3>{t("backtest.dailyReturns")}</h3>
+              <span className="tiny muted">{t("backtest.last60")}</span>
             </div>
             <div className="dret">
               {dailyCells.map((c, i) => (
@@ -308,16 +308,16 @@ export function BacktestPage() {
                 color: "var(--text-mut)",
               }}
             >
-              <span>{t("亏损")}</span>
+              <span>{t("backtest.loss")}</span>
               <span style={{ width: 14, height: 14, borderRadius: 3, background: "rgba(239,68,68,.4)" }} />
               <span style={{ width: 14, height: 14, borderRadius: 3, background: "rgba(148,163,184,.12)" }} />
               <span style={{ width: 14, height: 14, borderRadius: 3, background: "rgba(34,197,94,.45)" }} />
-              <span>{t("盈利")}</span>
+              <span>{t("backtest.profit")}</span>
             </div>
           </div>
           <div className="panel card" data-rise data-order={5}>
             <div className="card-head">
-              <h3>{t("Pair Breakdown · 交易对收益")}</h3>
+              <h3>{t("backtest.pairBreakdown")}</h3>
             </div>
             <div>
               {PAIRS.map((p) => {
@@ -347,7 +347,7 @@ export function BacktestPage() {
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
           <p className="risk-note">
-            {t("回测结果不代表未来收益，且可能受过拟合、手续费与滑点假设影响。请勿仅凭回测表现切换实盘。")}
+            {t("backtest.riskNote")}
           </p>
         </div>
       </div>

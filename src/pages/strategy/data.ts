@@ -1,34 +1,39 @@
-/** Strategy Lab 策略示例数据（与设计稿同序同值）。 */
+/** Strategy Lab 策略示例数据（与设计稿同序同值）。
+ *  i18n：type/market/ret(非数值)/tags/params 值存 i18n key，渲染处 t()；
+ *  risk/status 保留稳定逻辑 token，由页面映射到 key 后展示。 */
+export type StrategyRisk = "high" | "medium" | "low";
+export type StrategyStatus = "active" | "testing";
+
 export interface Strategy {
   id: number;
   name: string;
-  type: string;
+  type: string; // i18n key（strategy.type*）
   ico: string;
   col: string; // 图标底色类 ico-*
-  tf: string;
-  market: string;
-  risk: string; // 高 / 中 / 低
-  status: string; // 可用 / 测试中
-  ret: string;
+  tf: string; // 时间周期；"全周期" 存 i18n key
+  market: string; // i18n key（strategy.market*）
+  risk: StrategyRisk;
+  status: StrategyStatus;
+  ret: string; // 数值串原样；非数值（防护）存 i18n key
   dd: string;
   win: string;
   sharpe: string;
-  params: [string, string][];
+  params: [string, string][]; // value 展示项存 i18n key
   eq: string; // equity 曲线 path 的 d（不含闭合）
-  tags: string[];
+  tags: string[]; // 展示项存 i18n key；时间周期项原样
 }
 
 export const STRATEGIES: Strategy[] = [
   {
     id: 0,
     name: "Trend EMA RSI V1",
-    type: "趋势跟踪",
+    type: "strategy.typeTrend",
     ico: "trend",
     col: "ico-brand",
     tf: "15m / 1h",
-    market: "单边趋势行情",
-    risk: "中",
-    status: "可用",
+    market: "strategy.marketTrend",
+    risk: "medium",
+    status: "active",
     ret: "+18.4%",
     dd: "-7.2%",
     win: "57%",
@@ -42,18 +47,18 @@ export const STRATEGIES: Strategy[] = [
       ["Trailing Stop", "1.5%"],
     ],
     eq: "M0,150 L60,142 L120,150 L180,120 L240,128 L300,96 L360,104 L420,72 L480,82 L540,52 L600,60 L660,34 L720,26",
-    tags: ["趋势", "中风险", "15m/1h"],
+    tags: ["strategy.catTrend", "strategy.riskMed", "15m/1h"],
   },
   {
     id: 1,
     name: "RSI Bollinger Reversion",
-    type: "均值回归",
+    type: "strategy.typeMeanRev",
     ico: "range",
     col: "ico-blue",
     tf: "5m / 15m",
-    market: "震荡区间行情",
-    risk: "中",
-    status: "可用",
+    market: "strategy.marketRange",
+    risk: "medium",
+    status: "active",
     ret: "+11.2%",
     dd: "-5.4%",
     win: "63%",
@@ -67,18 +72,18 @@ export const STRATEGIES: Strategy[] = [
       ["Max Open", "3"],
     ],
     eq: "M0,150 L60,140 L120,148 L180,130 L240,138 L300,118 L360,126 L420,100 L480,110 L540,84 L600,92 L660,70 L720,60",
-    tags: ["震荡", "中风险", "5m/15m"],
+    tags: ["strategy.catRange", "strategy.riskMed", "5m/15m"],
   },
   {
     id: 2,
     name: "Donchian Breakout",
-    type: "突破",
+    type: "strategy.typeBreakout",
     ico: "breakout",
     col: "ico-green",
     tf: "1h / 4h",
-    market: "放量突破行情",
-    risk: "高",
-    status: "可用",
+    market: "strategy.marketBreakout",
+    risk: "high",
+    status: "active",
     ret: "+24.6%",
     dd: "-12.8%",
     win: "48%",
@@ -92,18 +97,18 @@ export const STRATEGIES: Strategy[] = [
       ["Max Open", "2"],
     ],
     eq: "M0,160 L60,150 L120,164 L180,120 L240,140 L300,96 L360,118 L420,70 L480,96 L540,48 L600,72 L660,30 L720,22",
-    tags: ["突破", "高风险", "1h/4h"],
+    tags: ["strategy.catBreakout", "strategy.riskHigh", "1h/4h"],
   },
   {
     id: 3,
     name: "AI Signal Follower",
-    type: "AI 辅助",
-    ico: "✨",
+    type: "strategy.typeAi",
+    ico: "ai",
     col: "ico-brand",
     tf: "1h",
-    market: "AI 信号驱动",
-    risk: "中",
-    status: "测试中",
+    market: "strategy.marketAi",
+    risk: "medium",
+    status: "testing",
     ret: "+15.1%",
     dd: "-6.9%",
     win: "59%",
@@ -114,22 +119,22 @@ export const STRATEGIES: Strategy[] = [
       ["Position Size", "3%"],
       ["Stoploss", "-5%"],
       ["Cooldown", "6h"],
-      ["News Filter", "开启"],
+      ["News Filter", "strategy.paramOn"],
     ],
     eq: "M0,150 L60,144 L120,150 L180,126 L240,134 L300,108 L360,116 L420,86 L480,96 L540,66 L600,76 L660,48 L720,40",
-    tags: ["AI 辅助", "中风险", "1h"],
+    tags: ["strategy.catAi", "strategy.riskMed", "1h"],
   },
   {
     id: 4,
     name: "Volatility Guard",
-    type: "风控策略",
+    type: "strategy.typeRiskGuard",
     ico: "shield",
     col: "ico-amber",
-    tf: "全周期",
-    market: "风险过滤层",
-    risk: "低",
-    status: "可用",
-    ret: "防护",
+    tf: "strategy.tfAll",
+    market: "strategy.marketGuard",
+    risk: "low",
+    status: "active",
+    ret: "strategy.retGuard",
     dd: "-3.1%",
     win: "—",
     sharpe: "—",
@@ -142,6 +147,6 @@ export const STRATEGIES: Strategy[] = [
       ["Leverage Cap", "3x"],
     ],
     eq: "M0,120 L120,118 L240,122 L360,116 L480,120 L600,114 L720,118",
-    tags: ["风控", "低风险", "叠加层"],
+    tags: ["strategy.catRisk", "strategy.riskLow", "strategy.tagOverlay"],
   },
 ];

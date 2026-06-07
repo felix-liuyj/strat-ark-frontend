@@ -102,12 +102,12 @@ export interface OperationRow {
    ========================================================================= */
 export const FREQTRADE_MONITOR: MonitorData = {
   metrics: [
-    { k: "托管 Bots · Containers", value: { kind: "count", value: 12 }, detail: { posText: "9 Running", text: " · 3 Stopped" } },
-    { k: "REST 请求 / 分", value: { kind: "count", value: 1240, comma: true }, detail: { text: "P95 延迟 84ms" } },
-    { k: "调度队列 · Queue", value: { kind: "count", value: 3 }, detail: { text: "回测 / 同步任务" } },
-    { k: "错误率 · Error Rate", value: { kind: "static", text: "0.02%", pos: true }, detail: { text: "近 1h · 健康" } },
+    { k: "engine.mManagedBots", value: { kind: "count", value: 12 }, detail: { posText: "engine.mBotsRunning", text: "engine.mBotsStopped" } },
+    { k: "engine.mRestPerMin", value: { kind: "count", value: 1240, comma: true }, detail: { text: "engine.mP95" } },
+    { k: "engine.mSchedQueue", value: { kind: "count", value: 3 }, detail: { text: "engine.mBacktestSync" } },
+    { k: "engine.mErrorRate", value: { kind: "static", text: "0.02%", pos: true }, detail: { text: "engine.mLast1hHealthy" } },
   ],
-  podsTitle: "实例 · Pods (3)",
+  podsTitle: "engine.podsTitle3",
   pods: [
     { name: "freqtrade-orch-7c9d-abc12", node: "node-sg-1", status: { label: "Running", color: "var(--success)" }, cpu: "0.42", mem: "612Mi", restarts: "0", uptime: "6d 4h" },
     { name: "freqtrade-orch-7c9d-de345", node: "node-sg-2", status: { label: "Running", color: "var(--success)" }, cpu: "0.38", mem: "588Mi", restarts: "0", uptime: "6d 4h" },
@@ -115,8 +115,8 @@ export const FREQTRADE_MONITOR: MonitorData = {
   ],
   resources: [
     { label: "CPU", width: "44%", color: "var(--brand)", value: "1.31 / 3.0" },
-    { label: "内存 Memory", width: "40%", color: "var(--blue)", value: "1.8 / 4.5Gi" },
-    { label: "网络 I/O", width: "28%", color: "var(--blue-soft)", value: "3.2 MB/s" },
+    { label: "engine.resMemory", width: "40%", color: "var(--blue)", value: "1.8 / 4.5Gi" },
+    { label: "engine.resNetIO", width: "28%", color: "var(--blue-soft)", value: "3.2 MB/s" },
   ],
   deps: [
     { icon: { kind: "db" }, name: "Redis Queue", badge: { variant: "run", label: "Healthy" } },
@@ -126,7 +126,7 @@ export const FREQTRADE_MONITOR: MonitorData = {
   ],
   roster: {
     kind: "bots",
-    title: "托管机器人 · Bot Containers",
+    title: "engine.rosterBots",
     linkTo: "/bots",
     items: [
       { sym: "₿", name: "BTC Trend Bot", sub: "ft-bot-btc-01 · node-sg-1", badge: { variant: "run", label: "Running" } },
@@ -147,17 +147,17 @@ export const FREQTRADE_MONITOR: MonitorData = {
 };
 
 export const FREQTRADE_OPERATIONS: OperationRow[] = [
-  { title: "扩缩容 Scale", desc: "调整运行副本数（运行中 3 / 期望 3）。", buttonLabel: "应用", opMsg: "已提交扩缩容", stepper: 3 },
-  { title: "滚动重启 Rolling Restart", desc: "逐个重建 Pod，不中断托管 Bot 运行。", buttonLabel: "重启", opMsg: "已触发滚动重启" },
-  { title: "热重载配置 Reload", desc: "重新加载编排配置，无需重启进程。", buttonLabel: "重载", opMsg: "配置已热重载" },
-  { title: "排空并重新调度 Drain", desc: "将实例从当前节点迁移并重新调度。", buttonLabel: "排空", opMsg: "已开始排空" },
-  { title: "清空任务队列 Clear Queue", desc: "清除待处理的回测与同步任务（当前 3）。", buttonLabel: "清空", opMsg: "队列已清空" },
-  { title: "拉取镜像并重建 Redeploy", desc: "拉取最新镜像标签并重新部署。", buttonLabel: "重建", opMsg: "已开始重建" },
+  { title: "engine.opScaleTitle", desc: "engine.opScaleFtDesc", buttonLabel: "engine.opApply", opMsg: "engine.opScaleMsg", stepper: 3 },
+  { title: "engine.opRestartTitle", desc: "engine.opRestartFtDesc", buttonLabel: "engine.opRestart", opMsg: "engine.opRestartMsg" },
+  { title: "engine.opReloadTitle", desc: "engine.opReloadDesc", buttonLabel: "engine.opReload", opMsg: "engine.opReloadMsg" },
+  { title: "engine.opDrainTitle", desc: "engine.opDrainDesc", buttonLabel: "engine.opDrain", opMsg: "engine.opDrainMsg" },
+  { title: "engine.opClearTitle", desc: "engine.opClearFtDesc", buttonLabel: "engine.opClear", opMsg: "engine.opClearMsg" },
+  { title: "engine.opRedeployTitle", desc: "engine.opRedeployDesc", buttonLabel: "engine.opRebuild", opMsg: "engine.opRedeployMsg" },
 ];
 
 export const FREQTRADE_DANGER: OperationRow[] = [
-  { title: "紧急停机 Emergency Stop", desc: "立即停止该引擎及其托管的全部 Bot，挂起运行任务。", buttonLabel: "紧急停机", opMsg: "已紧急停机", danger: true },
-  { title: "销毁并重建服务 Tear Down", desc: "删除 Deployment 并按当前配置重建，期间服务不可用。", buttonLabel: "销毁重建", opMsg: "已开始重建服务", danger: true },
+  { title: "engine.opEstopTitle", desc: "engine.opEstopFtDesc", buttonLabel: "engine.estopBtn", opMsg: "engine.opEstopMsg", danger: true },
+  { title: "engine.opTearDownTitle", desc: "engine.opTearDownFtDesc", buttonLabel: "engine.opTearDown", opMsg: "engine.opTearDownMsg", danger: true },
 ];
 
 /* =========================================================================
@@ -165,12 +165,12 @@ export const FREQTRADE_DANGER: OperationRow[] = [
    ========================================================================= */
 export const TRADINGAGENTS_MONITOR: MonitorData = {
   metrics: [
-    { k: "活跃 Agents", value: { kind: "count", value: 8 }, detail: { text: "全部在线" } },
-    { k: "分析队列 · Queue", value: { kind: "count", value: 6 }, detail: { text: "触发 HPA 扩容" } },
-    { k: "Tokens / 分", value: { kind: "count", value: 24.8, dec: 1, suffix: "K" }, detail: { text: "本月 4.8M / 10M" } },
-    { k: "平均分析耗时", value: { kind: "static", text: "9.2", unit: "s" }, detail: { text: "P95 14.6s" } },
+    { k: "engine.mActiveAgents", value: { kind: "count", value: 8 }, detail: { text: "engine.mAllOnline" } },
+    { k: "engine.mAnalysisQueue", value: { kind: "count", value: 6 }, detail: { text: "engine.mHpaTriggered" } },
+    { k: "engine.mTokensPerMin", value: { kind: "count", value: 24.8, dec: 1, suffix: "K" }, detail: { text: "engine.mTokensMonth" } },
+    { k: "engine.mAvgAnalysis", value: { kind: "static", text: "9.2", unit: "s" }, detail: { text: "engine.mP95_14_6" } },
   ],
-  podsTitle: "实例 · Pods (4)",
+  podsTitle: "engine.podsTitle4",
   pods: [
     { name: "tradingagents-wk-5f2a-aa01", node: "node-sg-2", status: { label: "Running", color: "var(--success)" }, cpu: "1.12", mem: "1.8Gi", restarts: "0", uptime: "3d 2h" },
     { name: "tradingagents-wk-5f2a-bb02", node: "node-sg-4", status: { label: "Running", color: "var(--success)" }, cpu: "0.98", mem: "1.6Gi", restarts: "0", uptime: "3d 2h" },
@@ -179,28 +179,28 @@ export const TRADINGAGENTS_MONITOR: MonitorData = {
   ],
   resources: [
     { label: "CPU", width: "62%", color: "var(--brand)", value: "3.75 / 6.0" },
-    { label: "内存 Memory", width: "55%", color: "var(--blue)", value: "6.2 / 12Gi" },
+    { label: "engine.resMemory", width: "55%", color: "var(--blue)", value: "6.2 / 12Gi" },
     { label: "Gateway QPS", width: "34%", color: "var(--blue-soft)", value: "3.4 req/s" },
   ],
   deps: [
     { icon: { kind: "gateway" }, name: "Model Gateway", meta: "Anthropic", badge: { variant: "run", label: "Healthy" } },
     { icon: { kind: "db" }, name: "Redis Queue", badge: { variant: "run", label: "Healthy" } },
-    { icon: { kind: "feed" }, name: "Market Data Feed", meta: "2s 延迟", badge: { variant: "run", label: "Healthy" } },
+    { icon: { kind: "feed" }, name: "Market Data Feed", meta: "engine.depDelay2s", badge: { variant: "run", label: "Healthy" } },
     { icon: { kind: "text", text: "V" }, name: "Vector Store", meta: "pgvector", badge: { variant: "run", label: "Healthy" } },
   ],
   roster: {
     kind: "agents",
-    title: "Agent 编排 · Roster (8)",
-    badgeLabel: "8 在线",
+    title: "engine.rosterAgents",
+    badgeLabel: "engine.roster8Online",
     items: [
-      { letter: "M", name: "Market Analyst", role: "市场结构分析" },
-      { letter: "T", name: "Technical Analyst", role: "技术指标分析" },
-      { letter: "S", name: "Sentiment Analyst", role: "新闻 / 情绪" },
-      { letter: "↑", style: { background: "rgba(34,197,94,.12)", color: "var(--success)" }, name: "Bull Researcher", role: "多头观点" },
-      { letter: "↓", style: { background: "rgba(239,68,68,.12)", color: "#FCA5A5" }, name: "Bear Researcher", role: "空头观点" },
-      { letter: "$", style: { background: "rgba(59,130,246,.12)", color: "var(--blue-soft)" }, name: "Trader Agent", role: "综合交易建议" },
-      { letter: "!", style: { background: "rgba(245,158,11,.12)", color: "var(--warn)" }, name: "Risk Manager", role: "风险评估" },
-      { letter: "P", name: "Portfolio Manager", role: "仓位建议" },
+      { letter: "M", name: "Market Analyst", role: "engine.agentMarket" },
+      { letter: "T", name: "Technical Analyst", role: "engine.agentTechnical" },
+      { letter: "S", name: "Sentiment Analyst", role: "engine.agentSentiment" },
+      { letter: "↑", style: { background: "rgba(34,197,94,.12)", color: "var(--success)" }, name: "Bull Researcher", role: "engine.agentBull" },
+      { letter: "↓", style: { background: "rgba(239,68,68,.12)", color: "#FCA5A5" }, name: "Bear Researcher", role: "engine.agentBear" },
+      { letter: "$", style: { background: "rgba(59,130,246,.12)", color: "var(--blue-soft)" }, name: "Trader Agent", role: "engine.agentTrader" },
+      { letter: "!", style: { background: "rgba(245,158,11,.12)", color: "var(--warn)" }, name: "Risk Manager", role: "engine.agentRisk" },
+      { letter: "P", name: "Portfolio Manager", role: "engine.agentPortfolio" },
     ],
   },
   logs: [
@@ -216,15 +216,15 @@ export const TRADINGAGENTS_MONITOR: MonitorData = {
 };
 
 export const TRADINGAGENTS_OPERATIONS: OperationRow[] = [
-  { title: "扩缩容 Scale", desc: "调整 Worker 副本数（运行中 4 / 期望 4）。", buttonLabel: "应用", opMsg: "已提交扩缩容", stepper: 4 },
-  { title: "滚动重启 Rolling Restart", desc: "逐个重建 Worker Pod，进行中的分析会重新入队。", buttonLabel: "重启", opMsg: "已触发滚动重启" },
-  { title: "清空分析队列 Clear Queue", desc: "清除待处理的分析任务（当前 6）。", buttonLabel: "清空", opMsg: "队列已清空" },
-  { title: "重连模型网关 Reconnect Gateway", desc: "重新建立与 LLM 网关的连接并刷新凭证。", buttonLabel: "重连", opMsg: "网关已重连" },
-  { title: "重载 Prompt 模板 Reload Prompts", desc: "从配置中心重新加载 Agent Prompt 模板。", buttonLabel: "重载", opMsg: "模板已重载" },
-  { title: "排空并重新调度 Drain", desc: "将实例从当前节点迁移并重新调度。", buttonLabel: "排空", opMsg: "已开始排空" },
+  { title: "engine.opScaleTitle", desc: "engine.opScaleTaDesc", buttonLabel: "engine.opApply", opMsg: "engine.opScaleMsg", stepper: 4 },
+  { title: "engine.opRestartTitle", desc: "engine.opRestartTaDesc", buttonLabel: "engine.opRestart", opMsg: "engine.opRestartMsg" },
+  { title: "engine.opClearAnalysisTitle", desc: "engine.opClearTaDesc", buttonLabel: "engine.opClear", opMsg: "engine.opClearMsg" },
+  { title: "engine.opReconnectTitle", desc: "engine.opReconnectDesc", buttonLabel: "engine.opReconnect", opMsg: "engine.opReconnectMsg" },
+  { title: "engine.opReloadPromptsTitle", desc: "engine.opReloadPromptsDesc", buttonLabel: "engine.opReload", opMsg: "engine.opReloadPromptsMsg" },
+  { title: "engine.opDrainTitle", desc: "engine.opDrainDesc", buttonLabel: "engine.opDrain", opMsg: "engine.opDrainMsg" },
 ];
 
 export const TRADINGAGENTS_DANGER: OperationRow[] = [
-  { title: "紧急停机 Emergency Stop", desc: "立即停止该引擎，丢弃队列中未完成的分析任务。", buttonLabel: "紧急停机", opMsg: "已紧急停机", danger: true },
-  { title: "销毁并重建服务 Tear Down", desc: "删除 Deployment 并按当前配置重建，期间分析不可用。", buttonLabel: "销毁重建", opMsg: "已开始重建服务", danger: true },
+  { title: "engine.opEstopTitle", desc: "engine.opEstopTaDesc", buttonLabel: "engine.estopBtn", opMsg: "engine.opEstopMsg", danger: true },
+  { title: "engine.opTearDownTitle", desc: "engine.opTearDownTaDesc", buttonLabel: "engine.opTearDown", opMsg: "engine.opTearDownMsg", danger: true },
 ];

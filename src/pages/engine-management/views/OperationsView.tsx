@@ -11,7 +11,7 @@ function OperationRowView({ row, engineLabel }: { row: OperationRow; engineLabel
 
   const onClick = () => {
     const toastMsg =
-      row.stepper !== undefined ? `${t(row.opMsg)} · ${t("目标")} ${replicas} ${t("副本")}` : t(row.opMsg);
+      row.stepper !== undefined ? `${t(row.opMsg)} · ${t("engine.opTarget")} ${replicas} ${t("engine.opReplicas")}` : t(row.opMsg);
     ui.confirm({
       title: `${t(row.title)}？`,
       subtitle: t(engineLabel),
@@ -53,7 +53,7 @@ export function OperationsView({
     <>
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("实例与运维 · Operations")}</h3>
+          <h3>{t("engine.opsTitle")}</h3>
         </div>
         {operations.map((r, i) => (
           <OperationRowView key={i} row={r} engineLabel={engineLabel} />
@@ -61,7 +61,7 @@ export function OperationsView({
       </div>
       <div className="panel card" style={{ borderColor: "rgba(239,68,68,.25)" }}>
         <div className="card-head">
-          <h3 style={{ color: "#FCA5A5" }}>{t("危险操作 · Danger Zone")}</h3>
+          <h3 style={{ color: "#FCA5A5" }}>{t("engine.dangerZone")}</h3>
         </div>
         {danger.map((r, i) => (
           <OperationRowView key={i} row={r} engineLabel={engineLabel} />

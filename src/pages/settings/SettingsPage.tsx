@@ -35,8 +35,8 @@ function SaveButton() {
   const ui = useUI();
   const t = useT();
   return (
-    <button className="btn btn-primary btn-sm" onClick={() => ui.toast(t("设置已保存"), "ok")}>
-      {t("保存更改")}
+    <button className="btn btn-primary btn-sm" onClick={() => ui.toast(t("settings.savedToast"), "ok")}>
+      {t("common.saveChanges")}
     </button>
   );
 }
@@ -47,37 +47,37 @@ function GeneralPanel() {
     <>
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("偏好设置 · Preferences")}</h3>
+          <h3>{t("settings.preferences")}</h3>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <SelectField label={t("界面语言")} options={[t("简体中文"), "English"]} />
-          <SelectField label={t("时区")} options={[t("UTC+8 北京"), "UTC+0 London", "UTC-5 New York"]} />
-          <SelectField label={t("默认交易所")} options={["Binance Futures", "Bybit Spot"]} />
-          <SelectField label={t("计价货币")} options={["USDT", "USD", "USDC"]} />
+          <SelectField label={t("settings.uiLanguage")} options={[t("settings.langZh"), "English"]} />
+          <SelectField label={t("settings.timezone")} options={[t("settings.tzBeijing"), "UTC+0 London", "UTC-5 New York"]} />
+          <SelectField label={t("settings.defaultExchange")} options={["Binance Futures", "Bybit Spot"]} />
+          <SelectField label={t("settings.quoteCurrency")} options={["USDT", "USD", "USDC"]} />
         </div>
       </div>
       <div className="panel card">
         <div className="card-head">
-          <h3>{t("行为 · Behavior")}</h3>
+          <h3>{t("settings.behavior")}</h3>
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("实盘操作二次确认")}</div>
-            <div className="sr-d">{t("启动实盘、修改参数、紧急停止前要求确认。")}</div>
+            <div className="sr-t">{t("settings.confirmLive")}</div>
+            <div className="sr-d">{t("settings.confirmLiveDesc")}</div>
           </div>
           <Switch defaultOn />
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("默认以 Dry-run 创建 Bot")}</div>
-            <div className="sr-d">{t("新建机器人默认进入模拟盘模式。")}</div>
+            <div className="sr-t">{t("settings.defaultDryRun")}</div>
+            <div className="sr-d">{t("settings.defaultDryRunDesc")}</div>
           </div>
           <Switch defaultOn />
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("显示风险提示横幅")}</div>
-            <div className="sr-d">{t("在交易相关页面顶部展示风险声明。")}</div>
+            <div className="sr-t">{t("settings.showRiskBanner")}</div>
+            <div className="sr-d">{t("settings.showRiskBannerDesc")}</div>
           </div>
           <Switch defaultOn />
         </div>
@@ -93,17 +93,17 @@ function LlmPanel() {
     <>
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("Model Gateway · 模型网关")}</h3>
+          <h3>{t("settings.modelGateway")}</h3>
           <Badge variant="run" height={24}>
-            {t("已连接")}
+            {t("status.connected")}
           </Badge>
         </div>
         <p className="tiny muted" style={{ marginBottom: 16 }}>
-          {t("TradingAgents 多智能体分析所使用的语言模型配置。建议使用低温度以提升判断稳定性。")}
+          {t("settings.gatewayDesc")}
         </p>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <SelectField label="Provider" options={["Anthropic", "OpenAI", t("本地 / 自托管")]} />
-          <SelectField label={t("分析模型 Model")} options={[t("claude-sonnet (推荐)"), "claude-opus", "gpt-4o"]} />
+          <SelectField label="Provider" options={["Anthropic", "OpenAI", t("settings.localSelfHosted")]} />
+          <SelectField label={t("settings.analysisModel")} options={[t("settings.claudeSonnetRec"), "claude-opus", "gpt-4o"]} />
           <TextField label="Temperature" value="0.3" />
           <TextField label="Max Tokens" value="4096" />
           <TextField label="API Endpoint" value="https://api.anthropic.com" />
@@ -112,23 +112,23 @@ function LlmPanel() {
         <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => ui.toast(t("模型网关连接正常 · 142ms"), "ok")}
+            onClick={() => ui.toast(t("settings.gatewayOkToast"), "ok")}
           >
-            {t("测试连接")}
+            {t("common.testConnection")}
           </button>
         </div>
       </div>
       <div className="panel card">
         <div className="card-head">
-          <h3>{t("用量 · Usage (本月)")}</h3>
+          <h3>{t("settings.usage")}</h3>
         </div>
         <div className="risk-row">
-          <span className="rl">{t("Tokens 消耗")}</span>
+          <span className="rl">{t("settings.tokensUsed")}</span>
           <Meter width="48%" color="var(--brand)" />
           <span className="rv">4.8M / 10M</span>
         </div>
         <div className="risk-row">
-          <span className="rl">{t("分析次数")}</span>
+          <span className="rl">{t("settings.analyses")}</span>
           <Meter width="62%" color="var(--blue)" />
           <span className="rv">186 / 300</span>
         </div>
@@ -142,43 +142,43 @@ function PromptPanel() {
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("Prompt 模板 · Templates")}</h3>
-        <button className="btn btn-ghost btn-sm">{t("+ 新建模板")}</button>
+        <h3>{t("settings.promptTemplates")}</h3>
+        <button className="btn btn-ghost btn-sm">{t("settings.newTemplate")}</button>
       </div>
       <div className="list-item" style={{ marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("综合市场分析 · Full Analysis")}</div>
-          <div className="tiny muted">{t("8 个 Agent 协作 · 默认模板")}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("settings.tplFull")}</div>
+          <div className="tiny muted">{t("settings.tplFullDesc")}</div>
         </div>
         <Badge variant="run" height={22}>
-          {t("启用")}
+          {t("settings.tplEnabled")}
         </Badge>
       </div>
       <div className="list-item" style={{ marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("技术面分析 · Technical Only")}</div>
-          <div className="tiny muted">{t("仅技术指标与价格结构")}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("settings.tplTechnical")}</div>
+          <div className="tiny muted">{t("settings.tplTechnicalDesc")}</div>
         </div>
         <Badge variant="neutral" height={22}>
-          {t("备用")}
+          {t("settings.tplBackup")}
         </Badge>
       </div>
       <div className="list-item" style={{ marginBottom: 10 }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("回测复盘 · Backtest Review")}</div>
-          <div className="tiny muted">{t("解释回测结果与改进建议")}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("settings.tplBacktest")}</div>
+          <div className="tiny muted">{t("settings.tplBacktestDesc")}</div>
         </div>
         <Badge variant="neutral" height={22}>
-          {t("备用")}
+          {t("settings.tplBackup")}
         </Badge>
       </div>
       <div className="list-item">
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("风险摘要 · Risk Summary")}</div>
-          <div className="tiny muted">{t("生成 Bot 风险评估摘要")}</div>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>{t("settings.tplRisk")}</div>
+          <div className="tiny muted">{t("settings.tplRiskDesc")}</div>
         </div>
         <Badge variant="neutral" height={22}>
-          {t("备用")}
+          {t("settings.tplBackup")}
         </Badge>
       </div>
     </div>
@@ -190,33 +190,33 @@ function AppearancePanel() {
   return (
     <div className="panel card" style={{ marginBottom: 16 }}>
       <div className="card-head">
-        <h3>{t("主题 · Theme")}</h3>
+        <h3>{t("settings.theme")}</h3>
       </div>
       <div className="set-row">
         <div className="sr-main">
-          <div className="sr-t">{t("配色模式")}</div>
-          <div className="sr-d">{t("深色金融科技风（推荐用于数据密集界面）。")}</div>
+          <div className="sr-t">{t("settings.colorScheme")}</div>
+          <div className="sr-d">{t("settings.colorSchemeDesc")}</div>
         </div>
-        <Seg large options={[t("深色"), t("浅色"), t("跟随系统")]} />
+        <Seg large options={[t("settings.dark"), t("settings.light"), t("settings.followSystem")]} />
       </div>
       <div className="set-row">
         <div className="sr-main">
-          <div className="sr-t">{t("品牌强调色 Accent")}</div>
-          <div className="sr-d">{t("用于关键按钮与高亮状态。")}</div>
+          <div className="sr-t">{t("settings.accent")}</div>
+          <div className="sr-d">{t("settings.accentDesc")}</div>
         </div>
         <AccentSwatches />
       </div>
       <div className="set-row">
         <div className="sr-main">
-          <div className="sr-t">{t("信息密度")}</div>
-          <div className="sr-d">{t("紧凑模式可在一屏展示更多数据。")}</div>
+          <div className="sr-t">{t("settings.density")}</div>
+          <div className="sr-d">{t("settings.densityDesc")}</div>
         </div>
-        <Seg large options={[t("舒适"), t("标准"), t("紧凑")]} defaultIndex={1} />
+        <Seg large options={[t("settings.comfortable"), t("settings.standard"), t("settings.compact")]} defaultIndex={1} />
       </div>
       <div className="set-row">
         <div className="sr-main">
-          <div className="sr-t">{t("减弱动效")}</div>
-          <div className="sr-d">{t("关闭页面转场与微交互动画（无障碍）。")}</div>
+          <div className="sr-t">{t("settings.reduceMotion")}</div>
+          <div className="sr-d">{t("settings.reduceMotionDesc")}</div>
         </div>
         <Switch />
       </div>
@@ -231,45 +231,45 @@ function DataPanel() {
     <>
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("数据 · Data")}</h3>
+          <h3>{t("settings.data")}</h3>
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("导出交易记录")}</div>
-            <div className="sr-d">{t("下载全部交易与回测数据（CSV / JSON）。")}</div>
+            <div className="sr-t">{t("settings.exportTrades")}</div>
+            <div className="sr-d">{t("settings.exportTradesDesc")}</div>
           </div>
           <button
             className="btn btn-ghost btn-sm"
-            onClick={() => ui.toast(t("已开始导出 · 数据将打包下载"), "ok")}
+            onClick={() => ui.toast(t("settings.exportStartedToast"), "ok")}
           >
-            {t("导出")}
+            {t("common.export")}
           </button>
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("清除行情缓存")}</div>
-            <div className="sr-d">{t("清除本地缓存的 K 线与指标数据。")}</div>
+            <div className="sr-t">{t("settings.clearCache")}</div>
+            <div className="sr-d">{t("settings.clearCacheDesc")}</div>
           </div>
           <button
             className="btn btn-ghost btn-sm"
             onClick={() =>
               ui.confirm({
-                title: t("清除行情缓存？"),
-                body: t("将清除本地缓存的 K 线与指标数据，下次访问会重新拉取。"),
-                okText: t("清除"),
-                toast: t("行情缓存已清除"),
+                title: t("settings.clearCacheTitle"),
+                body: t("settings.clearCacheBody"),
+                okText: t("common.clear"),
+                toast: t("settings.cacheClearedToast"),
               })
             }
           >
-            {t("清除")}
+            {t("common.clear")}
           </button>
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("审计日志保留")}</div>
-            <div className="sr-d">{t("交易操作审计日志保留时长。")}</div>
+            <div className="sr-t">{t("settings.auditRetention")}</div>
+            <div className="sr-d">{t("settings.auditRetentionDesc")}</div>
           </div>
-          <Seg large options={[t("90 天"), t("1 年"), t("永久")]} defaultIndex={1} />
+          <Seg large options={[t("settings.retain90d"), t("settings.retain1y"), t("settings.retainForever")]} defaultIndex={1} />
         </div>
       </div>
       <div className="panel card" style={{ borderColor: "rgba(239,68,68,.25)" }}>
@@ -278,22 +278,22 @@ function DataPanel() {
         </div>
         <div className="set-row">
           <div className="sr-main">
-            <div className="sr-t">{t("清除全部 Bot 与策略")}</div>
-            <div className="sr-d">{t("永久删除所有机器人与策略配置，不可撤销。")}</div>
+            <div className="sr-t">{t("settings.clearAllBots")}</div>
+            <div className="sr-d">{t("settings.clearAllBotsDesc")}</div>
           </div>
           <button
             className="btn btn-danger btn-sm"
             onClick={() =>
               ui.confirm({
-                title: t("清除全部 Bot 与策略？"),
-                body: t("将永久删除所有机器人与策略配置，此操作不可撤销。"),
-                okText: t("全部清除"),
+                title: t("settings.clearAllBotsTitle"),
+                body: t("settings.clearAllBotsBody"),
+                okText: t("settings.clearAllOk"),
                 danger: true,
-                toast: t("已清除全部 Bot 与策略"),
+                toast: t("settings.clearedAllToast"),
               })
             }
           >
-            {t("清除全部")}
+            {t("settings.clearAllBtn")}
           </button>
         </div>
       </div>
@@ -304,10 +304,10 @@ function DataPanel() {
 function buildTabs(t: (s: string) => string): PtabItem[] {
   return [
     { key: "general", label: "General", content: <GeneralPanel /> },
-    { key: "llm", label: t("LLM 模型"), content: <LlmPanel /> },
-    { key: "prompt", label: t("Prompt 模板"), content: <PromptPanel /> },
-    { key: "appearance", label: t("外观"), content: <AppearancePanel /> },
-    { key: "data", label: t("数据"), content: <DataPanel /> },
+    { key: "llm", label: t("settings.tabLlm"), content: <LlmPanel /> },
+    { key: "prompt", label: t("settings.tabPrompt"), content: <PromptPanel /> },
+    { key: "appearance", label: t("settings.tabAppearance"), content: <AppearancePanel /> },
+    { key: "data", label: t("settings.tabData"), content: <DataPanel /> },
   ];
 }
 
@@ -319,8 +319,8 @@ export function SettingsPage() {
   return (
     <>
       <Topbar
-        title={t("Settings 设置")}
-        subtitle={t("平台配置 · LLM 模型 · 外观与数据")}
+        title={t("settings.title")}
+        subtitle={t("settings.subtitle")}
         right={<SaveButton />}
       />
       <div className="content pg-settings" ref={contentRef}>

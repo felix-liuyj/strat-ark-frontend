@@ -55,19 +55,19 @@ function PodsTable({ title, pods }: { title: string; pods: PodRow[] }) {
       <div className="card-head">
         <h3>{t(title)}</h3>
         <Badge variant="run" height={22}>
-          {t("全部就绪")}
+          {t("engine.allReady")}
         </Badge>
       </div>
       <table className="tbl">
         <thead>
           <tr>
             <th>Pod</th>
-            <th>{t("节点")}</th>
-            <th>{t("状态")}</th>
+            <th>{t("engine.thNode")}</th>
+            <th>{t("th.status")}</th>
             <th className="mono">CPU</th>
-            <th className="mono">{t("内存")}</th>
-            <th className="mono">{t("重启")}</th>
-            <th>{t("运行时长")}</th>
+            <th className="mono">{t("engine.thMem")}</th>
+            <th className="mono">{t("engine.thRestarts")}</th>
+            <th>{t("engine.thUptime")}</th>
           </tr>
         </thead>
         <tbody>
@@ -127,7 +127,7 @@ function ResourcePanel({ resources, deps }: { resources: ResourceRow[]; deps: De
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("资源利用 · Resources")}</h3>
+        <h3>{t("engine.resources")}</h3>
       </div>
       {resources.map((r) => (
         <div className="risk-row" key={r.label}>
@@ -137,7 +137,7 @@ function ResourcePanel({ resources, deps }: { resources: ResourceRow[]; deps: De
         </div>
       ))}
       <div className="card-head" style={{ margin: "18px 0 4px" }}>
-        <h3>{t("依赖 · Dependencies")}</h3>
+        <h3>{t("engine.dependencies")}</h3>
       </div>
       {deps.map((d, i) => (
         <div className="dep" key={i}>
@@ -169,7 +169,7 @@ function RosterBots({ roster }: { roster: Extract<Roster, { kind: "bots" }> }) {
       <div className="card-head">
         <h3>{t(roster.title)}</h3>
         <Link className="ch-act" style={{ color: "var(--brand)" }} to={roster.linkTo}>
-          {t("全部 →")}
+          {t("common.viewAll")}
         </Link>
       </div>
       {roster.items.map((b: BotRow, i) => (
@@ -222,8 +222,8 @@ function ServiceLogs({ logs }: { logs: LogLine[] }) {
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("服务日志 · Service Logs")}</h3>
-        <Seg options={[t("全部"), "WARN+", "ERROR"]} />
+        <h3>{t("engine.serviceLogs")}</h3>
+        <Seg options={[t("common.all"), "WARN+", "ERROR"]} />
       </div>
       <div className="logc">
         {logs.map((l, i) => (

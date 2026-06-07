@@ -22,7 +22,7 @@ export interface TradeRow {
   pnl: number;
   /** 盈亏百分比（数值，正负） */
   pnlPct: number;
-  /** 时长文案（持仓中显示「持仓中」） */
+  /** 时长文案（持仓中存 i18n key trades.holding，其余为静态时长） */
   duration: string;
   /** 状态 */
   status: TradeStatus;
@@ -30,7 +30,7 @@ export interface TradeRow {
 
 export const TRADES: TradeRow[] = [
   { time: "06-06 09:42", symbol: "BTC/USDT", side: "Long", bot: "BTC Trend Bot", open: "67,420", close: "68,610", qty: "0.18", pnl: 214, pnlPct: 1.8, duration: "5h 12m", status: "closed" },
-  { time: "06-06 10:28", symbol: "BTC/USDT", side: "Long", bot: "BTC Trend Bot", open: "68,050", close: "—", qty: "0.13", pnl: 73, pnlPct: 0.8, duration: "持仓中", status: "open" },
+  { time: "06-06 10:28", symbol: "BTC/USDT", side: "Long", bot: "BTC Trend Bot", open: "68,050", close: "—", qty: "0.13", pnl: 73, pnlPct: 0.8, duration: "trades.holding", status: "open" },
   { time: "06-06 08:55", symbol: "ETH/USDT", side: "Long", bot: "ETH Mean Rev", open: "3,448", close: "3,512", qty: "3.10", pnl: 198, pnlPct: 1.9, duration: "1h 40m", status: "closed" },
   { time: "06-06 04:10", symbol: "BTC/USDT", side: "Long", bot: "BTC Trend Bot", open: "66,980", close: "67,580", qty: "0.20", pnl: 120, pnlPct: 0.9, duration: "3h 02m", status: "closed" },
   { time: "06-05 22:30", symbol: "BTC/USDT", side: "Long", bot: "BTC Trend Bot", open: "67,200", close: "66,390", qty: "0.19", pnl: -154, pnlPct: -1.2, duration: "2h 48m", status: "closed" },
@@ -40,8 +40,14 @@ export const TRADES: TradeRow[] = [
   { time: "06-05 09:18", symbol: "BTC/USDT", side: "Long", bot: "BTC Trend Bot", open: "66,100", close: "66,500", qty: "0.20", pnl: 80, pnlPct: 0.6, duration: "4h 05m", status: "closed" },
 ];
 
-/** 状态筛选项（单选 chips）。 */
-export const TRADE_FILTERS = ["全部", "Open 持仓中", "Closed 已平仓", "盈利", "亏损"] as const;
+/** 状态筛选项（单选 chips）。值为 i18n key，渲染时经 t() 取文案。 */
+export const TRADE_FILTERS = [
+  "trades.filterAll",
+  "trades.filterOpen",
+  "trades.filterClosed",
+  "trades.filterProfit",
+  "trades.filterLoss",
+] as const;
 export type TradeFilter = (typeof TRADE_FILTERS)[number];
 
 /** Bot 多选筛选项（data-multi chips，默认全选）。 */

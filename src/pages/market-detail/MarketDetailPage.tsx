@@ -60,15 +60,15 @@ export function MarketDetailPage() {
     <>
       <Topbar
         title={<DetailTitle />}
-        subtitle={t("Bitcoin · Binance · 现货")}
+        subtitle={t("marketDetail.subtitle")}
         right={
           <>
             <span className="mode-pill mode-dry">
               <span className="dot" />
-              {t("Dry-run 模拟盘")}
+              {t("marketDetail.modeDry")}
             </span>
             <Link className="btn btn-primary btn-sm" to="/ai-research">
-              {t("AI 分析 →")}
+              {t("marketDetail.aiAnalysis")}
             </Link>
           </>
         }
@@ -115,7 +115,7 @@ export function MarketDetailPage() {
           <div className="panel card" data-rise data-order={2}>
             <div className="card-head">
               <Seg options={["1m", "15m", "1H", "4H", "1D"]} defaultIndex={2} />
-              <Seg options={[t("蜡烛"), t("面积"), t("深度")]} defaultIndex={0} />
+              <Seg options={[t("marketDetail.candles"), t("marketDetail.area"), t("marketDetail.depth")]} defaultIndex={0} />
             </div>
             <Candles />
             <div style={{ display: "flex", gap: 14, fontSize: 11.5, color: "var(--text-mut)", marginTop: 8, fontFamily: "var(--font-mono)" }}>
@@ -139,13 +139,13 @@ export function MarketDetailPage() {
 
           <div className="panel card" data-rise data-order={2}>
             <div className="card-head">
-              <h3>{t("Order Book · 订单簿")}</h3>
-              <span className="tiny muted">{t("聚合 0.5")}</span>
+              <h3>{t("marketDetail.orderBook")}</h3>
+              <span className="tiny muted">{t("marketDetail.group05")}</span>
             </div>
             <div className="ob-head">
-              <span>{t("价格 USDT")}</span>
-              <span style={{ textAlign: "right" }}>{t("数量 BTC")}</span>
-              <span style={{ textAlign: "right" }}>{t("累计")}</span>
+              <span>{t("marketDetail.priceUsdt")}</span>
+              <span style={{ textAlign: "right" }}>{t("marketDetail.sizeBtc")}</span>
+              <span style={{ textAlign: "right" }}>{t("marketDetail.cumulative")}</span>
             </div>
             <div>
               {ASKS.map((r, i) => (
@@ -157,7 +157,7 @@ export function MarketDetailPage() {
               <span className="tiny muted">≈ $68,610</span>
               <span className="badge badge-run" style={{ height: 22 }}>
                 <span className="dot" />
-                {t("买盘 53%")}
+                {t("marketDetail.bids53")}
               </span>
             </div>
             <div>
@@ -172,12 +172,12 @@ export function MarketDetailPage() {
         <div className="grid g-3">
           <div className="panel card" data-rise data-order={3}>
             <div className="card-head">
-              <h3>{t("Recent Trades · 成交")}</h3>
+              <h3>{t("marketDetail.recentTrades")}</h3>
             </div>
             <div className="ob-head">
-              <span>{t("价格")}</span>
-              <span style={{ textAlign: "right" }}>{t("数量")}</span>
-              <span style={{ textAlign: "right" }}>{t("时间")}</span>
+              <span>{t("th.price")}</span>
+              <span style={{ textAlign: "right" }}>{t("th.size")}</span>
+              <span style={{ textAlign: "right" }}>{t("th.time")}</span>
             </div>
             <div>
               {TAPE.map((t, i) => (
@@ -203,29 +203,29 @@ export function MarketDetailPage() {
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 0 14px", borderBottom: "1px solid var(--line)" }}>
               <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22, color: "var(--warn)" }}>Watch</div>
-              <div className="tiny muted">{t("信心 72%")} · Trend Up ↑</div>
+              <div className="tiny muted">{t("marketDetail.confidence72")} · Trend Up ↑</div>
             </div>
             <div className="kv">
-              <span className="k">{t("入场区间")}</span>
+              <span className="k">{t("marketDetail.entryZone")}</span>
               <span className="v mono" style={{ color: "var(--brand)" }}>
                 68.1K–68.8K
               </span>
             </div>
             <div className="kv">
-              <span className="k">{t("止损")}</span>
+              <span className="k">{t("marketDetail.stopLoss")}</span>
               <span className="v mono neg">66,500</span>
             </div>
             <div className="kv">
-              <span className="k">{t("止盈")}</span>
+              <span className="k">{t("marketDetail.takeProfit")}</span>
               <span className="v mono pos">70.5K · 72K</span>
             </div>
             <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 12 }} to="/ai-research">
-              {t("完整报告 →")}
+              {t("marketDetail.fullReport")}
             </Link>
           </div>
           <div className="panel card" data-rise data-order={3}>
             <div className="card-head">
-              <h3>{t("Linked Bots · 关联 Bot")}</h3>
+              <h3>{t("marketDetail.linkedBots")}</h3>
             </div>
             <div className="bot-row" style={{ marginBottom: 10 }}>
               <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 14 }}>
@@ -233,7 +233,7 @@ export function MarketDetailPage() {
               </span>
               <div className="bot-meta">
                 <div className="bn">BTC Trend Bot</div>
-                <div className="bs">{t("2 持仓")} · +1.8%</div>
+                <div className="bs">{t("marketDetail.positions2")} · +1.8%</div>
               </div>
               <span className="badge badge-run" style={{ height: 22 }}>
                 <span className="dot" />
@@ -242,15 +242,15 @@ export function MarketDetailPage() {
             </div>
             <div style={{ padding: "12px 14px", border: "1px dashed var(--line)", borderRadius: 10, textAlign: "center" }}>
               <Link className="tiny" style={{ color: "var(--brand)" }} to="/bot-wizard">
-                {t("+ 用该交易对创建 Bot")}
+                {t("marketDetail.createBotForPair")}
               </Link>
             </div>
             <div className="kv" style={{ marginTop: 8 }}>
-              <span className="k">{t("信号 (24h)")}</span>
-              <span className="v">{t("3 个 · 2 Long")}</span>
+              <span className="k">{t("marketDetail.signals24h")}</span>
+              <span className="v">{t("marketDetail.signalsCount")}</span>
             </div>
             <div className="kv">
-              <span className="k">{t("关联策略")}</span>
+              <span className="k">{t("marketDetail.linkedStrategy")}</span>
               <span className="v">TrendV1</span>
             </div>
           </div>

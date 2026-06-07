@@ -18,7 +18,7 @@ export function ClusterBar() {
           <div style={{ fontSize: 13, fontWeight: 700 }}>
             Kubernetes · <span className="mono">stratark-prod</span>
           </div>
-          <div className="tiny muted">{t("Region ap-southeast-1 · 4 节点 · 5 服务")}</div>
+          <div className="tiny muted">{t("engine.clusterRegion")}</div>
         </div>
       </div>
       <div style={{ width: 1, height: 30, background: "var(--line)" }} />
@@ -35,7 +35,7 @@ export function ClusterBar() {
         <span className="mono">tradingagents-worker</span> <span className="muted">4/4</span>
       </div>
       <div style={{ flex: 1 }} />
-      <span className="tiny muted mono">{t("最近同步 10:41:08")}</span>
+      <span className="tiny muted mono">{t("engine.clusterLastSync")}</span>
     </div>
   );
 }

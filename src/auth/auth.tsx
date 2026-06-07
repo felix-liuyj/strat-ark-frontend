@@ -8,6 +8,20 @@ import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, 
 export type Role = "admin" | "user";
 export type Plan = "free" | "pro" | "team";
 
+const ROLE_MAP: Record<string, Role> = {
+  admin: "admin",
+  administrator: "admin",
+  super_admin: "admin",
+  user: "user",
+  member: "user",
+  subscriber: "user",
+};
+
+/** 后端 role / userType 必须先经过映射层，再进入菜单、路由和按钮权限判断。 */
+export function mapRole(value: string | null | undefined): Role {
+  return ROLE_MAP[(value ?? "").toLowerCase()] ?? "user";
+}
+
 export interface Account {
   id: string;
   name: string;
@@ -17,19 +31,19 @@ export interface Account {
   plan: Plan;
 }
 
-/** 账号身份标签（中文源串，交由 i18n t() 翻译）。 */
+/** 账号身份标签的 i18n key（交由 t() 取双语文案，见 [[i18n-architecture]]）。 */
 export function accountTagline(a: Account): string {
-  if (a.role === "admin") return "平台管理员 · Admin";
-  if (a.plan === "team") return "订阅用户 · Team";
-  if (a.plan === "pro") return "订阅用户 · Pro";
-  return "普通用户 · Free";
+  if (a.role === "admin") return "account.tagline.admin";
+  if (a.plan === "team") return "account.tagline.team";
+  if (a.plan === "pro") return "account.tagline.pro";
+  return "account.tagline.free";
 }
 
 /** 三个 mock 账号：平台管理员 / 普通用户(免费) / 订阅用户(Pro)。 */
 export const ACCOUNTS: Account[] = [
-  { id: "u_admin", name: "Alex Chen", email: "alex@stratark.io", letter: "A", role: "admin", plan: "pro" },
-  { id: "u_free", name: "Wei Zhang", email: "wei@stratark.io", letter: "W", role: "user", plan: "free" },
-  { id: "u_pro", name: "Lin Yu", email: "lin@stratark.io", letter: "L", role: "user", plan: "pro" },
+  { id: "u_admin", name: "Alex Chen", email: "alex@stratark.io", letter: "A", role: mapRole("admin"), plan: "pro" },
+  { id: "u_free", name: "Wei Zhang", email: "wei@stratark.io", letter: "W", role: mapRole("user"), plan: "free" },
+  { id: "u_pro", name: "Lin Yu", email: "lin@stratark.io", letter: "L", role: mapRole("user"), plan: "pro" },
 ];
 
 const CUR_KEY = "stratark-account";

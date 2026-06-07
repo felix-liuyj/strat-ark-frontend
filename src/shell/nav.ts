@@ -10,12 +10,15 @@ export interface NavItem {
 }
 
 export interface NavGroup {
+  /** 语义 key（i18n：nav.group.<key>）。 */
+  key: string;
   heading: string;
   items: NavItem[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
   {
+    key: "overview",
     heading: "概览",
     items: [
       { key: "dashboard", label: "仪表盘", to: "/dashboard" },
@@ -23,6 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    key: "research",
     heading: "投研与策略",
     items: [
       { key: "ai", label: "AI 投研", to: "/ai-research" },
@@ -32,6 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    key: "trading",
     heading: "交易",
     items: [
       { key: "bots", label: "机器人", to: "/bots", badge: "2" },
@@ -40,6 +45,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    key: "system",
     heading: "系统",
     items: [
       { key: "exchanges", label: "交易所账户", to: "/exchanges" },

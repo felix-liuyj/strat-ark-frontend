@@ -40,7 +40,7 @@ export function EngineHeader(props: EngineHeaderProps) {
       tone,
       size: "lg",
       content: <div className="eng-modal">{view}</div>,
-      buttons: [{ label: t("关闭"), primary: true }],
+      buttons: [{ label: t("common.close"), primary: true }],
     });
 
   return (
@@ -73,14 +73,14 @@ export function EngineHeader(props: EngineHeaderProps) {
 
       <div className="eng-actions">
         <HealthCheckButton testLabel={props.testLabel} flash={flash} />
-        <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.connectView, "连接设置 · Connection", "brand")}>
-          {t("连接设置")}
+        <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.connectView, "engine.modalConnect", "brand")}>
+          {t("engine.connectBtn")}
         </button>
-        <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.configView, "配置 · Configuration", "brand")}>
-          {t("编辑配置")}
+        <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.configView, "engine.modalConfig", "brand")}>
+          {t("engine.editConfigBtn")}
         </button>
-        <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.advancedView, "高级操作 · Operations", "warn")}>
-          {t("高级操作")}
+        <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.advancedView, "engine.modalAdvanced", "warn")}>
+          {t("engine.advancedBtn")}
         </button>
         {node}
         <div style={{ flex: 1 }} />
@@ -96,7 +96,7 @@ export function EngineHeader(props: EngineHeaderProps) {
             })
           }
         >
-          {t("紧急停机")}
+          {t("engine.estopBtn")}
         </button>
       </div>
     </div>

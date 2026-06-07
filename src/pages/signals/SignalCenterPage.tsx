@@ -39,6 +39,15 @@ const INITIAL_ROWS: SignalRow[] = [
 const STATUS_FILTERS = ["全部", "Pending", "Approved", "Executed", "Rejected"] as const;
 const SOURCE_FILTERS = ["AI", "Strategy", "Webhook"] as const;
 
+/** 状态筛选项 → i18n key（值用于过滤逻辑，展示走 key）。 */
+const STATUS_FILTER_KEY: Record<(typeof STATUS_FILTERS)[number], string> = {
+  全部: "signals.filterAll",
+  Pending: "signals.filterPending",
+  Approved: "signals.filterApproved",
+  Executed: "signals.filterExecuted",
+  Rejected: "signals.filterRejected",
+};
+
 const dirCls = (d: string) => (d === "Long" ? "pos" : d === "Short" ? "neg" : "muted");
 const statusVar: Record<Status, BadgeVar> = { Pending: "dry", Approved: "run", Executed: "blue", Rejected: "neutral", Expired: "neutral" };
 
@@ -92,98 +101,98 @@ export function SignalCenterPage() {
 
   const onApprove = (r: SignalRow) =>
     ui.confirm({
-      title: `${t("批准信号")} · ${r.pair}${t("？")}`,
-      body: t("批准后该信号可被策略使用。批准不等于自动下单——是否进入实盘仍受 Live Mode 流程与风控规则约束。"),
-      okText: t("批准"),
+      title: `${t("signals.approveTitle")} · ${r.pair}${t("signals.approveQ")}`,
+      body: t("signals.approveBody"),
+      okText: t("common.approve"),
       onConfirm: () => setStatus(r.id, "Approved"),
-      toast: `${r.pair} ${t("信号已批准")}`,
+      toast: `${r.pair} ${t("signals.approvedToast")}`,
     });
 
   const onReject = (r: SignalRow) =>
     ui.confirm({
-      title: `${t("拒绝信号")} · ${r.pair}${t("？")}`,
-      body: t("拒绝后该信号将不可被策略使用，可在历史记录中查看。"),
-      okText: t("拒绝"),
+      title: `${t("signals.rejectTitle")} · ${r.pair}${t("signals.approveQ")}`,
+      body: t("signals.rejectBody"),
+      okText: t("common.reject"),
       danger: true,
       onConfirm: () => setStatus(r.id, "Rejected"),
-      toast: `${r.pair} ${t("信号已拒绝")}`,
+      toast: `${r.pair} ${t("signals.rejectedToast")}`,
     });
 
   const onView = (r: SignalRow) =>
     ui.modal({
-      title: `${r.pair} · ${t("信号详情")}`,
+      title: `${r.pair} · ${t("signals.detail")}`,
       subtitle: `${r.source} · ${r.dir}`,
       tone: "brand",
       content: (
         <>
-          <div className="kv"><span className="k">{t("入场 / 止损 / 止盈")}</span><span className="v mono tiny">{r.levels}</span></div>
-          <div className="kv"><span className="k">{t("置信度")}</span><span className="v mono">{r.conf}%</span></div>
-          <div className="kv"><span className="k">{t("风险")}</span><span className="v">{r.riskLabel}</span></div>
-          <div className="kv"><span className="k">{t("状态")}</span><span className="v">{r.status}</span></div>
+          <div className="kv"><span className="k">{t("signals.thLevels")}</span><span className="v mono tiny">{r.levels}</span></div>
+          <div className="kv"><span className="k">{t("th.confidence")}</span><span className="v mono">{r.conf}%</span></div>
+          <div className="kv"><span className="k">{t("th.risk")}</span><span className="v">{r.riskLabel}</span></div>
+          <div className="kv"><span className="k">{t("th.status")}</span><span className="v">{r.status}</span></div>
         </>
       ),
-      buttons: [{ label: t("关闭"), primary: true }],
+      buttons: [{ label: t("common.close"), primary: true }],
     });
 
   const onCreate = () =>
     ui.modal({
-      title: t("手动创建信号"),
+      title: t("signals.createTitle"),
       tone: "brand",
       size: "lg",
       content: (
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <div className="fg"><label>{t("交易对")}</label><input placeholder="BTC/USDT" /></div>
-          <div className="fg"><label>{t("方向")}</label><select><option>Long</option><option>Short</option><option>Neutral</option></select></div>
-          <div className="fg"><label>{t("入场价")}</label><input placeholder="68,100" /></div>
-          <div className="fg"><label>{t("置信度 %")}</label><input placeholder="70" /></div>
-          <div className="fg"><label>{t("止损")}</label><input placeholder="66,500" /></div>
-          <div className="fg"><label>{t("止盈")}</label><input placeholder="70,500" /></div>
+          <div className="fg"><label>{t("th.pair")}</label><input placeholder="BTC/USDT" /></div>
+          <div className="fg"><label>{t("th.side")}</label><select><option>Long</option><option>Short</option><option>Neutral</option></select></div>
+          <div className="fg"><label>{t("signals.entryPrice")}</label><input placeholder="68,100" /></div>
+          <div className="fg"><label>{t("signals.confidencePct")}</label><input placeholder="70" /></div>
+          <div className="fg"><label>{t("signals.stopLoss")}</label><input placeholder="66,500" /></div>
+          <div className="fg"><label>{t("signals.takeProfit")}</label><input placeholder="70,500" /></div>
         </div>
       ),
-      buttons: [{ label: t("取消") }, { label: t("提交信号"), primary: true, onClick: () => ui.toast(t("信号已创建 · 待风控审核"), "ok") }],
+      buttons: [{ label: t("common.cancel") }, { label: t("signals.submit"), primary: true, onClick: () => ui.toast(t("signals.createdToast"), "ok") }],
     });
 
   return (
     <>
       <Topbar
         title="Signal Center"
-        subtitle={t("集中管理 AI、策略与外部来源生成的交易信号")}
+        subtitle={t("signals.subtitle")}
         right={
           <>
             <span className="mode-pill mode-dry">
               <span className="dot" />
-              <span>{t("Dry-run 模拟盘")}</span>
+              <span>{t("signals.modeDry")}</span>
             </span>
-            <button className="btn btn-ghost btn-sm" onClick={onCreate}>{t("+ 手动创建信号")}</button>
+            <button className="btn btn-ghost btn-sm" onClick={onCreate}>{t("signals.newSignal")}</button>
           </>
         }
       />
       <div className="content pg-signals" ref={contentRef}>
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k"><span className="ic ico-amber">●</span>{t("Pending · 待审核")}</div>
+            <div className="m-k"><span className="ic ico-amber">●</span>{t("signals.kpiPending")}</div>
             <div className="m-v" style={{ color: "var(--warn)" }}><CountUp value={3} /></div>
-            <div className="m-d">{t("需人工确认")}</div>
+            <div className="m-d">{t("signals.needApproval")}</div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k"><span className="ic ico-green">●</span>{t("Approved Today · 已批准")}</div>
+            <div className="m-k"><span className="ic ico-green">●</span>{t("signals.kpiApprovedToday")}</div>
             <div className="m-v pos"><CountUp value={8} /></div>
-            <div className="m-d">{t("今日")}</div>
+            <div className="m-d">{t("signals.today")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k"><span className="ic ico-blue">●</span>{t("Executed · 已执行")}</div>
+            <div className="m-k"><span className="ic ico-blue">●</span>{t("signals.kpiExecuted")}</div>
             <div className="m-v"><CountUp value={5} /></div>
-            <div className="m-d">{t("进入交易")}</div>
+            <div className="m-d">{t("signals.toTrading")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k"><span className="ic" style={{ background: "rgba(239,68,68,.12)", color: "var(--danger)" }}>●</span>{t("Rejected · 已拒绝")}</div>
+            <div className="m-k"><span className="ic" style={{ background: "rgba(239,68,68,.12)", color: "var(--danger)" }}>●</span>{t("signals.kpiRejected")}</div>
             <div className="m-v"><CountUp value={2} /></div>
-            <div className="m-d">{t("风控 / 人工")}</div>
+            <div className="m-d">{t("signals.riskManual")}</div>
           </div>
         </div>
 
         <div className="flow-legend" data-rise data-order={3}>
-          <span>{t("状态流：")}</span>
+          <span>{t("signals.statusFlow")}</span>
           <span className="fl">Generated</span><span className="arr">→</span>
           <span className="fl">Reviewed</span><span className="arr">→</span>
           <span className="fl" style={{ color: "#86EFAC", borderColor: "rgba(34,197,94,.3)" }}>Approved</span><span className="arr">→</span>
@@ -198,12 +207,12 @@ export function SignalCenterPage() {
               <circle cx="11" cy="11" r="7" />
               <path d="m21 21-4-4" />
             </svg>
-            <input placeholder={t("搜索交易对…")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input placeholder={t("signals.searchPair")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="chips">
             {STATUS_FILTERS.map((s) => (
               <span key={s} className={`chip ${statusFilter === s ? "on" : ""}`} role="button" onClick={() => setStatusFilter(s)}>
-                {t(s)}
+                {t(STATUS_FILTER_KEY[s])}
               </span>
             ))}
           </div>
@@ -221,15 +230,15 @@ export function SignalCenterPage() {
           <table className="tbl">
             <thead>
               <tr>
-                <th>{t("时间")}</th>
-                <th>{t("交易对")}</th>
-                <th>{t("方向")}</th>
-                <th>{t("来源")}</th>
-                <th>{t("置信度")}</th>
-                <th className="mono">{t("入场 / 止损 / 止盈")}</th>
-                <th>{t("风险")}</th>
-                <th>{t("状态")}</th>
-                <th style={{ textAlign: "right" }}>{t("操作")}</th>
+                <th>{t("th.time")}</th>
+                <th>{t("th.pair")}</th>
+                <th>{t("th.side")}</th>
+                <th>{t("th.source")}</th>
+                <th>{t("th.confidence")}</th>
+                <th className="mono">{t("signals.thLevels")}</th>
+                <th>{t("th.risk")}</th>
+                <th>{t("th.status")}</th>
+                <th style={{ textAlign: "right" }}>{t("th.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -252,11 +261,11 @@ export function SignalCenterPage() {
                     <div className="act-btns">
                       {r.pending ? (
                         <>
-                          <button className="mini-btn ok" onClick={() => onApprove(r)}>{t("批准")}</button>
-                          <button className="mini-btn no" onClick={() => onReject(r)}>{t("拒绝")}</button>
+                          <button className="mini-btn ok" onClick={() => onApprove(r)}>{t("common.approve")}</button>
+                          <button className="mini-btn no" onClick={() => onReject(r)}>{t("common.reject")}</button>
                         </>
                       ) : (
-                        <button className="mini-btn" onClick={() => onView(r)}>{t("查看")}</button>
+                        <button className="mini-btn" onClick={() => onView(r)}>{t("common.view")}</button>
                       )}
                     </div>
                   </td>
@@ -271,7 +280,7 @@ export function SignalCenterPage() {
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
           <p className="risk-note">
-            {t("信号需经风控审核与人工批准后方可被策略使用。批准信号不等于自动下单——是否进入实盘仍受 Live Mode 流程与风控规则约束。")}
+            {t("signals.riskNote")}
           </p>
         </div>
       </div>

@@ -5,15 +5,16 @@ import { useReveal } from "@/hooks/useReveal";
 import { useT } from "@/i18n/i18n";
 import "@/pages/ai-research/ai-research.css";
 
-/** 翻译函数类型（用于 Agent 卡片正文按渲染时语言出文）。 */
-type TFn = (src: string) => string;
+/** 翻译函数类型（用于 Agent 卡片正文按渲染时语言出文；入参为 i18n key）。 */
+type TFn = (key: string) => string;
 
 /** 置信度环弧长与百分比（对应原 data-arc / data-len / data-pct）。 */
 const ARC_LEN = 251;
 const ARC_PCT = 0.72;
 
 const TIMEFRAMES = ["15m", "1H", "4H", "1D"] as const;
-const ATYPES = ["综合分析 Full", "技术面 Technical", "情绪面 Sentiment", "风险评估 Risk"] as const;
+/** 分析类型 radio 选项（值为 i18n key，渲染处过 t）。 */
+const ATYPES = ["aiResearch.atype.full", "aiResearch.atype.technical", "aiResearch.atype.sentiment", "aiResearch.atype.risk"] as const;
 
 interface AgentDef {
   dot: string;
@@ -31,78 +32,78 @@ const AGENTS: AgentDef[] = [
   {
     dot: "var(--blue)",
     name: "Technical Analyst",
-    role: "技术指标分析",
+    role: "aiResearch.role.technical",
     stanceClass: "",
     stanceStyle: { color: "var(--warn)", background: "rgba(245,158,11,.12)" },
     stanceLabel: "Neutral",
     body: (t) => (
       <>
-        {t("EMA 多头排列维持，")}<b>{t("RSI 58 自高位回落")}</b>{t("，MACD 红柱收敛。短期动量走弱，关注 68.1K 回踩支撑。")}
+        {t("aiResearch.agent.tech.pre")}<b>{t("aiResearch.agent.tech.bold")}</b>{t("aiResearch.agent.tech.suf")}
       </>
     ),
   },
   {
     dot: "var(--brand)",
     name: "Sentiment Analyst",
-    role: "新闻 / 社交情绪",
+    role: "aiResearch.role.sentiment",
     stanceClass: "pos",
     stanceStyle: { background: "rgba(34,197,94,.12)" },
     stanceLabel: "Mild Bull",
     body: (t) => (
       <>
-        {t("资金费率正常，社交热度回升但未过热，")}<b>{t("无重大利空新闻")}</b>{t("。情绪中性偏多。")}
+        {t("aiResearch.agent.senti.pre")}<b>{t("aiResearch.agent.senti.bold")}</b>{t("aiResearch.agent.senti.suf")}
       </>
     ),
   },
   {
     dot: "var(--success)",
     name: "Bull Researcher",
-    role: "多头研究",
+    role: "aiResearch.role.bull",
     stanceClass: "pos",
     stanceStyle: { background: "rgba(34,197,94,.12)" },
     stanceLabel: "Long",
     body: (t) => (
       <>
-        {t("趋势结构完好，")}<b>{t("68K 突破有效")}</b>{t("，现货净流入支撑上行。目标 70.5K / 72K。")}
+        {t("aiResearch.agent.bull.pre")}<b>{t("aiResearch.agent.bull.bold")}</b>{t("aiResearch.agent.bull.suf")}
       </>
     ),
   },
   {
     dot: "var(--danger)",
     name: "Bear Researcher",
-    role: "空头研究",
+    role: "aiResearch.role.bear",
     stanceClass: "neg",
     stanceStyle: { background: "rgba(239,68,68,.12)" },
     stanceLabel: "Caution",
     body: (t) => (
       <>
-        {t("顶背离风险与上方套牢盘，")}<b>{t("量能不足")}</b>{t("。跌破 66.5K 趋势失效。")}
+        {t("aiResearch.agent.bear.pre")}<b>{t("aiResearch.agent.bear.bold")}</b>{t("aiResearch.agent.bear.suf")}
       </>
     ),
   },
   {
     dot: "var(--warn)",
     name: "Risk Manager",
-    role: "风险评估",
+    role: "aiResearch.role.risk",
     stanceClass: "",
     stanceStyle: { color: "var(--warn)", background: "rgba(245,158,11,.12)" },
     stanceLabel: "Medium",
     body: (t) => (
       <>
-        {t("波动率中性。建议")}<b>{t("中等仓位")}</b>{t("，单笔风险 ≤ 5%，硬止损 66.5K，避免追高。")}
+        {t("aiResearch.agent.risk.pre")}<b>{t("aiResearch.agent.risk.bold")}</b>{t("aiResearch.agent.risk.suf")}
       </>
     ),
   },
   {
     dot: "var(--blue-soft)",
     name: "Portfolio Manager",
-    role: "仓位建议",
+    role: "aiResearch.role.portfolio",
     stanceClass: "",
     stanceStyle: { color: "#93C5FD", background: "rgba(59,130,246,.12)" },
     stanceLabel: "30% Pos",
     body: (t) => (
       <>
-        {t("综合各 Agent，")}<b>{t("建议观望并预留 30% 仓位")}</b>{t("，等待回踩确认后分批入场。")}
+        {t("aiResearch.agent.pm.pre")}<b>{t("aiResearch.agent.pm.bold")}</b>{t("aiResearch.agent.pm.suf")}
       </>
     ),
   },
@@ -114,7 +115,7 @@ export function AiResearchPage() {
   const t = useT();
 
   const [timeframe, setTimeframe] = useState<string>("1H");
-  const [atype, setAtype] = useState<string>("综合分析 Full");
+  const [atype, setAtype] = useState<string>("aiResearch.atype.full");
   const [running, setRunning] = useState(false);
   // 正在分析的 Agent 索引集合（控制 .analyzing 与 loading 行的显隐）。
   const [analyzing, setAnalyzing] = useState<Set<number>>(new Set());
@@ -177,14 +178,14 @@ export function AiResearchPage() {
     <>
       <Topbar
         title="AI Research Room"
-        subtitle={t("多智能体协作投研会议室 · 结构化报告")}
+        subtitle={t("aiResearch.subtitle")}
         right={
           <>
             <span className="mode-pill mode-dry">
               <span className="dot" />
-              <span>{t("Dry-run 模拟盘")}</span>
+              <span>{t("aiResearch.modeDry")}</span>
             </span>
-            <button className="icon-btn" aria-label="notifications">
+            <button className="icon-btn" aria-label={t("a11y.notifications")}>
               <span className="ping" />
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
@@ -198,7 +199,7 @@ export function AiResearchPage() {
           {/* ---------- LEFT: controls ---------- */}
           <div className="air-controls">
             <div className="ctrl-blk">
-              <label>{t("交易对 · Symbol")}</label>
+              <label>{t("aiResearch.symbol")}</label>
               <div className="sym-select">
                 <span className="sy-ic">₿</span>
                 <div>
@@ -209,7 +210,7 @@ export function AiResearchPage() {
               </div>
             </div>
             <div className="ctrl-blk">
-              <label>{t("时间周期 · Timeframe")}</label>
+              <label>{t("aiResearch.timeframe")}</label>
               <div className="tf-seg">
                 {TIMEFRAMES.map((tf) => (
                   <button key={tf} className={timeframe === tf ? "on" : ""} onClick={() => setTimeframe(tf)}>
@@ -219,7 +220,7 @@ export function AiResearchPage() {
               </div>
             </div>
             <div className="ctrl-blk">
-              <label>{t("分析类型 · Analysis")}</label>
+              <label>{t("aiResearch.analysis")}</label>
               <div className="atype">
                 {ATYPES.map((opt) => (
                   <label key={opt} className={atype === opt ? "sel" : ""}>
@@ -233,10 +234,10 @@ export function AiResearchPage() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                 <path d="M5 3l14 9-14 9z" />
               </svg>
-              {t("运行分析 Run Analysis")}
+              {t("aiResearch.runAnalysis")}
             </button>
             <div className="ctrl-blk" style={{ marginTop: 24 }}>
-              <label>{t("历史报告 · History")}</label>
+              <label>{t("aiResearch.history")}</label>
               <div className="hist-item">
                 <div>
                   <div className="ht">BTC/USDT · 1H</div>
@@ -261,7 +262,7 @@ export function AiResearchPage() {
               <div className="hist-item">
                 <div>
                   <div className="ht">BTC/USDT · 4H</div>
-                  <div className="hd">{t("昨日")} · Long</div>
+                  <div className="hd">{t("aiResearch.yesterday")} · Long</div>
                 </div>
                 <span className="hc pos">69%</span>
               </div>
@@ -278,12 +279,12 @@ export function AiResearchPage() {
                     <span className="badge badge-neutral" style={{ height: 22 }}>Market: Trend Up ↑</span>
                   </div>
                   <div className="rep-decision" ref={decisionRef} style={{ color: "var(--warn)" }}>
-                    Watch<small>{t("综合建议")}</small>
+                    Watch<small>{t("aiResearch.recommendation")}</small>
                   </div>
                   <div className="rep-tags">
                     <span className="badge badge-warn"><span className="dot" />Risk: Medium</span>
                     <span className="badge badge-dry"><span className="dot" />Source: AI + Strategy</span>
-                    <span className="badge badge-neutral">{t("更新 10:25")}</span>
+                    <span className="badge badge-neutral">{t("aiResearch.updated1025")}</span>
                   </div>
                 </div>
                 <div className="rep-conf">
@@ -306,30 +307,30 @@ export function AiResearchPage() {
                     </svg>
                     <span className="rc-num">72%</span>
                   </div>
-                  <div className="rc-lab">{t("Confidence 信心")}</div>
+                  <div className="rc-lab">{t("aiResearch.confidence")}</div>
                 </div>
               </div>
 
               <div className="zones3">
                 <div className="zone3">
-                  <div className="z-k">{t("Entry · 入场区间")}</div>
+                  <div className="z-k">{t("aiResearch.entryZone")}</div>
                   <div className="z-v" style={{ color: "var(--brand)" }}>68,100–68,800</div>
                 </div>
                 <div className="zone3">
-                  <div className="z-k">{t("Stop Loss · 止损")}</div>
+                  <div className="z-k">{t("aiResearch.stopLoss")}</div>
                   <div className="z-v neg">66,500</div>
                 </div>
                 <div className="zone3">
-                  <div className="z-k">{t("Take Profit · 止盈")}</div>
+                  <div className="z-k">{t("aiResearch.takeProfit")}</div>
                   <div className="z-v pos">70,500 · 72,000</div>
                 </div>
               </div>
 
               <div className="rep-summary">
                 <p>
-                  {t("BTC 维持上升趋势，但短期动量走弱、量能未能持续放大。情绪面中性偏多，资金费率处于正常区间。建议")}
-                  <b style={{ color: "var(--text)" }}>{t("观望为主")}</b>
-                  {t("，等待价格回踩 68,100–68,800 区间企稳后再考虑入场；若有效跌破 66,500 支撑则趋势假设失效。建议中等仓位、单笔风险不超过账户 5%。")}
+                  {t("aiResearch.summaryPre")}
+                  <b style={{ color: "var(--text)" }}>{t("aiResearch.summaryBold")}</b>
+                  {t("aiResearch.summarySuf")}
                 </p>
               </div>
 
@@ -338,30 +339,30 @@ export function AiResearchPage() {
                 <i className="bull meter-bull" style={{ width: "58%" }} />
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", color: "var(--text-mut)", marginTop: "-12px" }}>
-                <span>{t("多头 Bull 58%")}</span>
-                <span>{t("空头 Bear 42%")}</span>
+                <span>{t("aiResearch.bull58")}</span>
+                <span>{t("aiResearch.bear42")}</span>
               </div>
               <div className="bb">
                 <div className="bb-col bb-bull">
                   <h4>
                     <span className="ag-dot" style={{ width: "9px", height: "9px", borderRadius: "50%", background: "var(--success)" }} />
-                    {t("Bull Researcher · 多头观点")}
+                    {t("aiResearch.bullView")}
                   </h4>
                   <ul>
-                    <li>{t("高点持续抬升，68K 阻力突破有效，趋势结构完好。")}</li>
-                    <li>{t("现货持续净流入，ETF 资金面偏正向。")}</li>
-                    <li>{t("回调缩量，抛压有限。")}</li>
+                    <li>{t("aiResearch.bull.p1")}</li>
+                    <li>{t("aiResearch.bull.p2")}</li>
+                    <li>{t("aiResearch.bull.p3")}</li>
                   </ul>
                 </div>
                 <div className="bb-col bb-bear">
                   <h4>
                     <span className="ag-dot" style={{ width: "9px", height: "9px", borderRadius: "50%", background: "var(--danger)" }} />
-                    {t("Bear Researcher · 空头观点")}
+                    {t("aiResearch.bearView")}
                   </h4>
                   <ul>
-                    <li>{t("RSI 出现顶背离，短线动量减弱。")}</li>
-                    <li>{t("上方存在套牢盘，70K–72K 抛压较重。")}</li>
-                    <li>{t("突破量能不足，存在假突破风险。")}</li>
+                    <li>{t("aiResearch.bear.p1")}</li>
+                    <li>{t("aiResearch.bear.p2")}</li>
+                    <li>{t("aiResearch.bear.p3")}</li>
                   </ul>
                 </div>
               </div>
@@ -370,8 +371,8 @@ export function AiResearchPage() {
             {/* structured JSON output */}
             <div className="panel card" data-rise data-order={3} style={{ marginTop: 16 }}>
               <div className="card-head">
-                <h3>{t("Structured Output · 结构化 JSON")}</h3>
-                <span className="badge badge-run" style={{ height: 22 }}><span className="dot" />{t("可审计")}</span>
+                <h3>{t("aiResearch.structuredOutput")}</h3>
+                <span className="badge badge-run" style={{ height: 22 }}><span className="dot" />{t("aiResearch.auditable")}</span>
               </div>
               <pre className="json-peek">{`{
   `}<span className="jk">"symbol"</span>{`: `}<span className="js">"BTC/USDT"</span>{`,  `}<span className="jk">"timeframe"</span>{`: `}<span className="js">"1h"</span>{`,
@@ -400,7 +401,7 @@ export function AiResearchPage() {
                   <span className="ac-dot" style={{ background: a.dot }} />
                   <div>
                     <div className="ac-name">{a.name}</div>
-                    <div className="ac-role">{t(a.role)}</div>
+                    <div className="ac-role">{t(a.role)}</div>{/* a.role 已是 i18n key */}
                   </div>
                   <span className={`ac-stance ${a.stanceClass}`.trim()} style={a.stanceStyle}>
                     {a.stanceLabel}
@@ -425,8 +426,8 @@ export function AiResearchPage() {
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
           <p className="risk-note">
-            {t("AI 分析为")}<b style={{ color: "var(--text)" }}>{t("辅助决策")}</b>
-            {t("，不构成投资建议，也不保证收益结果。是否允许策略使用该信号需经风控审核与人工确认。加密资产交易具有较高风险，请审慎评估。")}
+            {t("aiResearch.riskNotePre")}<b style={{ color: "var(--text)" }}>{t("aiResearch.riskNoteBold")}</b>
+            {t("aiResearch.riskNoteSuf")}
           </p>
         </div>
       </div>

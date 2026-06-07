@@ -7,7 +7,7 @@ export interface OAuthProvider {
   bound: boolean;
   /** 已绑定时副文案（含 mono 标识片段，语言无关）。 */
   detail: ReactNode;
-  /** 未绑定时副文案。 */
+  /** 未绑定时副文案的 i18n key（user.unbound.*），渲染处经 t() 取双语。 */
   unboundDetail: string;
 }
 
@@ -37,7 +37,7 @@ export const OAUTH_PROVIDERS: OAuthProvider[] = [
         alex.chen@<span className="mono">gmail.com</span> · 绑定于 2025-12-04
       </>
     ),
-    unboundDetail: "未绑定 · 支持 Google 账号登录",
+    unboundDetail: "user.unbound.google",
   },
   {
     name: "Microsoft",
@@ -51,7 +51,7 @@ export const OAUTH_PROVIDERS: OAuthProvider[] = [
       </svg>
     ),
     detail: null,
-    unboundDetail: "未绑定 · 支持 Microsoft / Azure AD 账号登录",
+    unboundDetail: "user.unbound.microsoft",
   },
   {
     name: "GitHub",
@@ -66,7 +66,7 @@ export const OAUTH_PROVIDERS: OAuthProvider[] = [
         <span className="mono">@alexchen</span> · 绑定于 2026-01-18
       </>
     ),
-    unboundDetail: "未绑定 · 支持 GitHub 账号登录",
+    unboundDetail: "user.unbound.github",
   },
   {
     name: "Apple",
@@ -77,7 +77,7 @@ export const OAUTH_PROVIDERS: OAuthProvider[] = [
       </svg>
     ),
     detail: null,
-    unboundDetail: "未绑定 · 支持 Sign in with Apple",
+    unboundDetail: "user.unbound.apple",
   },
 ];
 
@@ -96,7 +96,10 @@ export const SESSIONS: SessionItem[] = [
   { id: "windows", icon: "desktop", device: "Windows · Edge", meta: "深圳 · 3 天前" },
 ];
 
-/** API Key 行（对应设计稿 .key-row）。revoked=已撤销行，无操作按钮、降透明度。 */
+/**
+ * API Key 行（对应设计稿 .key-row）。revoked=已撤销行，无操作按钮、降透明度。
+ * permission / lastUsed 存 i18n key（user.*），渲染处经 t() 取双语。
+ */
 export interface ApiKeyRow {
   id: string;
   name: string;
@@ -108,9 +111,9 @@ export interface ApiKeyRow {
 }
 
 export const API_KEYS: ApiKeyRow[] = [
-  { id: "k1", name: "Trading Bot", key: "sk_live_····a91f", permission: "读写", lastUsed: "10 分钟前", active: true },
-  { id: "k2", name: "Read-only Dashboard", key: "sk_live_····3c7d", permission: "只读", lastUsed: "2 天前", active: true },
-  { id: "k3", name: "Old Script", key: "sk_live_····0b22", permission: "只读", lastUsed: "已撤销", active: false, revoked: true },
+  { id: "k1", name: "Trading Bot", key: "sk_live_····a91f", permission: "user.readWrite", lastUsed: "user.lastUsed.10min", active: true },
+  { id: "k2", name: "Read-only Dashboard", key: "sk_live_····3c7d", permission: "user.readOnly", lastUsed: "user.lastUsed.2days", active: true },
+  { id: "k3", name: "Old Script", key: "sk_live_····0b22", permission: "user.readOnly", lastUsed: "user.lastUsed.revoked", active: false, revoked: true },
 ];
 
 /** 本月用量条（对应设计稿 .usage-bar）。 */

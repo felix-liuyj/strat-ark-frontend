@@ -69,14 +69,14 @@ export function NotificationsPage() {
   const t = useT();
 
   const [items, setItems] = useState<NotifItem[]>(NOTIFS);
-  const [filter, setFilter] = useState<NotifFilterKey>("全部");
+  const [filter, setFilter] = useState<NotifFilterKey>("notif.filterAll");
 
   const unreadCount = items.filter((it) => it.unread).length;
 
   const feed = useMemo(() => {
     return items.filter((it) => {
-      if (filter === "全部") return true;
-      if (filter === "未读") return it.unread;
+      if (filter === "notif.filterAll") return true;
+      if (filter === "notif.filterUnread") return it.unread;
       return FILTER_TYPES[filter].includes(it.type);
     });
   }, [items, filter]);
@@ -84,28 +84,30 @@ export function NotificationsPage() {
   /** 全部标记已读：无未读则提示，否则清空未读并提示数量。 */
   const markAllRead = () => {
     if (unreadCount === 0) {
-      ui.toast(t("没有未读通知"), "ok");
+      ui.toast(t("notif.noUnreadToast"), "ok");
       return;
     }
     const n = unreadCount;
     setItems((prev) => prev.map((it) => ({ ...it, unread: false })));
-    ui.toast(`${t("已标记已读")} · ${n}`, "ok");
+    ui.toast(`${t("notif.markedToast")} · ${n}`, "ok");
   };
 
   const subtitle =
-    unreadCount > 0 ? `${t("交易、风控与系统事件")} · ${unreadCount} ${t("条未读")}` : `${t("交易、风控与系统事件")} · ${t("全部已读")}`;
+    unreadCount > 0
+      ? `${t("notif.subtitlePrefix")} · ${unreadCount} ${t("notif.unreadSuffix")}`
+      : `${t("notif.subtitlePrefix")} · ${t("notif.allRead")}`;
 
   /** chip 显示文案：未读项附带实时计数。 */
-  const chipLabel = (f: NotifFilterKey) => (f === "未读" ? `${t("未读")} ${unreadCount}` : t(f));
+  const chipLabel = (f: NotifFilterKey) => (f === "notif.filterUnread" ? `${t("notif.filterUnread")} ${unreadCount}` : t(f));
 
   return (
     <>
       <Topbar
-        title={`Notifications ${t("通知")}`}
+        title={t("notif.title")}
         subtitle={subtitle}
         right={
           <button className="btn btn-ghost btn-sm" onClick={markAllRead}>
-            {t("全部标记已读")}
+            {t("common.markAllRead")}
           </button>
         }
       />
@@ -139,7 +141,7 @@ export function NotificationsPage() {
             <ChannelsCard />
             <div className="panel card">
               <div className="card-head">
-                <h3>{t("通知事件")} · Events</h3>
+                <h3>{t("notif.events")}</h3>
               </div>
               {EVENTS.map((ev) => (
                 <div className="set-row" style={{ padding: "12px 0" }} key={ev.name}>

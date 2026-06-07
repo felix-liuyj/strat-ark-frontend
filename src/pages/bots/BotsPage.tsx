@@ -9,6 +9,14 @@ import { Badge } from "@/components/Badge";
 import { BOTS, STATUS_FILTERS, type BotRow, type StatusFilter } from "@/pages/bots/data";
 import "@/pages/bots/bots.css";
 
+/** 状态筛选项（逻辑值）→ i18n key（展示走 key，过滤逻辑仍用原值）。 */
+const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
+  全部: "bots.filterAll",
+  Running: "bots.filterRunning",
+  "Dry-run": "bots.filterDry",
+  Stopped: "bots.filterStopped",
+};
+
 /** 顶栏右侧：Dry-run 标签 + 创建 Bot 入口（跳向导）。 */
 function TopbarActions() {
   const t = useT();
@@ -16,10 +24,10 @@ function TopbarActions() {
     <>
       <span className="mode-pill mode-dry">
         <span className="dot" />
-        <span>{t("Dry-run 模拟盘")}</span>
+        <span>{t("bots.modeDry")}</span>
       </span>
       <Link className="btn btn-primary btn-sm" to="/bot-wizard">
-        {t("+ 创建 Bot")}
+        {t("bots.createBot")}
       </Link>
     </>
   );
@@ -81,7 +89,7 @@ function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot:
                 onPauseToggle(bot);
               }}
             >
-              {t("暂停")}
+              {t("common.pause")}
             </button>
           ) : (
             <button
@@ -91,7 +99,7 @@ function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot:
                 onPauseToggle(bot);
               }}
             >
-              {t("启动")}
+              {t("common.start")}
             </button>
           )}
           <button
@@ -101,7 +109,7 @@ function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot:
               navigate("/bot-detail");
             }}
           >
-            {t("查看")}
+            {t("common.view")}
           </button>
         </div>
       </td>
@@ -134,22 +142,20 @@ export function BotsPage() {
   /** 暂停 / 启动确认（复刻设计稿脚本：确认后弹 toast）。 */
   const handlePauseToggle = (bot: BotRow) => {
     const start = bot.status === "Stopped";
-    const action = start ? t("启动") : t("暂停");
+    const action = start ? t("common.start") : t("common.pause");
     ui.confirm({
       title: `${action} ${bot.name}？`,
-      body: start
-        ? t("将以 Dry-run 模拟盘模式启动该机器人。")
-        : t("将暂停该机器人，当前持仓保持不变，可随时恢复。"),
+      body: start ? t("bots.startBody") : t("bots.pauseBody"),
       okText: action,
-      toast: `${bot.name} ${start ? t("已启动 · Dry-run") : t("已暂停")}`,
+      toast: `${bot.name} ${start ? t("bots.startedToast") : t("bots.pausedToast")}`,
     });
   };
 
   return (
     <>
       <Topbar
-        title={t("Bot Control")}
-        subtitle={t("统一管理交易机器人，从模拟盘到实盘执行全流程可追踪")}
+        title={t("bots.title")}
+        subtitle={t("bots.subtitle")}
         right={<TopbarActions />}
       />
       <div className="content pg-bots" ref={contentRef}>
@@ -157,7 +163,7 @@ export function BotsPage() {
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
               <span className="ic ico-green">●</span>
-              {t("Active Bots · 运行中")}
+              {t("bots.kpiActive")}
             </div>
             <div className="m-v">
               <CountUp value={2} />
@@ -170,24 +176,24 @@ export function BotsPage() {
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
               <span className="ic ico-brand">$</span>
-              {t("Today PnL · 今日")}
+              {t("bots.kpiTodayPnl")}
             </div>
             <div className="m-v pos">
               +<CountUp value={1.9} dec={1} />%
             </div>
             <div className="m-d">
-              <span className="pos">+$2,340</span> {t("合计")}
+              <span className="pos">+$2,340</span> {t("bots.total")}
             </div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
               <span className="ic ico-blue">◎</span>
-              {t("Open Trades · 持仓")}
+              {t("bots.kpiOpenTrades")}
             </div>
             <div className="m-v">
               <CountUp value={3} />
             </div>
-            <div className="m-d">{t("总敞口")} $42,180</div>
+            <div className="m-d">{t("bots.totalExposure")} $42,180</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
@@ -196,12 +202,12 @@ export function BotsPage() {
                   <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
                 </svg>
               </span>
-              {t("Risk Status · 风险")}
+              {t("bots.kpiRiskStatus")}
             </div>
             <div className="m-v" style={{ color: "var(--success)", fontSize: 22 }}>
               Normal
             </div>
-            <div className="m-d">{t("全部正常")}</div>
+            <div className="m-d">{t("bots.allNormal")}</div>
           </div>
         </div>
 
@@ -211,7 +217,7 @@ export function BotsPage() {
               <circle cx="11" cy="11" r="7" />
               <path d="m21 21-4-4" />
             </svg>
-            <input placeholder={t("搜索 Bot…")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input placeholder={t("bots.searchBot")} value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="chips">
             {STATUS_FILTERS.map((s) => (
@@ -221,7 +227,7 @@ export function BotsPage() {
                 role="button"
                 onClick={() => setFilter(s)}
               >
-                {t(s)}
+                {t(STATUS_FILTER_KEY[s])}
               </span>
             ))}
           </div>
@@ -232,13 +238,13 @@ export function BotsPage() {
             <thead>
               <tr>
                 <th>Bot</th>
-                <th>{t("模式")}</th>
-                <th>{t("策略")}</th>
-                <th>{t("交易所")}</th>
-                <th>{t("状态")}</th>
-                <th className="mono">{t("今日收益")}</th>
-                <th>{t("持仓")}</th>
-                <th style={{ textAlign: "right" }}>{t("操作")}</th>
+                <th>{t("th.mode")}</th>
+                <th>{t("bots.thStrategy")}</th>
+                <th>{t("bots.thExchange")}</th>
+                <th>{t("th.status")}</th>
+                <th className="mono">{t("bots.thTodayReturn")}</th>
+                <th>{t("bots.thPositions")}</th>
+                <th style={{ textAlign: "right" }}>{t("th.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -254,7 +260,7 @@ export function BotsPage() {
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
           <p className="risk-note">
-            {t("每个 Bot 独立容器与配置，由平台统一编排。切换实盘需完成 Dry-run、通过风控检查并确认风险声明。紧急停止按钮在 Bot 详情页固定展示。")}
+            {t("bots.riskNote")}
           </p>
         </div>
       </div>

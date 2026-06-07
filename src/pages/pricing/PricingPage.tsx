@@ -25,24 +25,30 @@ function PriceCard({ plan, billing }: { plan: PlanDef; billing: Billing }) {
   const isUp = PLAN_ORDER[plan.id] > PLAN_ORDER[user.plan];
   const perMonth = billing === "yearly" ? plan.priceYearlyPerMonth : plan.priceMonthly;
 
-  const ctaLabel = isCurrent ? t("当前方案") : plan.id === "free" ? t("降级") : isUp ? t("升级") : t("降级");
+  const ctaLabel = isCurrent
+    ? t("pricing.currentPlan")
+    : plan.id === "free"
+      ? t("subscription.downgrade")
+      : isUp
+        ? t("subscription.upgrade")
+        : t("subscription.downgrade");
 
   return (
     <div className={`panel price-card ${plan.highlight ? "is-pop" : ""} ${isCurrent ? "is-current" : ""}`} data-stagger>
-      {plan.highlight && <span className="pc-tag">{t("推荐")}</span>}
+      {plan.highlight && <span className="pc-tag">{t("pricing.popular")}</span>}
       <div className="pc-name">{t(plan.name)}</div>
       <div className="pc-tagline">{t(plan.tagline)}</div>
       <div className="pc-price">
         <span className="pc-cur">$</span>
         <span className="pc-amt mono">{perMonth}</span>
-        <span className="pc-per">/ {t("月")}</span>
+        <span className="pc-per">/ {t("pricing.perMonth")}</span>
       </div>
       <div className="pc-bill tiny muted">
         {plan.id === "free"
-          ? t("永久免费")
+          ? t("pricing.freeForever")
           : billing === "yearly"
-            ? t("按年计费 · 省 2 个月")
-            : t("按月计费")}
+            ? t("pricing.billedYearly")
+            : t("pricing.billedMonthly")}
       </div>
       <button
         className={`btn ${isCurrent ? "btn-ghost" : isUp ? "btn-primary" : "btn-ghost"} pc-cta`}
@@ -75,15 +81,15 @@ export function PricingPage() {
 
   return (
     <>
-      <Topbar title={`${t("定价")} Pricing`} subtitle={t("选择适合你的套餐 · 模拟流程，不涉及真实支付")} />
+      <Topbar title={`${t("pricing.title")} Pricing`} subtitle={t("pricing.subtitle")} />
       <div className="content" ref={contentRef}>
         <div className="pricing-top" data-rise data-order={0}>
           <div className="billing-toggle" role="tablist">
             <button className={billing === "monthly" ? "on" : ""} onClick={() => setBilling("monthly")}>
-              {t("按月")}
+              {t("pricing.toggleMonthly")}
             </button>
             <button className={billing === "yearly" ? "on" : ""} onClick={() => setBilling("yearly")}>
-              {t("按年")} <span className="bt-save">{t("省 2 个月")}</span>
+              {t("pricing.toggleYearly")} <span className="bt-save">{t("pricing.save2Months")}</span>
             </button>
           </div>
         </div>
@@ -96,11 +102,7 @@ export function PricingPage() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
-          <p className="risk-note">
-            {t(
-              "当前为演示环境，套餐切换为模拟操作，不会产生任何真实扣费或支付。接入真实计费后，将由后端与支付服务完成下单与发票。",
-            )}
-          </p>
+          <p className="risk-note">{t("pricing.demoNotice")}</p>
         </div>
       </div>
     </>

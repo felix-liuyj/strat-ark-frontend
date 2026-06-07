@@ -40,7 +40,7 @@ export function Sidebar({ mobileOpen, onToggleCollapse }: { mobileOpen: boolean;
             </span>
           </span>
         </Link>
-        <button className="side-rail" onClick={onToggleCollapse} aria-label="收起 / 展开菜单" title="收起 / 展开">
+        <button className="side-rail" onClick={onToggleCollapse} aria-label={t("a11y.toggleSidebar")} title={t("a11y.toggleSidebar")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
             <path d="M15 18l-6-6 6-6" />
           </svg>
@@ -49,17 +49,17 @@ export function Sidebar({ mobileOpen, onToggleCollapse }: { mobileOpen: boolean;
 
       <div className="side-scroll">
         {groups.map((group) => (
-          <div className="nav-group" key={group.heading}>
-            <h6>{t(group.heading)}</h6>
+          <div className="nav-group" key={group.key}>
+            <h6>{t(`nav.group.${group.key}`)}</h6>
             {group.items.map((it) => (
               <Link
                 key={it.key}
                 className={`side-item ${it.key === activeKey ? "active" : ""}`}
                 to={it.to}
-                title={t(it.label)}
+                title={t(`nav.${it.key}`)}
               >
                 <NavIcon name={it.key} />
-                <span>{t(it.label)}</span>
+                <span>{t(`nav.${it.key}`)}</span>
                 {it.badge && <span className="si-badge">{it.badge}</span>}
               </Link>
             ))}

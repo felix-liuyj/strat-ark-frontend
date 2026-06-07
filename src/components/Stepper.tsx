@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useT } from "@/i18n/i18n";
 
 /**
  * 数字步进器，对应设计稿 .stepper（−/输入框/+，钳制 min..max）。非受控，
@@ -15,6 +16,7 @@ export function Stepper({
   max?: number;
   onChange?: (value: number) => void;
 }) {
+  const t = useT();
   const [value, setValue] = useState(defaultValue);
   const clamp = (v: number) => Math.max(min, Math.min(max, v));
   const update = (next: number) => {
@@ -25,7 +27,7 @@ export function Stepper({
 
   return (
     <div className="stepper">
-      <button type="button" onClick={() => update(value - 1)} aria-label="减少">
+      <button type="button" onClick={() => update(value - 1)} aria-label={t("a11y.decrease")}>
         −
       </button>
       <input
@@ -36,7 +38,7 @@ export function Stepper({
           update(Number.isNaN(parsed) ? min : parsed);
         }}
       />
-      <button type="button" onClick={() => update(value + 1)} aria-label="增加">
+      <button type="button" onClick={() => update(value + 1)} aria-label={t("a11y.increase")}>
         +
       </button>
     </div>
