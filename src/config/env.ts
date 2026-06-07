@@ -1,0 +1,40 @@
+export type AppLang = "zh" | "en";
+export type AppTheme = "dark" | "light" | "auto";
+
+const DEFAULT_API_BASE_URL = "http://localhost:8000";
+const DEFAULT_APP_TITLE = "StratArk · AI Crypto Trading Platform";
+type EnvName = "VITE_API_BASE_URL" | "VITE_APP_TITLE" | "VITE_DEFAULT_LANG" | "VITE_DEFAULT_THEME";
+
+function readEnv(name: EnvName): string {
+  const value = import.meta.env[name];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeBasePath(value: string): string {
+  if (!value) return "/";
+  const prefixed = value.startsWith("/") ? value : `/${value}`;
+  return prefixed.endsWith("/") ? prefixed : `${prefixed}/`;
+}
+
+function normalizeRouterBasename(value: string): string {
+  const basePath = normalizeBasePath(value);
+  return basePath === "/" ? "/" : basePath.slice(0, -1);
+}
+
+function readLang(value: string): AppLang {
+  return value === "en" ? "en" : "zh";
+}
+
+function readTheme(value: string): AppTheme {
+  if (value === "light" || value === "auto") return value;
+  return "dark";
+}
+
+export const appEnv = {
+  apiBaseUrl: readEnv("VITE_API_BASE_URL") || DEFAULT_API_BASE_URL,
+  appTitle: readEnv("VITE_APP_TITLE") || DEFAULT_APP_TITLE,
+  basePath: normalizeBasePath(import.meta.env.BASE_URL || "/"),
+  routerBasename: normalizeRouterBasename(import.meta.env.BASE_URL || "/"),
+  defaultLang: readLang(readEnv("VITE_DEFAULT_LANG")),
+  defaultTheme: readTheme(readEnv("VITE_DEFAULT_THEME")),
+} as const;

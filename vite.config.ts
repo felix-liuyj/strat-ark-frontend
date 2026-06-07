@@ -1,17 +1,52 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 
-// StratArk 前端：React 18 + Vite 6。开发端口对齐设计稿（与后端 CORS 默认值一致）。
-export default defineConfig({
-  plugins: [react()],
-  resolve: {
-    alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
+function readPort(value: string | undefined, fallback: number): number {
+  const port = Number(value);
+  return Number.isInteger(port) && port > 0 ? port : fallback;
+}
+
+function readHost(value: string | undefined): boolean | string {
+  return value?.trim() || true;
+}
+
+function readBase(value: string | undefined): string {
+  if (!value) return "/";
+  const prefixed = value.startsWith("/") ? value : `/${value}`;
+  return prefixed.endsWith("/") ? prefixed : `${prefixed}/`;
+}
+
+function htmlEnvPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: "stratark-html-env",
+    transformIndexHtml(html) {
+      return html
+        .replaceAll("__STRATARK_APP_TITLE__", env.VITE_APP_TITLE || "策舟 StratArk · AI Crypto Trading Platform")
+        .replaceAll("__STRATARK_DEFAULT_THEME__", env.VITE_DEFAULT_THEME || "dark")
+        .replaceAll("__STRATARK_DEFAULT_LANG__", env.VITE_DEFAULT_LANG || "zh");
     },
-  },
-  server: {
-    port: 3000,
-    host: true,
-  },
+  };
+}
+
+// StratArk 前端：React 18 + Vite 6。端口、host、base 均可由 .env 覆盖。
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  return {
+    base: readBase(env.VITE_BASE_PATH),
+    plugins: [react(), htmlEnvPlugin(env)],
+    resolve: {
+      alias: {
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
+      },
+    },
+    server: {
+      port: readPort(env.VITE_DEV_PORT, 3000),
+      host: readHost(env.VITE_DEV_HOST),
+    },
+    preview: {
+      port: readPort(env.VITE_PREVIEW_PORT, 3000),
+      host: readHost(env.VITE_PREVIEW_HOST),
+    },
+  };
 });

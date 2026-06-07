@@ -9,7 +9,13 @@
        与设计稿 head 内联脚本一致，localStorage key = stratark-theme。 -->
   <script>
     (function () {
-      function pref() { try { return localStorage.getItem('stratark-theme') || 'dark'; } catch (e) { return 'dark'; } }
+      var title = '__STRATARK_APP_TITLE__';
+      if (title) document.title = title;
+    })();
+    (function () {
+      var defaultTheme = '__STRATARK_DEFAULT_THEME__';
+      function fallbackTheme() { return defaultTheme === 'light' || defaultTheme === 'auto' ? defaultTheme : 'dark'; }
+      function pref() { try { return localStorage.getItem('stratark-theme') || fallbackTheme(); } catch (e) { return fallbackTheme(); } }
       function sys() { return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }
       function resolve(p) { return p === 'auto' ? sys() : p; }
       function apply() {
@@ -23,7 +29,14 @@
       try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (pref() === 'auto') apply(); }); } catch (e) {}
     })();
     (function () {
-      try { document.documentElement.lang = localStorage.getItem('stratark-lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
+      var defaultLang = '__STRATARK_DEFAULT_LANG__';
+      function fallbackLang() { return defaultLang === 'en' ? 'en' : 'zh'; }
+      try {
+        var stored = localStorage.getItem('stratark-lang');
+        document.documentElement.lang = stored === 'en' || stored === 'zh' ? stored : fallbackLang();
+      } catch (e) {
+        document.documentElement.lang = fallbackLang();
+      }
     })();
   </script>
 </head>

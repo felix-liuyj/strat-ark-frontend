@@ -44,6 +44,7 @@ docker compose exec backend python -m scripts.seed   # 后端演示账号 + 内�
 
 ```sh
 npm install
+cp .env.example .env.local
 npm run dev        # http://localhost:3000
 ```
 
@@ -74,6 +75,7 @@ strat-ark-frontend/
 ├── src/
 │   ├── main.tsx              # 入口（BrowserRouter → AuthProvider → UIProvider → App）
 │   ├── App.tsx              # 路由表（含 RequireAdmin 管理员守卫）
+│   ├── config/env.ts        # 前端环境变量唯一入口（标题 / API / base / 默认语言 / 默认主题）
 │   ├── auth/auth.tsx        # Mock 鉴权：三角色账号 / 当前用户 / 套餐（useSyncExternalStore + localStorage）
 │   ├── subscription/        # 订阅模拟：plans.ts（套餐目录）+ useSubscription.ts
 │   ├── theme/theme.ts       # 主题（深 / 浅 / 自动），对接 index.html 主题预解析脚本
@@ -86,7 +88,8 @@ strat-ark-frontend/
 │   └── pages/             # 业务页面（见「页面与路由」）
 ├── public/                 # 静态资源
 ├── index.html              # HTML 模板（含主题 FOUC 预解析脚本）
-├── vite.config.ts          # Vite 配置（端口 3000，@ → src 别名）
+├── .env.example            # 前端环境变量示例
+├── vite.config.ts          # Vite 配置（端口 / host / base 可环境变量覆盖，@ → src 别名）
 ├── Dockerfile              # 多阶段：Vite 构建 → nginx 托管
 └── nginx.conf              # SPA history 回退 + 静态资源缓存
 ```
@@ -142,9 +145,25 @@ strat-ark-frontend/
 
 当前 `src/` 为纯前端 Mock，可独立运行与演示，迁移到真实后端的路径如下：
 
+### 前端环境变量
+
+前端配置统一从 `src/config/env.ts` 读取；本地开发复制 `.env.example` 为 `.env.local` 后按环境覆盖：
+
+| 变量 | 默认值 | 用途 |
+|---|---|---|
+| `VITE_APP_TITLE` | `策舟 StratArk · AI Crypto Trading Platform` | 浏览器标题 |
+| `VITE_API_BASE_URL` | `http://localhost:8000` | 浏览器侧访问后端 API 的基址 |
+| `VITE_BASE_PATH` | `/` | Vite 构建 base 与 React Router basename |
+| `VITE_DEFAULT_LANG` | `zh` | 首次访问默认语言，支持 `zh` / `en` |
+| `VITE_DEFAULT_THEME` | `dark` | 首次访问默认主题，支持 `dark` / `light` / `auto` |
+| `VITE_DEV_HOST` | `0.0.0.0` | `npm run dev` host |
+| `VITE_DEV_PORT` | `3000` | `npm run dev` port |
+| `VITE_PREVIEW_HOST` | `0.0.0.0` | `npm run preview` host |
+| `VITE_PREVIEW_PORT` | `3000` | `npm run preview` port |
+
 - **鉴权**：将 `auth/auth.tsx` 的状态读写（`readCurrentId` / `writeState` 等）换为 API 调用，组件侧 `useAuth` 接口不变。
 - **数据**：各页面的 `data.ts` 静态示例数据替换为接口请求，对应后端业务域见上表。
-- **API 基址**：走 `VITE_API_BASE_URL`（`Dockerfile` build arg / `docker-compose` `args` 注入，默认 `http://localhost:8000`），代码中以 `import.meta.env.VITE_API_BASE_URL` 读取；当前 src 尚未消费，故本地开发无需 `.env`。
+- **API 基址**：走 `VITE_API_BASE_URL`（`Dockerfile` build arg / `docker-compose` `args` 注入，默认 `http://localhost:8000`），代码中统一通过 `appEnv.apiBaseUrl` 读取。
 - **CORS**：后端默认放行 `http://localhost:3000`（见根 `docker-compose.yml` 的 `CORS_ORIGINS`），与本前端 dev 端口一致。
 
 ## 技术栈

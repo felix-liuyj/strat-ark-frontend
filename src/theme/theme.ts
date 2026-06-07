@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { appEnv, type AppTheme } from "@/config/env";
 
-export type ThemePref = "dark" | "light" | "auto";
+export type ThemePref = AppTheme;
 export type ResolvedTheme = "dark" | "light";
 
 const STORAGE_KEY = "stratark-theme";
@@ -11,9 +12,11 @@ function systemTheme(): ResolvedTheme {
 
 export function getThemePref(): ThemePref {
   try {
-    return (localStorage.getItem(STORAGE_KEY) as ThemePref) || "dark";
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "dark" || stored === "light" || stored === "auto") return stored;
+    return appEnv.defaultTheme;
   } catch {
-    return "dark";
+    return appEnv.defaultTheme;
   }
 }
 
@@ -59,6 +62,6 @@ export interface ThemeState {
 }
 
 export function useTheme(): ThemeState {
-  const pref = useSyncExternalStore(subscribe, getThemePref, () => "dark" as ThemePref);
+  const pref = useSyncExternalStore(subscribe, getThemePref, () => appEnv.defaultTheme);
   return { pref, resolved: resolveTheme(pref), setPref: setThemePref };
 }

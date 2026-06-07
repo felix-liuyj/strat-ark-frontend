@@ -1,15 +1,18 @@
 import { useCallback, useSyncExternalStore } from "react";
+import { appEnv, type AppLang } from "@/config/env";
 import { MESSAGES } from "@/i18n/messages";
 
-export type Lang = "zh" | "en";
+export type Lang = AppLang;
 
 const STORAGE_KEY = "stratark-lang";
 
 export function getLang(): Lang {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "zh";
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored === "en" || stored === "zh") return stored;
+    return appEnv.defaultLang;
   } catch {
-    return "zh";
+    return appEnv.defaultLang;
   }
 }
 
@@ -52,12 +55,12 @@ export interface LangState {
 }
 
 export function useLang(): LangState {
-  const lang = useSyncExternalStore(subscribe, getLang, () => "zh" as Lang);
+  const lang = useSyncExternalStore(subscribe, getLang, () => appEnv.defaultLang);
   return { lang, setLang };
 }
 
 /** 响应式翻译 hook：语言切换时使用方组件自动重渲染。 */
 export function useT(): (key: string) => string {
-  const lang = useSyncExternalStore(subscribe, getLang, () => "zh" as Lang);
+  const lang = useSyncExternalStore(subscribe, getLang, () => appEnv.defaultLang);
   return useCallback((key: string) => translate(key, lang), [lang]);
 }
