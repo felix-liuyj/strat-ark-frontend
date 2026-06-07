@@ -21,6 +21,9 @@ export const dict = {
     "signals.statusFlow": "状态流：",
     /* 工具栏 */
     "signals.searchPair": "搜索交易对…",
+    "signals.side.long": "Long",
+    "signals.side.short": "Short",
+    "signals.side.neutral": "Neutral",
     /* 状态筛选 chip（含全部，复刻 STATUS_FILTERS） */
     "signals.filterAll": "全部",
     "signals.filterPending": "Pending",
@@ -64,6 +67,9 @@ export const dict = {
     "signals.riskManual": "Risk / Manual",
     "signals.statusFlow": "Status flow:",
     "signals.searchPair": "Search a pair…",
+    "signals.side.long": "Long",
+    "signals.side.short": "Short",
+    "signals.side.neutral": "Neutral",
     "signals.filterAll": "All",
     "signals.filterPending": "Pending",
     "signals.filterApproved": "Approved",

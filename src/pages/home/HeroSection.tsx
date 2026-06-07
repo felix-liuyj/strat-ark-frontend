@@ -1,9 +1,11 @@
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
+import { useT } from "@/i18n/i18n";
 import { TRUST_ITEMS } from "@/pages/home/data";
 
 /** 官网首页 Hero：标题/副文/行动按钮/指标 + 右侧权益面板（曲线描边、浮动信号卡）+ 信任条。 */
 export function HeroSection() {
+  const t = useT();
   return (
     <section className="hero section">
       <div className="grid-bg" />
@@ -11,26 +13,29 @@ export function HeroSection() {
       <div className="container hero-inner">
         <div className="hero-copy">
           <span className="eyebrow" data-reveal>
-            AI Research · Quant Strategy · Trading Automation
+            {t("home.hero.eyebrow")}
           </span>
           <h1 className="hero-title">
             <span className="line" data-reveal>
-              以 AI 投研与量化策略，
+              {t("home.hero.title1")}
             </span>
             <span className="line grad" data-reveal>
-              稳健穿越加密市场
+              {t("home.hero.title2")}
             </span>
           </h1>
           <p className="hero-sub" data-reveal>
-            策舟 StratArk 集成多智能体市场分析、策略回测、交易机器人与风控中心，
-            为加密资产交易提供从<strong>研究</strong>到<strong>执行</strong>的一体化平台。
+            {t("home.hero.subPrefix")}
+            <strong>{t("home.hero.research")}</strong>
+            {t("home.hero.to")}
+            <strong>{t("home.hero.execution")}</strong>
+            {t("home.hero.subSuffix")}
           </p>
           <div className="hero-actions" data-reveal>
             <Link className="btn btn-primary" to="/dashboard">
-              进入控制台 <span className="arr">→</span>
+              {t("home.nav.console")} <span className="arr">→</span>
             </Link>
             <a className="btn btn-ghost" href="#modules">
-              了解产品模块
+              {t("home.nav.moduleDetail")}
             </a>
           </div>
           <div className="hero-meta" data-reveal>
@@ -38,14 +43,14 @@ export function HeroSection() {
               <b className="mono" data-count="8">
                 0
               </b>{" "}
-              大产品模块
+              {t("home.hero.modulesCount")}
             </span>
             <span className="sep" />
             <span>
               <b className="mono" data-count="8">
                 0
               </b>{" "}
-              类协作智能体
+              {t("home.hero.agentsCount")}
             </span>
             <span className="sep" />
             <span>
@@ -59,7 +64,7 @@ export function HeroSection() {
           <div className="panel hv-card">
             <div className="hv-head">
               <div>
-                <div className="hv-label">Total Equity · 总权益</div>
+                <div className="hv-label">{t("home.hero.totalEquity")}</div>
                 <div className="hv-equity mono tnum">
                   $
                   <span data-count="248512" data-fmt="comma">
@@ -69,22 +74,22 @@ export function HeroSection() {
               </div>
               <span className="badge badge-run">
                 <span className="dot" />
-                System Healthy
+                {t("home.hero.systemHealthy")}
               </span>
             </div>
             <div className="hv-stats">
               <div className="hv-stat">
-                <span className="hv-k">Today PnL</span>
+                <span className="hv-k">{t("home.hero.todayPnl")}</span>
                 <span className="hv-v pos mono">+2.84%</span>
               </div>
               <div className="hv-stat">
-                <span className="hv-k">Max DD</span>
+                <span className="hv-k">{t("home.hero.maxDd")}</span>
                 <span className="hv-v mono">-6.2%</span>
               </div>
               <div className="hv-stat">
-                <span className="hv-k">AI Bias</span>
+                <span className="hv-k">{t("home.hero.aiBias")}</span>
                 <span className="hv-v" style={{ color: "var(--brand)" }}>
-                  Trend ↑
+                  {t("home.hero.trendUp")}
                 </span>
               </div>
             </div>
@@ -132,23 +137,23 @@ export function HeroSection() {
             <div className="fc-top">
               <span className="badge badge-dry">
                 <span className="dot" />
-                Signal
+                {t("home.hero.signal")}
               </span>
               <span className="mono tiny muted">10:30</span>
             </div>
             <div className="fc-body">
-              <b>BTC/USDT</b> · Long · <span style={{ color: "var(--brand)" }}>conf 72%</span>
+              {t("home.hero.signalBody")}
             </div>
           </div>
           <div className="float-chip fc-2 panel">
             <div className="fc-top">
               <span className="badge badge-warn">
                 <span className="dot" />
-                Risk
+                {t("home.hero.risk")}
               </span>
             </div>
             <div className="fc-body tiny">
-              Daily loss <b>1.2%</b> / 3% limit
+              {t("home.hero.riskBody")}
             </div>
           </div>
         </div>
@@ -156,11 +161,11 @@ export function HeroSection() {
 
       <div className="container">
         <div className="trust" data-reveal>
-          <span className="trust-l">为以下场景而设计</span>
+          <span className="trust-l">{t("home.trust.label")}</span>
           <div className="trust-items">
-            {TRUST_ITEMS.map((t, i) => (
-              <Fragment key={t}>
-                <span>{t}</span>
+            {TRUST_ITEMS.map((item, i) => (
+              <Fragment key={item}>
+                <span>{t(item)}</span>
                 {i < TRUST_ITEMS.length - 1 && <i />}
               </Fragment>
             ))}

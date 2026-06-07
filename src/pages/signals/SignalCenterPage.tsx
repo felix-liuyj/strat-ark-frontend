@@ -6,14 +6,16 @@ import { CountUp } from "@/components/CountUp";
 import { useUI } from "@/ui/UIProvider";
 import "@/pages/signals/signals.css";
 
-type Status = "Pending" | "Approved" | "Executed" | "Rejected" | "Expired";
+type Status = "pending" | "approved" | "executed" | "rejected" | "expired";
+type Direction = "long" | "short" | "neutral";
+type StatusFilter = "all" | Exclude<Status, "expired">;
 type BadgeVar = "run" | "dry" | "live" | "warn" | "neutral" | "blue";
 
 interface SignalRow {
   id: number;
   time: string;
   pair: string;
-  dir: string;
+  dir: Direction;
   source: string;
   conf: number;
   levels: string; // 入场 / 止损 / 止盈
@@ -25,38 +27,47 @@ interface SignalRow {
 
 /** 信号示例数据（与设计稿同序同值）。原 tuple: [time,pair,dir,source,conf,levels,risk,riskLabel,_,status,pending] */
 const INITIAL_ROWS: SignalRow[] = [
-  { id: 0, time: "10:30", pair: "BTC/USDT", dir: "Long", source: "AI + Strategy", conf: 72, levels: "68,100 / 66,500 / 70.5K", riskVar: "warn", riskLabel: "Med", status: "Pending", pending: true },
-  { id: 1, time: "10:12", pair: "ETH/USDT", dir: "Long", source: "Strategy", conf: 64, levels: "3,448 / 3,360 / 3,640", riskVar: "run", riskLabel: "Low", status: "Approved", pending: false },
-  { id: 2, time: "10:05", pair: "AVAX/USDT", dir: "Long", source: "AI", conf: 61, levels: "37.2 / 35.8 / 41.0", riskVar: "run", riskLabel: "Low", status: "Pending", pending: true },
-  { id: 3, time: "09:48", pair: "SOL/USDT", dir: "Short", source: "AI", conf: 58, levels: "174 / 181 / 162", riskVar: "live", riskLabel: "High", status: "Rejected", pending: false },
-  { id: 4, time: "09:36", pair: "LINK/USDT", dir: "Long", source: "Strategy", conf: 66, levels: "18.4 / 17.6 / 20.2", riskVar: "run", riskLabel: "Low", status: "Executed", pending: false },
-  { id: 5, time: "09:30", pair: "BNB/USDT", dir: "Neutral", source: "Webhook", conf: 51, levels: "— / — / —", riskVar: "warn", riskLabel: "Med", status: "Expired", pending: false },
-  { id: 6, time: "09:18", pair: "XRP/USDT", dir: "Long", source: "AI + Strategy", conf: 69, levels: "0.512 / 0.494 / 0.548", riskVar: "warn", riskLabel: "Med", status: "Pending", pending: true },
-  { id: 7, time: "09:02", pair: "BTC/USDT", dir: "Long", source: "Strategy", conf: 63, levels: "67,900 / 66,400 / 70.0K", riskVar: "run", riskLabel: "Low", status: "Executed", pending: false },
-  { id: 8, time: "08:50", pair: "DOGE/USDT", dir: "Short", source: "AI", conf: 44, levels: "0.146 / 0.152 / 0.131", riskVar: "live", riskLabel: "High", status: "Rejected", pending: false },
+  { id: 0, time: "10:30", pair: "BTC/USDT", dir: "long", source: "AI + Strategy", conf: 72, levels: "68,100 / 66,500 / 70.5K", riskVar: "warn", riskLabel: "strategy.riskMed", status: "pending", pending: true },
+  { id: 1, time: "10:12", pair: "ETH/USDT", dir: "long", source: "Strategy", conf: 64, levels: "3,448 / 3,360 / 3,640", riskVar: "run", riskLabel: "strategy.riskLow", status: "approved", pending: false },
+  { id: 2, time: "10:05", pair: "AVAX/USDT", dir: "long", source: "AI", conf: 61, levels: "37.2 / 35.8 / 41.0", riskVar: "run", riskLabel: "strategy.riskLow", status: "pending", pending: true },
+  { id: 3, time: "09:48", pair: "SOL/USDT", dir: "short", source: "AI", conf: 58, levels: "174 / 181 / 162", riskVar: "live", riskLabel: "strategy.riskHigh", status: "rejected", pending: false },
+  { id: 4, time: "09:36", pair: "LINK/USDT", dir: "long", source: "Strategy", conf: 66, levels: "18.4 / 17.6 / 20.2", riskVar: "run", riskLabel: "strategy.riskLow", status: "executed", pending: false },
+  { id: 5, time: "09:30", pair: "BNB/USDT", dir: "neutral", source: "Webhook", conf: 51, levels: "- / - / -", riskVar: "warn", riskLabel: "strategy.riskMed", status: "expired", pending: false },
+  { id: 6, time: "09:18", pair: "XRP/USDT", dir: "long", source: "AI + Strategy", conf: 69, levels: "0.512 / 0.494 / 0.548", riskVar: "warn", riskLabel: "strategy.riskMed", status: "pending", pending: true },
+  { id: 7, time: "09:02", pair: "BTC/USDT", dir: "long", source: "Strategy", conf: 63, levels: "67,900 / 66,400 / 70.0K", riskVar: "run", riskLabel: "strategy.riskLow", status: "executed", pending: false },
+  { id: 8, time: "08:50", pair: "DOGE/USDT", dir: "short", source: "AI", conf: 44, levels: "0.146 / 0.152 / 0.131", riskVar: "live", riskLabel: "strategy.riskHigh", status: "rejected", pending: false },
 ];
 
-const STATUS_FILTERS = ["全部", "Pending", "Approved", "Executed", "Rejected"] as const;
+const STATUS_FILTERS: StatusFilter[] = ["all", "pending", "approved", "executed", "rejected"];
 const SOURCE_FILTERS = ["AI", "Strategy", "Webhook"] as const;
 
 /** 状态筛选项 → i18n key（值用于过滤逻辑，展示走 key）。 */
-const STATUS_FILTER_KEY: Record<(typeof STATUS_FILTERS)[number], string> = {
-  全部: "signals.filterAll",
-  Pending: "signals.filterPending",
-  Approved: "signals.filterApproved",
-  Executed: "signals.filterExecuted",
-  Rejected: "signals.filterRejected",
+const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
+  all: "signals.filterAll",
+  pending: "signals.filterPending",
+  approved: "signals.filterApproved",
+  executed: "signals.filterExecuted",
+  rejected: "signals.filterRejected",
 };
 
-const dirCls = (d: string) => (d === "Long" ? "pos" : d === "Short" ? "neg" : "muted");
-const statusVar: Record<Status, BadgeVar> = { Pending: "dry", Approved: "run", Executed: "blue", Rejected: "neutral", Expired: "neutral" };
+const DIR_KEY: Record<Direction, string> = { long: "signals.side.long", short: "signals.side.short", neutral: "signals.side.neutral" };
+const STATUS_KEY: Record<Status, string> = {
+  pending: "status.pending",
+  approved: "status.approved",
+  executed: "status.executed",
+  rejected: "status.rejected",
+  expired: "status.expired",
+};
+const dirCls = (d: Direction) => (d === "long" ? "pos" : d === "short" ? "neg" : "muted");
+const statusVar: Record<Status, BadgeVar> = { pending: "dry", approved: "run", executed: "blue", rejected: "neutral", expired: "neutral" };
 
 function StatusBadge({ status }: { status: Status }) {
-  const dot = status === "Approved" || status === "Executed";
+  const t = useT();
+  const dot = status === "approved" || status === "executed";
   return (
     <span className={`badge badge-${statusVar[status]}`} style={{ height: 22 }}>
       {dot && <span className="dot" />}
-      {status}
+      {t(STATUS_KEY[status])}
     </span>
   );
 }
@@ -75,7 +86,7 @@ export function SignalCenterPage() {
 
   const [rows, setRows] = useState<SignalRow[]>(INITIAL_ROWS);
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("全部");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<Set<string>>(() => new Set(["AI", "Strategy"]));
 
   const toggleSource = (s: string) =>
@@ -90,7 +101,7 @@ export function SignalCenterPage() {
     const q = query.trim().toLowerCase();
     return rows.filter((r) => {
       if (q && !r.pair.toLowerCase().includes(q)) return false;
-      if (statusFilter !== "全部" && r.status !== statusFilter) return false;
+      if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (!matchSource(r.source, sourceFilter)) return false;
       return true;
     });
@@ -104,7 +115,7 @@ export function SignalCenterPage() {
       title: `${t("signals.approveTitle")} · ${r.pair}${t("signals.approveQ")}`,
       body: t("signals.approveBody"),
       okText: t("common.approve"),
-      onConfirm: () => setStatus(r.id, "Approved"),
+      onConfirm: () => setStatus(r.id, "approved"),
       toast: `${r.pair} ${t("signals.approvedToast")}`,
     });
 
@@ -114,21 +125,21 @@ export function SignalCenterPage() {
       body: t("signals.rejectBody"),
       okText: t("common.reject"),
       danger: true,
-      onConfirm: () => setStatus(r.id, "Rejected"),
+      onConfirm: () => setStatus(r.id, "rejected"),
       toast: `${r.pair} ${t("signals.rejectedToast")}`,
     });
 
   const onView = (r: SignalRow) =>
     ui.modal({
       title: `${r.pair} · ${t("signals.detail")}`,
-      subtitle: `${r.source} · ${r.dir}`,
+      subtitle: `${r.source} · ${t(DIR_KEY[r.dir])}`,
       tone: "brand",
       content: (
         <>
           <div className="kv"><span className="k">{t("signals.thLevels")}</span><span className="v mono tiny">{r.levels}</span></div>
           <div className="kv"><span className="k">{t("th.confidence")}</span><span className="v mono">{r.conf}%</span></div>
-          <div className="kv"><span className="k">{t("th.risk")}</span><span className="v">{r.riskLabel}</span></div>
-          <div className="kv"><span className="k">{t("th.status")}</span><span className="v">{r.status}</span></div>
+          <div className="kv"><span className="k">{t("th.risk")}</span><span className="v">{t(r.riskLabel)}</span></div>
+          <div className="kv"><span className="k">{t("th.status")}</span><span className="v">{t(STATUS_KEY[r.status])}</span></div>
         </>
       ),
       buttons: [{ label: t("common.close"), primary: true }],
@@ -246,7 +257,7 @@ export function SignalCenterPage() {
                 <tr className="row-hover" key={r.id}>
                   <td className="mono">{r.time}</td>
                   <td className="sym">{r.pair}</td>
-                  <td className={dirCls(r.dir)}>{r.dir}</td>
+                  <td className={dirCls(r.dir)}>{t(DIR_KEY[r.dir])}</td>
                   <td className="tiny">{r.source}</td>
                   <td>
                     <span className="conf-bar"><i style={{ width: `${r.conf}%` }} /></span>
@@ -254,7 +265,7 @@ export function SignalCenterPage() {
                   </td>
                   <td className="mono tiny muted">{r.levels}</td>
                   <td>
-                    <span className={`badge badge-${r.riskVar}`} style={{ height: 22 }}><span className="dot" />{r.riskLabel}</span>
+                    <span className={`badge badge-${r.riskVar}`} style={{ height: 22 }}><span className="dot" />{t(r.riskLabel)}</span>
                   </td>
                   <td><StatusBadge status={r.status} /></td>
                   <td>

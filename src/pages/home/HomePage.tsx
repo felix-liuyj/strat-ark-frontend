@@ -12,13 +12,14 @@ import "@/pages/home/home.css";
 
 /** 顶部品牌标识（mark + 中英文字标）。footer 处不展示中文「策舟」。 */
 function Brand({ withCn = false }: { withCn?: boolean }) {
+  const t = useT();
   return (
     <a className="logo" href="#top" aria-label="StratArk home">
       <img src="/mark.svg" alt="StratArk" className="mark" style={{ height: 30, width: "auto", display: "block", flex: "none" }} />
       <span className="wordmark">
         Strat<span className="ark">Ark</span>
       </span>
-      {withCn && <span className="cn">策舟</span>}
+      {withCn && <span className="cn">{t("home.brandCn")}</span>}
     </a>
   );
 }
@@ -43,7 +44,7 @@ function SiteNav() {
         <nav className="nav-links">
           {NAV_LINKS.map((l) => (
             <a key={l.href} href={l.href}>
-              {l.label}
+              {t(l.label)}
             </a>
           ))}
         </nav>
@@ -52,10 +53,10 @@ function SiteNav() {
             <HomeIcon name={resolved === "light" ? "moon" : "sun"} strokeWidth={1.8} />
           </button>
           <Link className="btn btn-ghost btn-sm" to="/login">
-            登录
+            {t("home.nav.login")}
           </Link>
           <Link className="btn btn-primary btn-sm" to="/dashboard">
-            进入控制台 <span className="arr">→</span>
+            {t("home.nav.console")} <span className="arr">→</span>
           </Link>
         </div>
       </div>
@@ -65,25 +66,26 @@ function SiteNav() {
 
 /** 站点页脚：品牌 + 三列链接 + 版权风险声明。 */
 function SiteFooter() {
+  const t = useT();
   return (
     <footer className="footer">
       <div className="container footer-inner">
         <div className="footer-brand">
           <Brand />
-          <p className="muted tiny">以 AI 投研与量化策略，稳健穿越加密市场。</p>
+          <p className="muted tiny">{t("home.footer.tagline")}</p>
         </div>
         <div className="footer-cols">
           {FOOTER_COLS.map((col) => (
             <div key={col.heading}>
-              <h5>{col.heading}</h5>
+              <h5>{t(col.heading)}</h5>
               {col.links.map((lnk) =>
                 lnk.href.startsWith("#") ? (
                   <a key={lnk.label} href={lnk.href}>
-                    {lnk.label}
+                    {lnk.label.startsWith("home.") ? t(lnk.label) : lnk.label}
                   </a>
                 ) : (
                   <Link key={lnk.label} to={lnk.href}>
-                    {lnk.label}
+                    {lnk.label.startsWith("home.") ? t(lnk.label) : lnk.label}
                   </Link>
                 ),
               )}
@@ -92,8 +94,8 @@ function SiteFooter() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span className="tiny muted">© 2026 策舟 StratArk · Confidential</span>
-        <span className="tiny muted">加密资产交易具有较高风险，本平台不构成投资建议。</span>
+        <span className="tiny muted">© {t("home.footer.confidential")}</span>
+        <span className="tiny muted">{t("home.footer.risk")}</span>
       </div>
     </footer>
   );

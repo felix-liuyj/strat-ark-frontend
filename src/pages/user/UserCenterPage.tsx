@@ -116,7 +116,7 @@ function OAuthRow({ index }: { index: number }) {
     ? t("user.notLinked")
     : justBound
       ? `${t("user.justLinkedPre")} ${base.name} ${t("user.oneClickSignIn")}`
-      : (bound ? base.detail : t(base.unboundDetail));
+      : (bound ? t(base.detail) : t(base.unboundDetail));
 
   return (
     <div className="oa-row" data-provider={base.name}>
@@ -190,10 +190,10 @@ function SessionsCard() {
                 </Badge>
               )}
             </div>
-            <div className="tiny muted">{s.meta}</div>
+            <div className="tiny muted">{t(s.meta)}</div>
           </div>
           {!s.current && !exited[s.id] && (
-            <button className="mini-btn no" onClick={() => logoutOne(s.id, typeof s.device === "string" ? s.device : t("user.thisDevice"))}>
+            <button className="mini-btn no" onClick={() => logoutOne(s.id, s.device)}>
               {t("user.signOut")}
             </button>
           )}
@@ -562,7 +562,7 @@ export function UserCenterPage() {
 
   return (
     <>
-      <Topbar title={`${t("user.title")} User Center`} subtitle={t("user.subtitle")} />
+      <Topbar title={t("user.title")} subtitle={t("user.subtitle")} />
       <div className="content pg-user" ref={contentRef}>
         <div className="uc-head" data-rise data-order={1}>
           <div className="uc-av">{user.letter}</div>

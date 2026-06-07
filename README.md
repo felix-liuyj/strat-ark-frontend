@@ -77,7 +77,7 @@ strat-ark-frontend/
 │   ├── auth/auth.tsx        # Mock 鉴权：三角色账号 / 当前用户 / 套餐（useSyncExternalStore + localStorage）
 │   ├── subscription/        # 订阅模拟：plans.ts（套餐目录）+ useSubscription.ts
 │   ├── theme/theme.ts       # 主题（深 / 浅 / 自动），对接 index.html 主题预解析脚本
-│   ├── i18n/               # 语言（中 / 英）：i18n.ts + dict.ts + dict/（源串式 t()）
+│   ├── i18n/               # 语言（中 / 英）：i18n.ts + locales/（共同 key + 语言隔离）
 │   ├── ui/                 # StratArkUI：UIProvider（modal / confirm / toast，GSAP）+ icons + types
 │   ├── shell/             # AppShell / Sidebar / Topbar / AccountMenu / 导航数据
 │   ├── hooks/useReveal.ts  # data-rise 入场动画（含后台标签页节流兜底）
@@ -125,7 +125,7 @@ strat-ark-frontend/
 
 - **路由 + 角色守卫**：React Router 6；`RequireAdmin` 将非管理员对 `/engines`、`/audit` 的访问重定向至仪表盘。
 - **Mock 鉴权（无后端）**：三角色账号 + 当前用户 + 套餐，`useSyncExternalStore` 驱动、`localStorage` 持久化；`getSnapshot` 以 `id:plan` 为 key 缓存引用避免无限渲染。
-- **i18n（中 / 英）**：源串式 `t()`（以中文源串为 key，dict 分组合并），驱动 `<html lang>` 与 wordmark，渲染前 `applyLang()`。
+- **i18n（中 / 英）**：共同 key 式 `t()`（`locales/*.ts` 分片同时提供 `zh / en` 同 key 文案），驱动 `<html lang>` 与 wordmark，渲染前 `applyLang()`。
 - **主题（深 / 浅 / 自动）**：`theme.ts` + index.html FOUC 预解析，持久化 `stratark-theme`。
 - **弹窗系统 StratArkUI**：`UIProvider` 统一 modal / confirm / toast，GSAP 进出场。
 - **订阅模拟**：`subscription/` 套餐目录 + `useSubscription`，定价页切换仅更新本地套餐 override，**绝不接入真实支付**（与后端「模拟计费」一致）。

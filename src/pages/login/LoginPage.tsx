@@ -102,34 +102,34 @@ export function LoginPage() {
 
           <div className="lo-hero">
             <span className="eyebrow" data-lo>
-              AI Crypto Trading Platform
+              {t("login.eyebrow")}
             </span>
             <h1 data-lo>
-              以 AI 投研与量化策略，
+              {t("login.heroTitle1")}
               <br />
-              <span className="grad">稳健穿越加密市场</span>
+              <span className="grad">{t("login.heroTitle2")}</span>
             </h1>
             <p data-lo>
-              集成多智能体市场分析、策略回测、交易机器人与风控中心，为加密资产交易提供从研究到执行的一体化平台。
+              {t("login.heroSub")}
             </p>
           </div>
 
           <div className="lo-points" data-lo>
             <span className="lp">
               <span className="dt" style={{ background: "var(--brand)" }} />
-              AI 投研
+              {t("login.point.ai")}
             </span>
             <span className="lp">
               <span className="dt" style={{ background: "var(--blue)" }} />
-              量化策略
+              {t("login.point.strategy")}
             </span>
             <span className="lp">
               <span className="dt" style={{ background: "var(--success)" }} />
-              交易执行
+              {t("login.point.execution")}
             </span>
             <span className="lp">
               <span className="dt" style={{ background: "var(--warn)" }} />
-              风险控制
+              {t("login.point.risk")}
             </span>
           </div>
         </div>
@@ -137,12 +137,12 @@ export function LoginPage() {
         {/* ---- form panel ---- */}
         <div className="lo-form-wrap">
           <Link className="back-home" to="/">
-            ← 返回官网
+            ← {t("login.backHome")}
           </Link>
           <div className="lo-form">
-            <h2 data-lf>欢迎回来</h2>
+            <h2 data-lf>{t("login.welcome")}</h2>
             <p className="sub" data-lf>
-              登录以进入你的交易控制台。
+              {t("login.subtitle")}
             </p>
 
             <div className="lo-sso" data-lf>
@@ -166,12 +166,12 @@ export function LoginPage() {
               </button>
             </div>
             <div className="lo-or" data-lf>
-              或使用邮箱登录
+              {t("login.emailLogin")}
             </div>
 
             <form onSubmit={(e) => e.preventDefault()}>
               <div className="field" data-lf>
-                <label>邮箱 Email</label>
+                <label>{t("login.email")}</label>
                 <div className="inp">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
                     <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -181,7 +181,7 @@ export function LoginPage() {
                 </div>
               </div>
               <div className="field" data-lf>
-                <label>密码 Password</label>
+                <label>{t("login.password")}</label>
                 <div className="inp">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
                     <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -203,17 +203,17 @@ export function LoginPage() {
               </div>
               <div className="lo-row" data-lf>
                 <label>
-                  <input type="checkbox" style={{ accentColor: "var(--brand)" }} defaultChecked /> 记住我
+                  <input type="checkbox" style={{ accentColor: "var(--brand)" }} defaultChecked /> {t("login.remember")}
                 </label>
-                <a href="#">忘记密码？</a>
+                <a href="#">{t("login.forgot")}</a>
               </div>
               <Link className="btn btn-primary" to="/dashboard" data-lf style={{ width: "100%" }}>
-                登录并进入控制台 <span style={{ marginLeft: 2 }}>→</span>
+                {t("login.submit")} <span style={{ marginLeft: 2 }}>→</span>
               </Link>
             </form>
 
             <div className="lo-foot" data-lf>
-              还没有账户？ <a href="#">申请试用 →</a>
+              {t("login.noAccount")} <a href="#">{t("login.trial")} →</a>
             </div>
 
             <div className="lo-demo" data-lf>
@@ -235,10 +235,7 @@ export function LoginPage() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
                 <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
               </svg>
-              <p className="risk-note">
-                加密资产交易具有较高风险。本平台提供 AI 投研、回测与风控工具，不构成投资建议，也不保证收益。API
-                Key 加密存储、不明文显示。
-              </p>
+              <p className="risk-note">{t("login.riskNote")}</p>
             </div>
           </div>
         </div>

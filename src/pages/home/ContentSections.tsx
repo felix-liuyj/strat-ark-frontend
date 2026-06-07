@@ -1,22 +1,24 @@
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
+import { useT } from "@/i18n/i18n";
 import { AIR_AGENTS, AIR_LIST, AIR_ZONES, ARCH_NODES, FLOW_STEPS, SAFETY_CARDS, VALUE_CARDS } from "@/pages/home/data";
 import { HomeIcon } from "@/pages/home/icons";
 
 /** 核心价值：4 张价值卡（悬停上浮）。 */
 export function ValueSection() {
+  const t = useT();
   return (
     <section className="section value">
       <div className="container">
         <div className="sec-head">
           <span className="eyebrow" data-reveal>
-            Core Value · 核心价值
+            {t("home.value.eyebrow")}
           </span>
           <h2 className="sec-title" data-reveal>
-            系统化决策，而非情绪化投机
+            {t("home.value.title")}
           </h2>
           <p className="sec-sub" data-reveal>
-            策舟不强调短期暴利，而强调策略纪律、风险控制与可审计的 AI 辅助判断。
+            {t("home.value.sub")}
           </p>
         </div>
         <div className="value-grid">
@@ -25,8 +27,8 @@ export function ValueSection() {
               <div className={`vc-ico ${c.iconClass}`}>
                 <HomeIcon name={c.icon} />
               </div>
-              <h3>{c.title}</h3>
-              <p>{c.desc}</p>
+              <h3>{t(c.title)}</h3>
+              <p>{t(c.desc)}</p>
             </article>
           ))}
         </div>
@@ -37,19 +39,20 @@ export function ValueSection() {
 
 /** 运行流程：6 步进度条（滚动 scrub 填充 + 步骤点亮）。 */
 export function FlowSection() {
+  const t = useT();
   return (
     <section className="section flow" id="flow">
       <div className="grid-bg" />
       <div className="container">
         <div className="sec-head">
           <span className="eyebrow" data-reveal>
-            How it works · 运行流程
+            {t("home.flow.eyebrow")}
           </span>
           <h2 className="sec-title" data-reveal>
-            AI 负责分析，策略负责执行，风控负责拦截
+            {t("home.flow.title")}
           </h2>
           <p className="sec-sub" data-reveal>
-            用户始终保留授权权：默认 Dry-run，实盘需强确认。
+            {t("home.flow.sub")}
           </p>
         </div>
         <div className="flow-track">
@@ -60,8 +63,8 @@ export function FlowSection() {
             {FLOW_STEPS.map((s) => (
               <div className="flow-step" data-step key={s.n}>
                 <span className="fs-n">{s.n}</span>
-                <b>{s.title}</b>
-                <p>{s.desc}</p>
+                <b>{t(s.title)}</b>
+                <p>{t(s.desc)}</p>
               </div>
             ))}
           </div>
@@ -73,6 +76,7 @@ export function FlowSection() {
 
 /** AI Research Room 高亮：结构化报告卡（信心环 + 入场区间 + agents）。 */
 export function AiRoomSection() {
+  const t = useT();
   return (
     <section className="section airoom">
       <div className="container airoom-inner">
@@ -81,25 +85,25 @@ export function AiRoomSection() {
             AI Research Room
           </span>
           <h2 className="sec-title" data-reveal>
-            不是聊天窗口，
+            {t("home.aiRoom.title1")}
             <br />
-            而是结构化投研会议室
+            {t("home.aiRoom.title2")}
           </h2>
           <p className="sec-sub" data-reveal>
-            八类智能体分别从市场结构、技术面、情绪面、多空观点与风险维度协作，最终汇聚为可读、可审计的结构化报告。
+            {t("home.aiRoom.sub")}
           </p>
           <ul className="air-list">
-            {AIR_LIST.map((t) => (
-              <li data-stagger key={t}>
+            {AIR_LIST.map((item) => (
+              <li data-stagger key={item}>
                 <span className="check">
                   <HomeIcon name="check" strokeWidth={2.6} />
                 </span>
-                {t}
+                {t(item)}
               </li>
             ))}
           </ul>
           <Link className="btn btn-ghost" to="/ai-research" data-reveal>
-            打开 AI Research Room <span className="arr">→</span>
+            {t("home.aiRoom.open")} <span className="arr">→</span>
           </Link>
         </div>
         <div className="airoom-vis" data-reveal>
@@ -108,7 +112,7 @@ export function AiRoomSection() {
               <div>
                 <span className="mono tiny muted">BTC/USDT · 1H</span>
                 <div className="air-decision">
-                  Watch <span className="muted">综合建议</span>
+                  {t("status.watch")} <span className="muted">{t("home.aiRoom.recommendation")}</span>
                 </div>
               </div>
               <div className="air-conf">
@@ -144,7 +148,7 @@ export function AiRoomSection() {
                 <div className="agent" data-agent key={a.name}>
                   <span className="ag-dot" style={{ background: a.color }} />
                   {a.name}
-                  <small>{a.note}</small>
+                  <small>{t(a.note)}</small>
                 </div>
               ))}
             </div>
@@ -157,18 +161,19 @@ export function AiRoomSection() {
 
 /** 风险优先：4 张风控卡 + Dry-run / Live 对照。 */
 export function SafetySection() {
+  const t = useT();
   return (
     <section className="section safety" id="safety">
       <div className="container">
         <div className="sec-head">
           <span className="eyebrow" data-reveal style={{ color: "var(--warn)" }}>
-            Risk First · 风险优先
+            {t("home.safety.eyebrow")}
           </span>
           <h2 className="sec-title" data-reveal>
-            把风险约束置于收益追求之前
+            {t("home.safety.title")}
           </h2>
           <p className="sec-sub" data-reveal>
-            实盘交易必须显著区分 Dry-run 与 Live Mode，关键操作前进行二次确认。
+            {t("home.safety.sub")}
           </p>
         </div>
         <div className="safety-grid">
@@ -177,8 +182,8 @@ export function SafetySection() {
               <div className="sc-ico">
                 <HomeIcon name={c.icon} strokeWidth={1.8} />
               </div>
-              <h3>{c.title}</h3>
-              <p>{c.desc}</p>
+              <h3>{t(c.title)}</h3>
+              <p>{t(c.desc)}</p>
             </div>
           ))}
         </div>
@@ -186,17 +191,17 @@ export function SafetySection() {
           <div className="dvl dvl-dry">
             <span className="badge badge-dry">
               <span className="dot" />
-              Dry-run · 模拟盘
+              {t("home.safety.dry")}
             </span>
-            <p>无真实资金风险，自由验证策略与执行链路。</p>
+            <p>{t("home.safety.dryDesc")}</p>
           </div>
-          <div className="dvl-arrow">需通过风控 + 人工授权 →</div>
+          <div className="dvl-arrow">{t("home.safety.arrow")} →</div>
           <div className="dvl dvl-live">
             <span className="badge badge-live">
               <span className="dot" />
-              Live Mode · 实盘
+              {t("home.safety.live")}
             </span>
-            <p>红色风险标识、风险声明、紧急停止全程在场。</p>
+            <p>{t("home.safety.liveDesc")}</p>
           </div>
         </div>
       </div>
@@ -206,15 +211,16 @@ export function SafetySection() {
 
 /** 技术架构：Freqtrade + TradingAgents + FastAPI + React UI。 */
 export function ArchSection() {
+  const t = useT();
   return (
     <section className="section arch" id="arch">
       <div className="container">
         <div className="sec-head">
           <span className="eyebrow" data-reveal>
-            Architecture · 技术架构
+            {t("home.arch.eyebrow")}
           </span>
           <h2 className="sec-title" data-reveal>
-            成熟引擎 + AI 投研 + 统一中台
+            {t("home.arch.title")}
           </h2>
         </div>
         <div className="arch-row">
@@ -223,7 +229,7 @@ export function ArchSection() {
               <div className="arch-node panel" data-stagger>
                 <span className="an-tag">{n.tag}</span>
                 <b>{n.name}</b>
-                <p>{n.desc}</p>
+                <p>{t(n.desc)}</p>
               </div>
               {i < ARCH_NODES.length - 1 && <div className="arch-plus">+</div>}
             </Fragment>
@@ -236,18 +242,19 @@ export function ArchSection() {
 
 /** 结尾 CTA：行动召唤 + 风险声明条。 */
 export function CtaSection() {
+  const t = useT();
   return (
     <section className="section cta">
       <div className="cta-glow" />
       <div className="container cta-inner panel" data-reveal>
-        <h2 className="cta-title">以策略为舟，穿越市场周期</h2>
-        <p className="cta-sub">从市场分析、策略验证到模拟盘与实盘执行的一体化工具，现在开始。</p>
+        <h2 className="cta-title">{t("home.cta.title")}</h2>
+        <p className="cta-sub">{t("home.cta.sub")}</p>
         <div className="cta-actions">
           <Link className="btn btn-primary" to="/dashboard">
-            进入控制台 <span className="arr">→</span>
+            {t("home.nav.console")} <span className="arr">→</span>
           </Link>
           <Link className="btn btn-ghost" to="/login">
-            申请试用
+            {t("home.cta.trial")}
           </Link>
         </div>
         <div className="risk-strip cta-risk">
@@ -255,7 +262,7 @@ export function CtaSection() {
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>
           <p className="risk-note">
-            加密资产交易具有较高风险。策舟 StratArk 提供 AI 投研、策略回测、交易自动化与风险控制工具，但不构成任何投资建议，也不保证收益结果。用户应根据自身风险承受能力审慎使用。
+            {t("home.cta.risk")}
           </p>
         </div>
       </div>

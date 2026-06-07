@@ -1,18 +1,23 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useT } from "@/i18n/i18n";
 import { BACKTEST_BARS, MODULES, type ModuleItem } from "@/pages/home/data";
 import { HomeIcon } from "@/pages/home/icons";
 
+const tx = (t: (key: string) => string, value: string) =>
+  value.startsWith("home.") || value.startsWith("status.") || value.startsWith("strategy.") ? t(value) : value;
+
 function ModulePreview({ m }: { m: ModuleItem }) {
+  const t = useT();
   return (
     <>
       <div className="mp-head">
         <span className="mp-title">{m.tabTitle}</span>
         <Link className="btn btn-ghost btn-sm" to={m.to}>
-          在控制台查看 →
+          {t("home.modules.view")} →
         </Link>
       </div>
-      <p className="mp-desc">{m.desc}</p>
+      <p className="mp-desc">{t(m.desc)}</p>
       {m.type === "bars" ? (
         <>
           <div className="mp-bars">
@@ -36,14 +41,14 @@ function ModulePreview({ m }: { m: ModuleItem }) {
           <div className="mp-grid">
             {m.rows!.map(([k, v]) => (
               <div className="mp-row" key={k}>
-                <span className="k">{k}</span>
-                <span className="v">{v}</span>
+                <span className="k">{tx(t, k)}</span>
+                <span className="v">{tx(t, v)}</span>
               </div>
             ))}
           </div>
           <div className="mp-feat">
             {m.feats!.map((f) => (
-              <span key={f}>{f}</span>
+              <span key={f}>{tx(t, f)}</span>
             ))}
           </div>
         </>
@@ -55,18 +60,19 @@ function ModulePreview({ m }: { m: ModuleItem }) {
 /** 产品模块：左侧 6 个 tab，右侧预览面板（切换时重放淡入，复刻 site.js initModuleTabs）。 */
 export function ModulesSection() {
   const [active, setActive] = useState(0);
+  const t = useT();
   return (
     <section className="section modules" id="modules">
       <div className="container">
         <div className="sec-head">
           <span className="eyebrow" data-reveal>
-            Platform · 产品模块
+            {t("home.modules.eyebrow")}
           </span>
           <h2 className="sec-title" data-reveal>
-            一个界面，统一研究、策略、执行与风控
+            {t("home.modules.title")}
           </h2>
           <p className="sec-sub" data-reveal>
-            将原本分散的策略、Bot、信号、日志、回测与 AI 报告统一到一个产品体验。
+            {t("home.modules.sub")}
           </p>
         </div>
         <div className="mod-layout">
@@ -78,7 +84,7 @@ export function ModulesSection() {
                 </span>
                 <span className="mt-txt">
                   <b>{m.tabTitle}</b>
-                  <small>{m.tabSub}</small>
+                  <small>{t(m.tabSub)}</small>
                 </span>
               </button>
             ))}
