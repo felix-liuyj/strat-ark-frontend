@@ -19,6 +19,32 @@ interface TabItem {
 
 const NAME = "BTC Trend Bot";
 
+type IconName = "arrowLeft" | "arrowRight" | "pause" | "restart" | "stop" | "btc" | "trendUp";
+
+const iconPaths: Record<IconName, ReactNode> = {
+  arrowLeft: <path d="M15 18l-6-6 6-6M9 12h12" />,
+  arrowRight: <path d="M9 18l6-6-6-6M3 12h12" />,
+  pause: <path d="M8 5v14M16 5v14" />,
+  restart: <path d="M3 12a9 9 0 1 0 3-6.7M3 4v6h6" />,
+  stop: <path d="M7 7h10v10H7z" />,
+  btc: (
+    <>
+      <path d="M10 5v14M14 5v14" />
+      <path d="M8 7h6a2.5 2.5 0 0 1 0 5H8V7Z" />
+      <path d="M8 12h7a2.5 2.5 0 0 1 0 5H8v-5Z" />
+    </>
+  ),
+  trendUp: <path d="M4 16l5-5 4 4 7-8M15 7h5v5" />,
+};
+
+function InlineIcon({ name }: { name: IconName }) {
+  return (
+    <svg className="inline-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9}>
+      {iconPaths[name]}
+    </svg>
+  );
+}
+
 /** 顶栏右侧：Dry-run 模拟盘标记。 */
 function TopbarRight() {
   const t = useT();
@@ -30,12 +56,14 @@ function TopbarRight() {
   );
 }
 
-/** 顶栏标题块：← Bots 返回链接 + 标题。 */
+/** 顶栏标题块：返回链接 + 标题。 */
 function TopbarTitle() {
+  const t = useT();
   return (
     <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
       <Link className="tiny" to="/bots" style={{ color: "var(--text-dim)", display: "flex", alignItems: "center", gap: 5 }}>
-        ← Bots
+        <InlineIcon name="arrowLeft" />
+        {t("botDetail.backToBots")}
       </Link>
       <span>BTC Trend Bot</span>
     </span>
@@ -48,15 +76,17 @@ function BotHeader() {
   const t = useT();
   return (
     <div className="bot-header" data-rise data-order={1}>
-      <div className="bh-ico">₿</div>
+      <div className="bh-ico">
+        <InlineIcon name="btc" />
+      </div>
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <h1 style={{ fontSize: 23 }}>BTC Trend Bot</h1>
-          <Badge variant="run">Running</Badge>
-          <Badge variant="dry">Dry-run</Badge>
+          <Badge variant="run">{t("status.running")}</Badge>
+          <Badge variant="dry">{t("botDetail.modeDry")}</Badge>
         </div>
         <div className="tiny muted" style={{ marginTop: 5 }}>
-          TrendV1 · Binance Futures · 15m · Stake 1,000 USDT · Max 3 trades
+          {t("botDetail.headerMeta")}
         </div>
       </div>
       <div className="ctl-btns">
@@ -71,7 +101,8 @@ function BotHeader() {
             })
           }
         >
-          ⏸ {t("common.pause")}
+          <InlineIcon name="pause" />
+          {t("common.pause")}
         </button>
         <button
           className="ctl"
@@ -84,7 +115,8 @@ function BotHeader() {
             })
           }
         >
-          ↻ {t("botDetail.restart")}
+          <InlineIcon name="restart" />
+          {t("botDetail.restart")}
         </button>
         <button
           className="estop"
@@ -98,7 +130,8 @@ function BotHeader() {
             })
           }
         >
-          ⏹ {t("botDetail.emergencyStopFull")}
+          <InlineIcon name="stop" />
+          {t("botDetail.emergencyStopFull")}
         </button>
       </div>
     </div>
@@ -133,6 +166,7 @@ function LiveBanner() {
         }
       >
         {t("botDetail.switchToLive")}
+        <InlineIcon name="arrowRight" />
       </button>
     </div>
   );
@@ -141,11 +175,12 @@ function LiveBanner() {
 /** Overview 面板：指标卡 + 权益曲线 + 最近交易。 */
 function OverviewPanel({ goTrades }: { goTrades: () => void }) {
   const t = useT();
+  const longSide = t("signals.side.long");
   return (
     <>
       <div className="grid g-4" style={{ marginBottom: 16 }}>
         <div className="panel metric" style={{ padding: 16 }}>
-          <div className="m-k">Bot Equity</div>
+          <div className="m-k">{t("botDetail.kpi.equity")}</div>
           <div className="m-v" style={{ fontSize: 22 }}>
             $10,230
           </div>
@@ -154,25 +189,25 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
           </div>
         </div>
         <div className="panel metric" style={{ padding: 16 }}>
-          <div className="m-k">Total Return</div>
+          <div className="m-k">{t("botDetail.kpi.totalReturn")}</div>
           <div className="m-v pos" style={{ fontSize: 22 }}>
             +18.4%
           </div>
-          <div className="m-d">since 2025-12</div>
+          <div className="m-d">{t("botDetail.kpi.since202512")}</div>
         </div>
         <div className="panel metric" style={{ padding: 16 }}>
-          <div className="m-k">Win Rate</div>
+          <div className="m-k">{t("botDetail.kpi.winRate")}</div>
           <div className="m-v" style={{ fontSize: 22 }}>
             57%
           </div>
-          <div className="m-d">128 trades</div>
+          <div className="m-d">{t("botDetail.kpi.tradeCount")}</div>
         </div>
         <div className="panel metric" style={{ padding: 16 }}>
-          <div className="m-k">Max DD</div>
+          <div className="m-k">{t("botDetail.kpi.maxDrawdown")}</div>
           <div className="m-v" style={{ fontSize: 22, color: "var(--warn)" }}>
             -7.2%
           </div>
-          <div className="m-d">peak $10,540</div>
+          <div className="m-d">{t("botDetail.kpi.peakEquity")}</div>
         </div>
       </div>
       <div className="grid" style={{ gridTemplateColumns: "1.6fr 1fr" }}>
@@ -215,27 +250,28 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
             <h3>{t("botDetail.recentTrades")}</h3>
           </div>
           <div className="kv">
-            <span className="k">BTC/USDT Long</span>
+            <span className="k">BTC/USDT {longSide}</span>
             <span className="v pos">+1.8%</span>
           </div>
           <div className="kv">
-            <span className="k">BTC/USDT Long</span>
+            <span className="k">BTC/USDT {longSide}</span>
             <span className="v pos">+0.9%</span>
           </div>
           <div className="kv">
-            <span className="k">BTC/USDT Long</span>
+            <span className="k">BTC/USDT {longSide}</span>
             <span className="v neg">-1.2%</span>
           </div>
           <div className="kv">
-            <span className="k">BTC/USDT Long</span>
+            <span className="k">BTC/USDT {longSide}</span>
             <span className="v pos">+2.4%</span>
           </div>
           <div className="kv">
-            <span className="k">BTC/USDT Long</span>
+            <span className="k">BTC/USDT {longSide}</span>
             <span className="v pos">+0.6%</span>
           </div>
           <button className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} onClick={goTrades}>
             {t("botDetail.viewAllTrades")}
+            <InlineIcon name="arrowRight" />
           </button>
         </div>
       </div>
@@ -246,6 +282,7 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
 /** Trades 面板：交易记录表。 */
 function TradesPanel() {
   const t = useT();
+  const longSide = t("signals.side.long");
   return (
     <div className="panel card">
       <div className="card-head">
@@ -269,7 +306,7 @@ function TradesPanel() {
           <tr className="row-hover">
             <td className="mono tiny">06-06 09:42</td>
             <td className="sym">BTC/USDT</td>
-            <td className="pos">Long</td>
+            <td className="pos">{longSide}</td>
             <td className="mono">67,420</td>
             <td className="mono">68,610</td>
             <td className="mono">0.18</td>
@@ -279,7 +316,7 @@ function TradesPanel() {
           <tr className="row-hover">
             <td className="mono tiny">06-06 04:10</td>
             <td className="sym">BTC/USDT</td>
-            <td className="pos">Long</td>
+            <td className="pos">{longSide}</td>
             <td className="mono">66,980</td>
             <td className="mono">67,580</td>
             <td className="mono">0.20</td>
@@ -289,7 +326,7 @@ function TradesPanel() {
           <tr className="row-hover">
             <td className="mono tiny">06-05 22:30</td>
             <td className="sym">BTC/USDT</td>
-            <td className="pos">Long</td>
+            <td className="pos">{longSide}</td>
             <td className="mono">67,200</td>
             <td className="mono">66,390</td>
             <td className="mono">0.19</td>
@@ -299,7 +336,7 @@ function TradesPanel() {
           <tr className="row-hover">
             <td className="mono tiny">06-05 16:05</td>
             <td className="sym">BTC/USDT</td>
-            <td className="pos">Long</td>
+            <td className="pos">{longSide}</td>
             <td className="mono">65,800</td>
             <td className="mono">67,380</td>
             <td className="mono">0.21</td>
@@ -309,7 +346,7 @@ function TradesPanel() {
           <tr className="row-hover">
             <td className="mono tiny">06-05 09:18</td>
             <td className="sym">BTC/USDT</td>
-            <td className="pos">Long</td>
+            <td className="pos">{longSide}</td>
             <td className="mono">66,100</td>
             <td className="mono">66,500</td>
             <td className="mono">0.20</td>
@@ -325,6 +362,7 @@ function TradesPanel() {
 /** Positions 面板：当前持仓表。 */
 function PositionsPanel() {
   const t = useT();
+  const longSide = t("signals.side.long");
   return (
     <div className="panel card">
       <div className="card-head">
@@ -347,7 +385,7 @@ function PositionsPanel() {
         <tbody>
           <tr className="row-hover">
             <td className="sym">BTC/USDT</td>
-            <td className="pos">Long</td>
+            <td className="pos">{longSide}</td>
             <td className="mono">67,420</td>
             <td className="mono">68,610</td>
             <td className="mono">0.32</td>
@@ -357,7 +395,7 @@ function PositionsPanel() {
           </tr>
           <tr className="row-hover">
             <td className="sym">BTC/USDT</td>
-            <td className="pos">Long</td>
+            <td className="pos">{longSide}</td>
             <td className="mono">68,050</td>
             <td className="mono">68,610</td>
             <td className="mono">0.13</td>
@@ -384,23 +422,23 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
       content: (
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <div className="fg">
-            <label>Stake Amount</label>
+            <label>{t("botDetail.param.stakeAmount")}</label>
             <input defaultValue="1000" />
           </div>
           <div className="fg">
-            <label>Max Open Trades</label>
+            <label>{t("botDetail.param.maxOpenTrades")}</label>
             <input defaultValue="3" />
           </div>
           <div className="fg">
-            <label>Stoploss %</label>
+            <label>{t("botDetail.param.stoplossPct")}</label>
             <input defaultValue="-6" />
           </div>
           <div className="fg">
-            <label>Trailing Stop %</label>
+            <label>{t("botDetail.param.trailingStopPct")}</label>
             <input defaultValue="1.5" />
           </div>
           <div className="fg">
-            <label>Timeframe</label>
+            <label>{t("botDetail.param.timeframe")}</label>
             <select defaultValue="15m">
               <option>15m</option>
               <option>5m</option>
@@ -408,10 +446,10 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
             </select>
           </div>
           <div className="fg">
-            <label>Trade Mode</label>
+            <label>{t("botDetail.param.tradeMode")}</label>
             <select defaultValue="Futures">
-              <option>Futures</option>
-              <option>Spot</option>
+              <option value="Futures">{t("botDetail.mode.futures")}</option>
+              <option value="Spot">{t("botDetail.mode.spot")}</option>
             </select>
           </div>
         </div>
@@ -429,43 +467,43 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
       </div>
       <div className="param-grid2">
         <div className="param">
-          <div className="pk">Strategy</div>
+          <div className="pk">{t("botDetail.param.strategy")}</div>
           <div className="pv" style={{ fontSize: 13 }}>
             TrendV1
           </div>
         </div>
         <div className="param">
-          <div className="pk">Timeframe</div>
+          <div className="pk">{t("botDetail.param.timeframe")}</div>
           <div className="pv">15m</div>
         </div>
         <div className="param">
-          <div className="pk">Stake Currency</div>
+          <div className="pk">{t("botDetail.param.stakeCurrency")}</div>
           <div className="pv">USDT</div>
         </div>
         <div className="param">
-          <div className="pk">Stake Amount</div>
+          <div className="pk">{t("botDetail.param.stakeAmount")}</div>
           <div className="pv">1,000</div>
         </div>
         <div className="param">
-          <div className="pk">Max Open Trades</div>
+          <div className="pk">{t("botDetail.param.maxOpenTrades")}</div>
           <div className="pv">3</div>
         </div>
         <div className="param">
-          <div className="pk">Trade Mode</div>
+          <div className="pk">{t("botDetail.param.tradeMode")}</div>
           <div className="pv" style={{ fontSize: 13 }}>
-            Futures
+            {t("botDetail.mode.futures")}
           </div>
         </div>
         <div className="param">
-          <div className="pk">Stoploss</div>
+          <div className="pk">{t("botDetail.param.stoploss")}</div>
           <div className="pv">-6%</div>
         </div>
         <div className="param">
-          <div className="pk">Trailing Stop</div>
+          <div className="pk">{t("botDetail.param.trailingStop")}</div>
           <div className="pv">1.5%</div>
         </div>
         <div className="param">
-          <div className="pk">Protection</div>
+          <div className="pk">{t("botDetail.param.protection")}</div>
           <div className="pv" style={{ fontSize: 13 }}>
             {t("botDetail.protectionVal")}
           </div>
@@ -477,6 +515,7 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
         </button>
         <button className="btn btn-ghost btn-sm" onClick={goSettings}>
           {t("botDetail.advanced")}
+          <InlineIcon name="arrowRight" />
         </button>
       </div>
     </div>
@@ -486,6 +525,7 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
 /** AI Insights 面板：投研摘要 + 信号一致性。 */
 function AiPanel() {
   const t = useT();
+  const longSide = t("signals.side.long");
   return (
     <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
       <div className="panel card">
@@ -496,7 +536,10 @@ function AiPanel() {
           </Badge>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "6px 0 14px", borderBottom: "1px solid var(--line)" }}>
-          <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 24, color: "var(--brand)" }}>Trend ↑</div>
+          <div className="trend-label">
+            {t("botDetail.trendUp")}
+            <InlineIcon name="trendUp" />
+          </div>
           <div className="tiny muted">{t("botDetail.aiAligned")}</div>
         </div>
         <p style={{ fontSize: 13.5, color: "var(--text-dim)", lineHeight: 1.7, marginTop: 12 }}>
@@ -504,6 +547,7 @@ function AiPanel() {
         </p>
         <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} to="/ai-research">
           {t("botDetail.openFullReport")}
+          <InlineIcon name="arrowRight" />
         </Link>
       </div>
       <div className="panel card">
@@ -513,21 +557,23 @@ function AiPanel() {
         <div className="kv">
           <span className="k">{t("botDetail.aiRecommendation")}</span>
           <span className="v" style={{ color: "var(--brand)" }}>
-            Watch · 72%
+            {t("status.watch")} · 72%
           </span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.strategySignal")}</span>
-          <span className="v pos">Long</span>
+          <span className="v pos">{longSide}</span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.botCurrentSide")}</span>
-          <span className="v pos">Long · {t("botDetail.aligned")}</span>
+          <span className="v pos">
+            {longSide} · {t("botDetail.aligned")}
+          </span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.riskLevel")}</span>
           <span className="v" style={{ color: "var(--warn)" }}>
-            Medium
+            {t("strategy.riskMed")}
           </span>
         </div>
         <div className="kv">
@@ -586,7 +632,7 @@ function LogsPanel() {
     <div className="panel card">
       <div className="card-head">
         <h3>{t("botDetail.logs")}</h3>
-        <Seg options={[t("common.all"), "Trade", "Error"]} />
+        <Seg options={[t("common.all"), t("botDetail.logTrade"), t("botDetail.logError")]} />
       </div>
       <pre className="log">
         <span className="t">2026-06-06 10:30:02</span> <span className="i">INFO</span> Bot heartbeat OK · open_trades=2{"\n"}
@@ -597,7 +643,7 @@ function LogsPanel() {
         <span className="t">2026-06-06 08:15:33</span> <span className="w">WARN</span> Volatility above threshold · position size reduced{"\n"}
         <span className="t">2026-06-06 06:10:02</span> <span className="ok">TRADE</span> Entry filled BTC/USDT long 0.20 @ 66,980{"\n"}
         <span className="t">2026-06-06 02:00:00</span> <span className="i">INFO</span> Daily report generated · PnL +0.9%{"\n"}
-        <span className="t">2026-06-05 23:48:11</span> <span className="i">INFO</span> Trailing stop updated → 63,375
+        <span className="t">2026-06-05 23:48:11</span> <span className="i">INFO</span> Trailing stop updated - 63,375
       </pre>
     </div>
   );
@@ -676,26 +722,26 @@ export function BotDetailPage() {
   useReveal(contentRef);
   const t = useT();
 
-  // 页内 tab 状态自管：面板内「查看全部交易 →」「高级设置 →」按钮可直接 setTab 跳转。
+  // 页内 tab 状态自管：面板内按钮可直接 setTab 跳转。
   const [tab, setTab] = useState("overview");
 
   const items: TabItem[] = [
-    { key: "overview", label: "Overview", content: <OverviewPanel goTrades={() => setTab("trades")} /> },
-    { key: "trades", label: "Trades", content: <TradesPanel /> },
+    { key: "overview", label: t("botDetail.tab.overview"), content: <OverviewPanel goTrades={() => setTab("trades")} /> },
+    { key: "trades", label: t("botDetail.tab.trades"), content: <TradesPanel /> },
     {
       key: "positions",
       label: (
         <>
-          Positions <span className="pt-badge">2</span>
+          {t("botDetail.tab.positions")} <span className="pt-badge">2</span>
         </>
       ),
       content: <PositionsPanel />,
     },
-    { key: "config", label: "Strategy Config", content: <ConfigPanel goSettings={() => setTab("settings")} /> },
-    { key: "ai", label: "AI Insights", content: <AiPanel /> },
-    { key: "risk", label: "Risk", content: <RiskPanel /> },
-    { key: "logs", label: "Logs", content: <LogsPanel /> },
-    { key: "settings", label: "Settings", content: <SettingsPanel /> },
+    { key: "config", label: t("botDetail.tab.config"), content: <ConfigPanel goSettings={() => setTab("settings")} /> },
+    { key: "ai", label: t("botDetail.tab.ai"), content: <AiPanel /> },
+    { key: "risk", label: t("botDetail.tab.risk"), content: <RiskPanel /> },
+    { key: "logs", label: t("botDetail.tab.logs"), content: <LogsPanel /> },
+    { key: "settings", label: t("botDetail.tab.settings"), content: <SettingsPanel /> },
   ];
 
   return (

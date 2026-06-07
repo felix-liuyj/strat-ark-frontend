@@ -1,6 +1,11 @@
 /* Bot Detail 页面专属样式（scope 到 .pg-bot-detail，对应源 Bot Detail.html <style>） */
 .pg-bot-detail .bot-header { display:flex; align-items:center; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
 .pg-bot-detail .bot-header .bh-ico { width:52px;height:52px;border-radius:14px;background:rgba(59,130,246,.14);color:var(--blue-soft);display:grid;place-items:center;font-size:24px;font-weight:700;flex:none; }
+.pg-bot-detail .inline-svg-icon { width:16px; height:16px; flex:none; }
+.pg-bot-detail .bh-ico .inline-svg-icon { width:28px; height:28px; }
+.pg-bot-detail .btn .inline-svg-icon { margin-left:2px; }
+.pg-bot-detail .trend-label { display:inline-flex; align-items:center; gap:8px; font-family:var(--font-display); font-weight:800; font-size:24px; color:var(--brand); white-space:nowrap; }
+.pg-bot-detail .trend-label .inline-svg-icon { width:22px; height:22px; }
 .pg-bot-detail .ctl-btns { display:flex; gap:8px; margin-left:auto; flex-wrap:wrap; }
 .pg-bot-detail .estop { background:linear-gradient(180deg,#F87171,var(--danger)); color:#2a0606; font-weight:700; border:0; height:42px; padding:0 18px; border-radius:11px; display:inline-flex; align-items:center; gap:8px; cursor:pointer; box-shadow:0 8px 24px -10px rgba(239,68,68,.7); transition:transform .15s; }
 .pg-bot-detail .estop:hover { transform:translateY(-1px); }
