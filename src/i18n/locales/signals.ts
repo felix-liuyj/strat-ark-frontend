@@ -5,6 +5,7 @@
    ========================================================================= */
 export const dict = {
   zh: {
+    "signals.title": "Signal Center 信号中心",
     "signals.subtitle": "集中管理 AI、策略与外部来源生成的交易信号",
     "signals.modeDry": "Dry-run 模拟盘",
     "signals.newSignal": "+ 手动创建信号",
@@ -19,6 +20,9 @@ export const dict = {
     "signals.riskManual": "风控 / 人工",
     /* 状态流图例 */
     "signals.statusFlow": "状态流：",
+    "signals.flowGenerated": "已生成",
+    "signals.flowReviewed": "已复核",
+    "signals.flowRejectedExpired": "已拒绝 / 已过期",
     /* 工具栏 */
     "signals.searchPair": "搜索交易对…",
     "signals.side.long": "Long",
@@ -54,6 +58,7 @@ export const dict = {
       "信号需经风控审核与人工批准后方可被策略使用。批准信号不等于自动下单——是否进入实盘仍受 Live Mode 流程与风控规则约束。",
   },
   en: {
+    "signals.title": "Signal Center",
     "signals.subtitle": "Manage signals from AI, strategies and external sources in one place",
     "signals.modeDry": "Dry-run",
     "signals.newSignal": "+ New Signal",
@@ -66,6 +71,9 @@ export const dict = {
     "signals.toTrading": "To trading",
     "signals.riskManual": "Risk / Manual",
     "signals.statusFlow": "Status flow:",
+    "signals.flowGenerated": "Generated",
+    "signals.flowReviewed": "Reviewed",
+    "signals.flowRejectedExpired": "Rejected / Expired",
     "signals.searchPair": "Search a pair…",
     "signals.side.long": "Long",
     "signals.side.short": "Short",

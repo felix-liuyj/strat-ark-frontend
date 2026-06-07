@@ -8,6 +8,19 @@ import { Badge } from "@/components/Badge";
 import { TRADES, TRADE_FILTERS, TRADE_BOTS, type TradeFilter, type TradeRow } from "@/pages/trades/data";
 import "@/pages/trades/trades.css";
 
+const TRADE_FILTER_LABELS: Record<TradeFilter, string> = {
+  all: "trades.filterAll",
+  open: "trades.filterOpen",
+  closed: "trades.filterClosed",
+  profit: "trades.filterProfit",
+  loss: "trades.filterLoss",
+};
+
+const SIDE_LABELS = {
+  long: "signals.side.long",
+  short: "signals.side.short",
+} as const;
+
 /** 顶栏右侧：Dry-run 标签 + 导出 CSV。 */
 function TopbarActions() {
   const ui = useUI();
@@ -34,10 +47,10 @@ function TradeTableRow({ row }: { row: TradeRow }) {
     <tr className="row-hover">
       <td className="mono tiny">{row.time}</td>
       <td className="sym">{row.symbol}</td>
-      <td className={row.side === "Long" ? "pos" : "neg"}>{row.side}</td>
+      <td className={row.side === "long" ? "pos" : "neg"}>{t(SIDE_LABELS[row.side])}</td>
       <td className="tiny muted">{row.bot}</td>
       <td className="mono">{row.open}</td>
-      <td className={`mono ${row.close === "—" ? "muted" : ""}`.trim()}>{row.close}</td>
+      <td className={`mono ${row.close === "-" ? "muted" : ""}`.trim()}>{row.close}</td>
       <td className="mono">{row.qty}</td>
       <td className={`mono ${pos ? "pos" : "neg"}`}>
         {pos ? "+" : "-"}${Math.abs(row.pnl)} ({pos ? "+" : ""}
@@ -65,7 +78,7 @@ export function TradesPage() {
 
   const t = useT();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<TradeFilter>("trades.filterAll");
+  const [filter, setFilter] = useState<TradeFilter>("all");
   const [bots, setBots] = useState<Set<string>>(() => new Set(TRADE_BOTS));
 
   const toggleBot = (name: string) => {
@@ -82,10 +95,10 @@ export function TradesPage() {
       const matchQuery = t.symbol.toLowerCase().includes(query.trim().toLowerCase());
       const matchBot = bots.has(t.bot);
       let matchFilter = true;
-      if (filter === "trades.filterOpen") matchFilter = t.status === "open";
-      else if (filter === "trades.filterClosed") matchFilter = t.status === "closed";
-      else if (filter === "trades.filterProfit") matchFilter = t.pnl >= 0;
-      else if (filter === "trades.filterLoss") matchFilter = t.pnl < 0;
+      if (filter === "open") matchFilter = t.status === "open";
+      else if (filter === "closed") matchFilter = t.status === "closed";
+      else if (filter === "profit") matchFilter = t.pnl >= 0;
+      else if (filter === "loss") matchFilter = t.pnl < 0;
       return matchQuery && matchBot && matchFilter;
     });
   }, [query, filter, bots]);
@@ -141,7 +154,7 @@ export function TradesPage() {
                 role="button"
                 onClick={() => setFilter(f)}
               >
-                {t(f)}
+                {t(TRADE_FILTER_LABELS[f])}
               </span>
             ))}
           </div>

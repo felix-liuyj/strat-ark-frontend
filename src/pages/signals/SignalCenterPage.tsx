@@ -61,6 +61,37 @@ const STATUS_KEY: Record<Status, string> = {
 const dirCls = (d: Direction) => (d === "long" ? "pos" : d === "short" ? "neg" : "muted");
 const statusVar: Record<Status, BadgeVar> = { pending: "dry", approved: "run", executed: "blue", rejected: "neutral", expired: "neutral" };
 
+function MetricIcon({ className }: { className: string }) {
+  return (
+    <span className={`ic ${className}`} aria-hidden="true">
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+        <circle cx="5" cy="5" r="4" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
+function FlowArrow() {
+  return (
+    <span className="arr" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </svg>
+    </span>
+  );
+}
+
+function FlowDivider() {
+  return (
+    <span className="arr" aria-hidden="true">
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+        <circle cx="4" cy="4" r="1.6" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
 function StatusBadge({ status }: { status: Status }) {
   const t = useT();
   const dot = status === "approved" || status === "executed";
@@ -153,7 +184,14 @@ export function SignalCenterPage() {
       content: (
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <div className="fg"><label>{t("th.pair")}</label><input placeholder="BTC/USDT" /></div>
-          <div className="fg"><label>{t("th.side")}</label><select><option>Long</option><option>Short</option><option>Neutral</option></select></div>
+          <div className="fg">
+            <label>{t("th.side")}</label>
+            <select>
+              <option value="long">{t(DIR_KEY.long)}</option>
+              <option value="short">{t(DIR_KEY.short)}</option>
+              <option value="neutral">{t(DIR_KEY.neutral)}</option>
+            </select>
+          </div>
           <div className="fg"><label>{t("signals.entryPrice")}</label><input placeholder="68,100" /></div>
           <div className="fg"><label>{t("signals.confidencePct")}</label><input placeholder="70" /></div>
           <div className="fg"><label>{t("signals.stopLoss")}</label><input placeholder="66,500" /></div>
@@ -166,7 +204,7 @@ export function SignalCenterPage() {
   return (
     <>
       <Topbar
-        title="Signal Center"
+        title={t("signals.title")}
         subtitle={t("signals.subtitle")}
         right={
           <>
@@ -181,22 +219,22 @@ export function SignalCenterPage() {
       <div className="content pg-signals" ref={contentRef}>
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k"><span className="ic ico-amber">●</span>{t("signals.kpiPending")}</div>
+            <div className="m-k"><MetricIcon className="ico-amber" />{t("signals.kpiPending")}</div>
             <div className="m-v" style={{ color: "var(--warn)" }}><CountUp value={3} /></div>
             <div className="m-d">{t("signals.needApproval")}</div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
-            <div className="m-k"><span className="ic ico-green">●</span>{t("signals.kpiApprovedToday")}</div>
+            <div className="m-k"><MetricIcon className="ico-green" />{t("signals.kpiApprovedToday")}</div>
             <div className="m-v pos"><CountUp value={8} /></div>
             <div className="m-d">{t("signals.today")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k"><span className="ic ico-blue">●</span>{t("signals.kpiExecuted")}</div>
+            <div className="m-k"><MetricIcon className="ico-blue" />{t("signals.kpiExecuted")}</div>
             <div className="m-v"><CountUp value={5} /></div>
             <div className="m-d">{t("signals.toTrading")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
-            <div className="m-k"><span className="ic" style={{ background: "rgba(239,68,68,.12)", color: "var(--danger)" }}>●</span>{t("signals.kpiRejected")}</div>
+            <div className="m-k"><MetricIcon className="ico-red" />{t("signals.kpiRejected")}</div>
             <div className="m-v"><CountUp value={2} /></div>
             <div className="m-d">{t("signals.riskManual")}</div>
           </div>
@@ -204,12 +242,12 @@ export function SignalCenterPage() {
 
         <div className="flow-legend" data-rise data-order={3}>
           <span>{t("signals.statusFlow")}</span>
-          <span className="fl">Generated</span><span className="arr">→</span>
-          <span className="fl">Reviewed</span><span className="arr">→</span>
-          <span className="fl" style={{ color: "#86EFAC", borderColor: "rgba(34,197,94,.3)" }}>Approved</span><span className="arr">→</span>
-          <span className="fl" style={{ color: "#93C5FD", borderColor: "rgba(59,130,246,.3)" }}>Executed</span>
-          <span className="arr">·</span>
-          <span className="fl" style={{ color: "var(--text-mut)" }}>Rejected / Expired</span>
+          <span className="fl">{t("signals.flowGenerated")}</span><FlowArrow />
+          <span className="fl">{t("signals.flowReviewed")}</span><FlowArrow />
+          <span className="fl" style={{ color: "#86EFAC", borderColor: "rgba(34,197,94,.3)" }}>{t("status.approved")}</span><FlowArrow />
+          <span className="fl" style={{ color: "#93C5FD", borderColor: "rgba(59,130,246,.3)" }}>{t("status.executed")}</span>
+          <FlowDivider />
+          <span className="fl" style={{ color: "var(--text-mut)" }}>{t("signals.flowRejectedExpired")}</span>
         </div>
 
         <div className="toolbar" data-rise data-order={3}>
