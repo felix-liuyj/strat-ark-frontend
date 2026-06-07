@@ -5,6 +5,7 @@
    ========================================================================= */
 export const dict = {
   zh: {
+    "aiResearch.title": "AI Research Room",
     "aiResearch.subtitle": "多智能体协作投研会议室 · 结构化报告",
     "aiResearch.modeDry": "Dry-run 模拟盘",
     /* 左侧控制区 */
@@ -21,6 +22,9 @@ export const dict = {
     "aiResearch.atype.risk": "风险评估 Risk",
     /* 报告头 */
     "aiResearch.recommendation": "综合建议",
+    "aiResearch.marketTrendUp": "市场：趋势向上",
+    "aiResearch.riskMedium": "风险：中等",
+    "aiResearch.sourceAiStrategy": "来源：AI + Strategy",
     "aiResearch.updated1025": "更新 10:25",
     "aiResearch.confidence": "Confidence 信心",
     "aiResearch.entryZone": "Entry · 入场区间",
@@ -48,6 +52,19 @@ export const dict = {
     /* 结构化输出 */
     "aiResearch.structuredOutput": "Structured Output · 结构化 JSON",
     "aiResearch.auditable": "可审计",
+    "aiResearch.analyzing": "分析中…",
+    /* Agent 名称 */
+    "aiResearch.agentName.technical": "Technical Analyst",
+    "aiResearch.agentName.sentiment": "Sentiment Analyst",
+    "aiResearch.agentName.bull": "Bull Researcher",
+    "aiResearch.agentName.bear": "Bear Researcher",
+    "aiResearch.agentName.risk": "Risk Manager",
+    "aiResearch.agentName.portfolio": "Portfolio Manager",
+    /* Agent 立场 */
+    "aiResearch.stance.mildBull": "轻度看多",
+    "aiResearch.stance.caution": "谨慎",
+    "aiResearch.stance.medium": "中等",
+    "aiResearch.stance.position30": "30% 仓位",
     /* Agent 角色名 */
     "aiResearch.role.technical": "技术指标分析",
     "aiResearch.role.sentiment": "新闻 / 社交情绪",
@@ -81,6 +98,7 @@ export const dict = {
       "，不构成投资建议，也不保证收益结果。是否允许策略使用该信号需经风控审核与人工确认。加密资产交易具有较高风险，请审慎评估。",
   },
   en: {
+    "aiResearch.title": "AI Research Room",
     "aiResearch.subtitle": "Multi-agent research room · structured reports",
     "aiResearch.modeDry": "Dry-run",
     "aiResearch.symbol": "Symbol",
@@ -94,6 +112,9 @@ export const dict = {
     "aiResearch.atype.sentiment": "Sentiment",
     "aiResearch.atype.risk": "Risk",
     "aiResearch.recommendation": "Recommendation",
+    "aiResearch.marketTrendUp": "Market: Trend up",
+    "aiResearch.riskMedium": "Risk: Medium",
+    "aiResearch.sourceAiStrategy": "Source: AI + Strategy",
     "aiResearch.updated1025": "Updated 10:25",
     "aiResearch.confidence": "Confidence",
     "aiResearch.entryZone": "Entry",
@@ -116,6 +137,17 @@ export const dict = {
     "aiResearch.bear.p3": "The breakout lacks volume — risk of a fakeout.",
     "aiResearch.structuredOutput": "Structured Output",
     "aiResearch.auditable": "Auditable",
+    "aiResearch.analyzing": "Analyzing...",
+    "aiResearch.agentName.technical": "Technical Analyst",
+    "aiResearch.agentName.sentiment": "Sentiment Analyst",
+    "aiResearch.agentName.bull": "Bull Researcher",
+    "aiResearch.agentName.bear": "Bear Researcher",
+    "aiResearch.agentName.risk": "Risk Manager",
+    "aiResearch.agentName.portfolio": "Portfolio Manager",
+    "aiResearch.stance.mildBull": "Mild Bull",
+    "aiResearch.stance.caution": "Caution",
+    "aiResearch.stance.medium": "Medium",
+    "aiResearch.stance.position30": "30% Pos",
     "aiResearch.role.technical": "Technical indicators",
     "aiResearch.role.sentiment": "News / social sentiment",
     "aiResearch.role.bull": "Bull research",

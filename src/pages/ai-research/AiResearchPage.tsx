@@ -15,27 +15,54 @@ const ARC_PCT = 0.72;
 const TIMEFRAMES = ["15m", "1H", "4H", "1D"] as const;
 /** 分析类型 radio 选项（值为 i18n key，渲染处过 t）。 */
 const ATYPES = ["aiResearch.atype.full", "aiResearch.atype.technical", "aiResearch.atype.sentiment", "aiResearch.atype.risk"] as const;
+type StanceToken = "neutral" | "mildBull" | "long" | "caution" | "medium" | "position30";
 
 interface AgentDef {
   dot: string;
-  name: string;
+  nameKey: string;
   role: string;
   stanceClass: string;
   stanceStyle: React.CSSProperties;
-  stanceLabel: string;
+  stance: StanceToken;
   /** 正文按渲染时语言出文（含内联 <b> 分片）。 */
   body: (t: TFn) => React.ReactNode;
+}
+
+const STANCE_LABELS: Record<StanceToken, string> = {
+  neutral: "signals.side.neutral",
+  mildBull: "aiResearch.stance.mildBull",
+  long: "signals.side.long",
+  caution: "aiResearch.stance.caution",
+  medium: "aiResearch.stance.medium",
+  position30: "aiResearch.stance.position30",
+};
+
+function BtcIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} aria-hidden="true">
+      <circle cx="12" cy="12" r="8" />
+      <path d="M10 7v10M13.8 7.5c1.5.2 2.4.9 2.4 2s-.9 1.8-2.3 2M10 11.5h4.3c1.6 0 2.6.8 2.6 2.2 0 1.5-1 2.3-2.8 2.3H10M8.4 7h5M8.4 17h5" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
 }
 
 /** 右侧 6 个 Agent 卡片数据（与设计稿文案/顺序完全一致）。 */
 const AGENTS: AgentDef[] = [
   {
     dot: "var(--blue)",
-    name: "Technical Analyst",
+    nameKey: "aiResearch.agentName.technical",
     role: "aiResearch.role.technical",
     stanceClass: "",
     stanceStyle: { color: "var(--warn)", background: "rgba(245,158,11,.12)" },
-    stanceLabel: "Neutral",
+    stance: "neutral",
     body: (t) => (
       <>
         {t("aiResearch.agent.tech.pre")}<b>{t("aiResearch.agent.tech.bold")}</b>{t("aiResearch.agent.tech.suf")}
@@ -44,11 +71,11 @@ const AGENTS: AgentDef[] = [
   },
   {
     dot: "var(--brand)",
-    name: "Sentiment Analyst",
+    nameKey: "aiResearch.agentName.sentiment",
     role: "aiResearch.role.sentiment",
     stanceClass: "pos",
     stanceStyle: { background: "rgba(34,197,94,.12)" },
-    stanceLabel: "Mild Bull",
+    stance: "mildBull",
     body: (t) => (
       <>
         {t("aiResearch.agent.senti.pre")}<b>{t("aiResearch.agent.senti.bold")}</b>{t("aiResearch.agent.senti.suf")}
@@ -57,11 +84,11 @@ const AGENTS: AgentDef[] = [
   },
   {
     dot: "var(--success)",
-    name: "Bull Researcher",
+    nameKey: "aiResearch.agentName.bull",
     role: "aiResearch.role.bull",
     stanceClass: "pos",
     stanceStyle: { background: "rgba(34,197,94,.12)" },
-    stanceLabel: "Long",
+    stance: "long",
     body: (t) => (
       <>
         {t("aiResearch.agent.bull.pre")}<b>{t("aiResearch.agent.bull.bold")}</b>{t("aiResearch.agent.bull.suf")}
@@ -70,11 +97,11 @@ const AGENTS: AgentDef[] = [
   },
   {
     dot: "var(--danger)",
-    name: "Bear Researcher",
+    nameKey: "aiResearch.agentName.bear",
     role: "aiResearch.role.bear",
     stanceClass: "neg",
     stanceStyle: { background: "rgba(239,68,68,.12)" },
-    stanceLabel: "Caution",
+    stance: "caution",
     body: (t) => (
       <>
         {t("aiResearch.agent.bear.pre")}<b>{t("aiResearch.agent.bear.bold")}</b>{t("aiResearch.agent.bear.suf")}
@@ -83,11 +110,11 @@ const AGENTS: AgentDef[] = [
   },
   {
     dot: "var(--warn)",
-    name: "Risk Manager",
+    nameKey: "aiResearch.agentName.risk",
     role: "aiResearch.role.risk",
     stanceClass: "",
     stanceStyle: { color: "var(--warn)", background: "rgba(245,158,11,.12)" },
-    stanceLabel: "Medium",
+    stance: "medium",
     body: (t) => (
       <>
         {t("aiResearch.agent.risk.pre")}<b>{t("aiResearch.agent.risk.bold")}</b>{t("aiResearch.agent.risk.suf")}
@@ -96,11 +123,11 @@ const AGENTS: AgentDef[] = [
   },
   {
     dot: "var(--blue-soft)",
-    name: "Portfolio Manager",
+    nameKey: "aiResearch.agentName.portfolio",
     role: "aiResearch.role.portfolio",
     stanceClass: "",
     stanceStyle: { color: "#93C5FD", background: "rgba(59,130,246,.12)" },
-    stanceLabel: "30% Pos",
+    stance: "position30",
     body: (t) => (
       <>
         {t("aiResearch.agent.pm.pre")}<b>{t("aiResearch.agent.pm.bold")}</b>{t("aiResearch.agent.pm.suf")}
@@ -124,6 +151,7 @@ export function AiResearchPage() {
   const arcRef = useRef<SVGCircleElement>(null);
   const decisionRef = useRef<HTMLDivElement>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const fallbackRef = useRef<number | null>(null);
 
   /** 复刻原 runAnalysis：逐个 Agent 进入分析态→揭示结论，结尾重绘信心环与综合建议。 */
   const runAnalysis = () => {
@@ -131,8 +159,16 @@ export function AiResearchPage() {
     if (reduce || running) return;
     setRunning(true);
     tlRef.current?.kill();
+    if (fallbackRef.current) window.clearTimeout(fallbackRef.current);
 
-    const tl = gsap.timeline({ onComplete: () => setRunning(false) });
+    const finishRun = () => {
+      if (fallbackRef.current) window.clearTimeout(fallbackRef.current);
+      fallbackRef.current = null;
+      setAnalyzing(new Set());
+      setRunning(false);
+    };
+
+    const tl = gsap.timeline({ onComplete: finishRun });
     AGENTS.forEach((_, i) => {
       const card = agentRefs.current[i];
       const body = card?.querySelector<HTMLElement>(".ac-body");
@@ -160,6 +196,7 @@ export function AiResearchPage() {
       }
     }, AGENTS.length * 0.34 + 0.4);
     tlRef.current = tl;
+    fallbackRef.current = window.setTimeout(finishRun, AGENTS.length * 340 + 2200);
   };
 
   // 首次加载后自动跑一次（与原型一致，延迟 650ms；reduced-motion 时跳过）。
@@ -169,6 +206,7 @@ export function AiResearchPage() {
     const t = setTimeout(runAnalysis, 650);
     return () => {
       clearTimeout(t);
+      if (fallbackRef.current) window.clearTimeout(fallbackRef.current);
       tlRef.current?.kill();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,7 +215,7 @@ export function AiResearchPage() {
   return (
     <>
       <Topbar
-        title="AI Research Room"
+        title={t("aiResearch.title")}
         subtitle={t("aiResearch.subtitle")}
         right={
           <>
@@ -201,12 +239,12 @@ export function AiResearchPage() {
             <div className="ctrl-blk">
               <label>{t("aiResearch.symbol")}</label>
               <div className="sym-select">
-                <span className="sy-ic">₿</span>
+                <span className="sy-ic"><BtcIcon /></span>
                 <div>
                   <div className="sy-nm">BTC/USDT</div>
                   <div className="sy-px">$68,610 · +1.4%</div>
                 </div>
-                <span className="chev">▾</span>
+                <span className="chev"><ChevronDownIcon /></span>
               </div>
             </div>
             <div className="ctrl-blk">
@@ -241,28 +279,28 @@ export function AiResearchPage() {
               <div className="hist-item">
                 <div>
                   <div className="ht">BTC/USDT · 1H</div>
-                  <div className="hd">10:25 · Watch</div>
+                  <div className="hd">10:25 · {t("status.watch")}</div>
                 </div>
                 <span className="hc" style={{ color: "var(--brand)" }}>72%</span>
               </div>
               <div className="hist-item">
                 <div>
                   <div className="ht">ETH/USDT · 1H</div>
-                  <div className="hd">09:40 · Long</div>
+                  <div className="hd">09:40 · {t("signals.side.long")}</div>
                 </div>
                 <span className="hc pos">64%</span>
               </div>
               <div className="hist-item">
                 <div>
                   <div className="ht">SOL/USDT · 4H</div>
-                  <div className="hd">08:55 · Avoid</div>
+                  <div className="hd">08:55 · {t("market.signal.avoid")}</div>
                 </div>
                 <span className="hc neg">38%</span>
               </div>
               <div className="hist-item">
                 <div>
                   <div className="ht">BTC/USDT · 4H</div>
-                  <div className="hd">{t("aiResearch.yesterday")} · Long</div>
+                  <div className="hd">{t("aiResearch.yesterday")} · {t("signals.side.long")}</div>
                 </div>
                 <span className="hc pos">69%</span>
               </div>
@@ -276,14 +314,14 @@ export function AiResearchPage() {
                 <div className="rh-main">
                   <div className="rep-pair">
                     <span className="mono">BTC/USDT · 1H</span>
-                    <span className="badge badge-neutral" style={{ height: 22 }}>Market: Trend Up ↑</span>
+                    <span className="badge badge-neutral" style={{ height: 22 }}>{t("aiResearch.marketTrendUp")}</span>
                   </div>
                   <div className="rep-decision" ref={decisionRef} style={{ color: "var(--warn)" }}>
-                    Watch<small>{t("aiResearch.recommendation")}</small>
+                    {t("status.watch")}<small>{t("aiResearch.recommendation")}</small>
                   </div>
                   <div className="rep-tags">
-                    <span className="badge badge-warn"><span className="dot" />Risk: Medium</span>
-                    <span className="badge badge-dry"><span className="dot" />Source: AI + Strategy</span>
+                    <span className="badge badge-warn"><span className="dot" />{t("aiResearch.riskMedium")}</span>
+                    <span className="badge badge-dry"><span className="dot" />{t("aiResearch.sourceAiStrategy")}</span>
                     <span className="badge badge-neutral">{t("aiResearch.updated1025")}</span>
                   </div>
                 </div>
@@ -389,7 +427,7 @@ export function AiResearchPage() {
           <div className="agents-col">
             {AGENTS.map((a, i) => (
               <div
-                key={a.name}
+                key={a.nameKey}
                 className={`agent-card ${analyzing.has(i) ? "analyzing" : ""}`.trim()}
                 data-rise
                 data-order={i + 1}
@@ -400,17 +438,17 @@ export function AiResearchPage() {
                 <div className="ac-head">
                   <span className="ac-dot" style={{ background: a.dot }} />
                   <div>
-                    <div className="ac-name">{a.name}</div>
+                    <div className="ac-name">{t(a.nameKey)}</div>
                     <div className="ac-role">{t(a.role)}</div>{/* a.role 已是 i18n key */}
                   </div>
                   <span className={`ac-stance ${a.stanceClass}`.trim()} style={a.stanceStyle}>
-                    {a.stanceLabel}
+                    {t(STANCE_LABELS[a.stance])}
                   </span>
                 </div>
                 <div className="ac-body">{a.body(t)}</div>
                 {analyzing.has(i) && (
                   <div className="ac-loading">
-                    <span>Analyzing…</span>
+                    <span>{t("aiResearch.analyzing")}</span>
                     <span className="bar">
                       <i />
                     </span>
