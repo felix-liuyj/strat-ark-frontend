@@ -119,11 +119,11 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
     return (
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <div className="fg" style={{ gridColumn: "1/-1" }}>
-          <label>Bot Token</label>
+          <label>{t("notif.cfgBotToken")}</label>
           <input type="password" defaultValue="bot••••••••:AA••••" />
         </div>
         <div className="fg">
-          <label>Chat ID</label>
+          <label>{t("notif.cfgChatId")}</label>
           <input defaultValue="@stratark_alex" />
         </div>
         <div className="fg">
@@ -154,7 +154,7 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
     return (
       <div className="form-grid">
         <div className="fg">
-          <label>Webhook URL</label>
+          <label>{t("notif.cfgWebhookUrl")}</label>
           <input defaultValue="https://discord.com/api/webhooks/••••" />
         </div>
         <div className="fg">

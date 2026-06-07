@@ -87,6 +87,8 @@ export const dict = {
     "notif.cfgFreqWeekly": "每周摘要",
     "notif.cfgDigestTime": "摘要时间",
     /* Telegram 渠道配置 */
+    "notif.cfgBotToken": "Bot Token",
+    "notif.cfgChatId": "Chat ID",
     "notif.cfgMsgFormat": "消息格式",
     "notif.cfgFormatCompact": "精简",
     "notif.cfgFormatDetailed": "详细",
@@ -94,6 +96,7 @@ export const dict = {
     "notif.cfgLarkWebhook": "群机器人 Webhook",
     "notif.cfgSigningSecret": "签名密钥",
     /* Discord 渠道配置 */
+    "notif.cfgWebhookUrl": "Webhook URL",
     "notif.cfgUsernameOverride": "用户名覆盖",
     /* Slack 渠道配置 */
     "notif.cfgSlackWebhook": "Slack Webhook",
@@ -187,11 +190,14 @@ export const dict = {
     "notif.cfgFreqDaily": "Daily digest",
     "notif.cfgFreqWeekly": "Weekly digest",
     "notif.cfgDigestTime": "Digest time",
+    "notif.cfgBotToken": "Bot Token",
+    "notif.cfgChatId": "Chat ID",
     "notif.cfgMsgFormat": "Message format",
     "notif.cfgFormatCompact": "Compact",
     "notif.cfgFormatDetailed": "Detailed",
     "notif.cfgLarkWebhook": "Bot Webhook",
     "notif.cfgSigningSecret": "Signing secret",
+    "notif.cfgWebhookUrl": "Webhook URL",
     "notif.cfgUsernameOverride": "Username override",
     "notif.cfgSlackWebhook": "Slack Webhook",
     "notif.cfgSlackChannel": "Slack Channel",

@@ -257,21 +257,21 @@ export function BotWizardPage() {
               </div>
               <div className="form-grid" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
                 <div className="fg">
-                  <label>Stake Currency</label>
+                  <label>{t("botWizard.stakeCurrency")}</label>
                   <select defaultValue="USDT">
                     <option>USDT</option>
                   </select>
                 </div>
                 <div className="fg">
-                  <label>Stake Amount</label>
+                  <label>{t("botWizard.stakeAmount")}</label>
                   <input defaultValue="1,000" />
                 </div>
                 <div className="fg">
-                  <label>Max Open Trades</label>
+                  <label>{t("botWizard.maxOpenTrades")}</label>
                   <input defaultValue="3" />
                 </div>
                 <div className="fg">
-                  <label>Timeframe</label>
+                  <label>{t("botWizard.timeframe")}</label>
                   <select defaultValue="15m">
                     <option>15m</option>
                     <option>5m</option>
@@ -279,11 +279,11 @@ export function BotWizardPage() {
                   </select>
                 </div>
                 <div className="fg">
-                  <label>Stoploss</label>
+                  <label>{t("botWizard.stoploss")}</label>
                   <input defaultValue="-6%" />
                 </div>
                 <div className="fg">
-                  <label>Trailing Stop</label>
+                  <label>{t("botWizard.trailingStop")}</label>
                   <input defaultValue="1.5%" />
                 </div>
               </div>
