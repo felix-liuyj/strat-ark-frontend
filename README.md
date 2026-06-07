@@ -75,7 +75,7 @@ strat-ark-frontend/
 ├── src/
 │   ├── main.tsx              # 入口（BrowserRouter → AuthProvider → UIProvider → App）
 │   ├── App.tsx              # 路由表（含 RequireAdmin 管理员守卫）
-│   ├── config/env.ts        # 前端环境变量唯一入口（标题 / API / base / 默认语言 / 默认主题）
+│   ├── config/             # env.ts（环境变量唯一入口）+ api-client.ts（统一 API 请求入口）
 │   ├── auth/auth.tsx        # Mock 鉴权：三角色账号 / 当前用户 / 套餐（useSyncExternalStore + localStorage）
 │   ├── subscription/        # 订阅模拟：plans.ts（套餐目录）+ useSubscription.ts
 │   ├── theme/theme.ts       # 主题（深 / 浅 / 自动），对接 index.html 主题预解析脚本
