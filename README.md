@@ -55,6 +55,7 @@ npm run dev        # http://localhost:3000
 npm run build      # tsc --noEmit + vite 生产构建
 npm run typecheck  # 仅类型检查
 npm run preview    # 预览生产构建
+npm run dev:public # 公网调试用 Vite dev，适合宝塔 Node 服务初期联调
 npm start          # 以 Node 静态服务托管 dist，供宝塔 Node 网站服务使用
 ```
 
@@ -160,6 +161,10 @@ strat-ark-frontend/
 | `VITE_DEFAULT_THEME` | `dark` | 首次访问默认主题，支持 `dark` / `light` / `auto` |
 | `VITE_DEV_HOST` | `0.0.0.0` | `npm run dev` host |
 | `VITE_DEV_PORT` | `3000` | `npm run dev` port |
+| `VITE_ALLOWED_HOSTS` | `sta.cambria-tech.com` | Vite dev / preview 允许访问的公网 Host，多个用逗号分隔 |
+| `VITE_DEV_HMR_PROTOCOL` | `wss` | 公网 HTTPS 反代 Vite dev 时的 HMR 协议 |
+| `VITE_DEV_HMR_HOST` | `sta.cambria-tech.com` | 公网 HTTPS 反代 Vite dev 时的 HMR Host |
+| `VITE_DEV_HMR_CLIENT_PORT` | `443` | 公网 HTTPS 反代 Vite dev 时浏览器连接的 HMR 端口 |
 | `VITE_PREVIEW_HOST` | `0.0.0.0` | `npm run preview` host |
 | `VITE_PREVIEW_PORT` | `3000` | `npm run preview` port |
 | `HOST` | `0.0.0.0` | `npm start` 生产静态服务监听地址 |
@@ -185,14 +190,15 @@ React 18 · TypeScript（strict）· Vite 6 · React Router 6 · GSAP + @gsap/re
 
 ## 宝塔 Node 网站服务部署
 
-宝塔 Node 网站服务不要使用 `npm run dev` 作为线上启动命令。`npm run dev` 会暴露 Vite dev server，页面会加载 `/@vite/client`、`/src/main.tsx`、`/node_modules/.vite/deps/*`，公网域名下容易出现依赖 404 或 Cloudflare 脚本改写问题。
+初期联调可以使用 Vite dev server，但宝塔需要按公网反代方式配置，避免 Cloudflare / 浏览器缓存旧的 Vite 预构建依赖。
+
+### 初期联调：Vite dev
 
 推荐配置：
 
 ```sh
 npm ci
-npm run build
-npm start
+npm run dev:public
 ```
 
 宝塔面板配置：
@@ -202,18 +208,35 @@ npm start
 | Node 版本 | 20.x |
 | 项目目录 | `strat-ark-frontend` |
 | 安装命令 | `npm ci` |
-| 构建命令 | `npm run build` |
-| 启动命令 | `npm start` |
+| 构建命令 | 留空 |
+| 启动命令 | `npm run dev:public` |
 | 监听端口 | 与环境变量 `PORT` 一致，例如 `3000` |
-| 运行环境变量 | `HOST=0.0.0.0`、`PORT=3000`、`VITE_API_BASE_URL=https://<后端域名>` |
+| 运行环境变量 | `VITE_DEV_HOST=0.0.0.0`、`VITE_DEV_PORT=3000`、`VITE_ALLOWED_HOSTS=sta.cambria-tech.com`、`VITE_DEV_HMR_PROTOCOL=wss`、`VITE_DEV_HMR_HOST=sta.cambria-tech.com`、`VITE_DEV_HMR_CLIENT_PORT=443`、`VITE_API_BASE_URL=https://<后端域名>` |
 
-部署后检查线上 HTML：
+Vite dev 模式下页面会出现 `/@vite/client` 和 `/src/main.tsx`，这是预期；但 `/node_modules/.vite/deps/*` 不应 404。当前配置已处理三点：
+
+- `server.allowedHosts` 允许 `sta.cambria-tech.com`。
+- `npm run dev` / `npm run dev:public` 使用 `vite --force`，启动时重新生成 `.vite/deps`。
+- dev 响应头使用 `no-store`，避免 Cloudflare 或浏览器缓存旧依赖文件。
+
+调试检查：
 
 ```sh
-curl -fsS https://sta.cambria-tech.com/ | grep -E '/@vite/client|/src/main|/node_modules/.vite|/assets/'
+curl -fsS https://sta.cambria-tech.com/src/main.tsx | grep '/node_modules/.vite/deps'
+curl -I 'https://sta.cambria-tech.com/node_modules/.vite/deps/react.js'
 ```
 
-正确结果只应出现 `/assets/...`；如果仍出现 `/@vite/client` 或 `/src/main.tsx`，说明宝塔仍在启动开发服务或网站根目录仍指向源码入口。
+### 稳定展示：生产静态服务
+
+调试阶段结束后再切到生产静态服务：
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+宝塔启动命令改为 `npm start`，端口使用 `PORT`。生产静态服务下线上 HTML 只应出现 `/assets/...`，不应出现 `/@vite/client` 或 `/src/main.tsx`。
 
 ## 联系方式
 

@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --force",
+    "dev:public": "vite --force --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",
     "i18n:check": "node scripts/check-i18n.mjs",
     "preview": "vite preview",

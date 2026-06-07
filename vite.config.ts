@@ -3,6 +3,11 @@ import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 
 const DEFAULT_ALLOWED_HOSTS = ["sta.cambria-tech.com"];
+const DEV_SERVER_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Expires: "0",
+  Pragma: "no-cache",
+};
 
 function readPort(value: string | undefined, fallback: number): number {
   const port = Number(value);
@@ -22,6 +27,20 @@ function readBase(value: string | undefined): string {
 function readAllowedHosts(value: string | undefined): string[] {
   const hosts = value?.split(",").map((host) => host.trim()).filter(Boolean) ?? [];
   return Array.from(new Set([...DEFAULT_ALLOWED_HOSTS, ...hosts]));
+}
+
+function readOptionalPort(value: string | undefined): number | undefined {
+  const port = Number(value);
+  return Number.isInteger(port) && port > 0 ? port : undefined;
+}
+
+function readHmr(env: Record<string, string>): { protocol?: string; host?: string; clientPort?: number } | undefined {
+  const hmr = {
+    protocol: env.VITE_DEV_HMR_PROTOCOL?.trim() || undefined,
+    host: env.VITE_DEV_HMR_HOST?.trim() || undefined,
+    clientPort: readOptionalPort(env.VITE_DEV_HMR_CLIENT_PORT),
+  };
+  return Object.values(hmr).some(Boolean) ? hmr : undefined;
 }
 
 function htmlEnvPlugin(env: Record<string, string>): Plugin {
@@ -63,10 +82,13 @@ export default defineConfig(({ mode }) => {
       port: readPort(env.VITE_DEV_PORT, 3000),
       host: readHost(env.VITE_DEV_HOST),
       allowedHosts: readAllowedHosts(env.VITE_ALLOWED_HOSTS),
+      headers: DEV_SERVER_HEADERS,
+      hmr: readHmr(env),
     },
     preview: {
       port: readPort(env.VITE_PREVIEW_PORT, 3000),
       host: readHost(env.VITE_PREVIEW_HOST),
+      allowedHosts: readAllowedHosts(env.VITE_ALLOWED_HOSTS),
     },
   };
 });
