@@ -18,6 +18,7 @@
 - [与后端对接](#与后端对接)
 - [技术栈](#技术栈)
 - [文档与部署](#文档与部署)
+- [宝塔 Node 网站服务部署](#宝塔-node-网站服务部署)
 - [联系方式](#联系方式)
 
 ## 快速开始
@@ -54,6 +55,7 @@ npm run dev        # http://localhost:3000
 npm run build      # tsc --noEmit + vite 生产构建
 npm run typecheck  # 仅类型检查
 npm run preview    # 预览生产构建
+npm start          # 以 Node 静态服务托管 dist，供宝塔 Node 网站服务使用
 ```
 
 ## 演示账号
@@ -160,6 +162,8 @@ strat-ark-frontend/
 | `VITE_DEV_PORT` | `3000` | `npm run dev` port |
 | `VITE_PREVIEW_HOST` | `0.0.0.0` | `npm run preview` host |
 | `VITE_PREVIEW_PORT` | `3000` | `npm run preview` port |
+| `HOST` | `0.0.0.0` | `npm start` 生产静态服务监听地址 |
+| `PORT` | `3000` | `npm start` 生产静态服务监听端口 |
 
 - **鉴权**：将 `auth/auth.tsx` 的状态读写（`readCurrentId` / `writeState` 等）换为 API 调用，组件侧 `useAuth` 接口不变。
 - **数据**：各页面的 `data.ts` 静态示例数据替换为接口请求，对应后端业务域见上表。
@@ -178,6 +182,38 @@ React 18 · TypeScript（strict）· Vite 6 · React Router 6 · GSAP + @gsap/re
   - `docker-compose.yml` — base：postgres + redis + backend + frontend
   - `docker-compose.engines.yml` — Freqtrade 执行引擎独立编排，已按生产全面加固（非 root / read_only / 资源限制等），可单跑 `docker compose -f docker-compose.engines.yml up -d`
   - `docker-compose.prod.yml` — 主栈生产化 override，经 `include` 自动引入 Freqtrade，并直接部署 `tradingagents-api` API 服务（`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`）
+
+## 宝塔 Node 网站服务部署
+
+宝塔 Node 网站服务不要使用 `npm run dev` 作为线上启动命令。`npm run dev` 会暴露 Vite dev server，页面会加载 `/@vite/client`、`/src/main.tsx`、`/node_modules/.vite/deps/*`，公网域名下容易出现依赖 404 或 Cloudflare 脚本改写问题。
+
+推荐配置：
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+宝塔面板配置：
+
+| 配置项 | 建议值 |
+|---|---|
+| Node 版本 | 20.x |
+| 项目目录 | `strat-ark-frontend` |
+| 安装命令 | `npm ci` |
+| 构建命令 | `npm run build` |
+| 启动命令 | `npm start` |
+| 监听端口 | 与环境变量 `PORT` 一致，例如 `3000` |
+| 运行环境变量 | `HOST=0.0.0.0`、`PORT=3000`、`VITE_API_BASE_URL=https://<后端域名>` |
+
+部署后检查线上 HTML：
+
+```sh
+curl -fsS https://sta.cambria-tech.com/ | grep -E '/@vite/client|/src/main|/node_modules/.vite|/assets/'
+```
+
+正确结果只应出现 `/assets/...`；如果仍出现 `/@vite/client` 或 `/src/main.tsx`，说明宝塔仍在启动开发服务或网站根目录仍指向源码入口。
 
 ## 联系方式
 
