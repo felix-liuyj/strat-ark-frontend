@@ -36,12 +36,24 @@ function htmlEnvPlugin(env: Record<string, string>): Plugin {
   };
 }
 
+function cloudflareModuleScriptPlugin(): Plugin {
+  return {
+    name: "stratark-cloudflare-module-script",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        return html.replaceAll("<script type=\"module\"", "<script type=\"module\" data-cfasync=\"false\"");
+      },
+    },
+  };
+}
+
 // StratArk 前端：React 18 + Vite 6。端口、host、base 均可由 .env 覆盖。
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   return {
     base: readBase(env.VITE_BASE_PATH),
-    plugins: [react(), htmlEnvPlugin(env)],
+    plugins: [react(), htmlEnvPlugin(env), cloudflareModuleScriptPlugin()],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
