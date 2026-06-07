@@ -35,6 +35,8 @@ docker compose exec backend python -m scripts.seed   # 后端演示账号 + 内�
 - 后端 API 文档：<http://localhost:8000/docs>
 
 > 前端镜像为 Vite 构建 → nginx 静态托管，API 基址经 build arg `VITE_API_BASE_URL` 注入（默认 `http://localhost:8000`）。
+>
+> 生产编排（叠加 Freqtrade / TradingAgents 两个引擎）：`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`，详见[文档与部署](#文档与部署)。
 
 ### 方式二：本地开发
 
@@ -153,7 +155,9 @@ React 18 · TypeScript（strict）· Vite 6 · React Router 6 · GSAP + @gsap/re
 
 - 本地预览：`npm run build && npm run preview`
 - 容器化：[`Dockerfile`](Dockerfile)（`node:20` 构建 → `nginx:alpine` 托管），[`nginx.conf`](nginx.conf) 提供 SPA history 回退与静态资源缓存
-- 全栈编排：仓库上层根目录 `docker-compose.yml`（postgres + redis + backend + frontend）
+- 全栈编排（仓库上层根目录，base + 生产 override）：
+  - `docker-compose.yml` — base：postgres + redis + backend + frontend
+  - `docker-compose.prod.yml` — 生产叠加 Freqtrade 执行引擎 / TradingAgents 投研引擎与生产化配置（`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`）
 
 ## 联系方式
 
