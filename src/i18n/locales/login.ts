@@ -5,7 +5,7 @@
    ========================================================================= */
 export const dict = {
   zh: {
-    "login.eyebrow": "AI Crypto Trading Platform",
+    "login.eyebrow": "AI 加密交易平台",
     "login.heroTitle1": "以 AI 投研与量化策略，",
     "login.heroTitle2": "稳健穿越加密市场",
     "login.heroSub": "集成多智能体市场分析、策略回测、交易机器人与风控中心，为加密资产交易提供从研究到执行的一体化平台。",
@@ -17,8 +17,8 @@ export const dict = {
     "login.welcome": "欢迎回来",
     "login.subtitle": "登录以进入你的交易控制台。",
     "login.emailLogin": "或使用邮箱登录",
-    "login.email": "邮箱 Email",
-    "login.password": "密码 Password",
+    "login.email": "邮箱",
+    "login.password": "密码",
     "login.remember": "记住我",
     "login.forgot": "忘记密码？",
     "login.submit": "登录并进入控制台",
@@ -26,7 +26,7 @@ export const dict = {
     "login.trial": "申请试用",
     "login.demoAccounts": "演示账号 · 一键登录",
     "login.riskNote":
-      "加密资产交易具有较高风险。本平台提供 AI 投研、回测与风控工具，不构成投资建议，也不保证收益。API Key 加密存储、不明文显示。",
+      "加密资产交易具有较高风险。本平台提供 AI 投研、回测与风控工具，不构成投资建议，也不保证收益。API 密钥加密存储、不明文显示。",
   },
   en: {
     "login.eyebrow": "AI Crypto Trading Platform",

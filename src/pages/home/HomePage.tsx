@@ -81,11 +81,11 @@ function SiteFooter() {
               {col.links.map((lnk) =>
                 lnk.href.startsWith("#") ? (
                   <a key={lnk.label} href={lnk.href}>
-                    {lnk.label.startsWith("home.") ? t(lnk.label) : lnk.label}
+                    {lnk.label.includes(".") ? t(lnk.label) : lnk.label}
                   </a>
                 ) : (
                   <Link key={lnk.label} to={lnk.href}>
-                    {lnk.label.startsWith("home.") ? t(lnk.label) : lnk.label}
+                    {lnk.label.includes(".") ? t(lnk.label) : lnk.label}
                   </Link>
                 ),
               )}

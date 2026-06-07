@@ -82,7 +82,7 @@ export function AiRoomSection() {
       <div className="container airoom-inner">
         <div className="airoom-copy">
           <span className="eyebrow" data-reveal>
-            AI Research Room
+            {t("home.aiRoom.eyebrow")}
           </span>
           <h2 className="sec-title" data-reveal>
             {t("home.aiRoom.title1")}
@@ -138,7 +138,7 @@ export function AiRoomSection() {
             <div className="air-zones">
               {AIR_ZONES.map((z) => (
                 <div className="zone" key={z.label}>
-                  <span>{z.label}</span>
+                  <span>{t(z.label)}</span>
                   <b className={`mono ${z.tone ?? ""}`.trim()}>{z.value}</b>
                 </div>
               ))}
@@ -147,7 +147,7 @@ export function AiRoomSection() {
               {AIR_AGENTS.map((a) => (
                 <div className="agent" data-agent key={a.name}>
                   <span className="ag-dot" style={{ background: a.color }} />
-                  {a.name}
+                  {t(a.name)}
                   <small>{t(a.note)}</small>
                 </div>
               ))}
@@ -229,7 +229,7 @@ export function ArchSection() {
           {ARCH_NODES.map((n, i) => (
             <Fragment key={n.name}>
               <div className="arch-node panel" data-stagger>
-                <span className="an-tag">{n.tag}</span>
+                <span className="an-tag">{t(n.tag)}</span>
                 <b>{n.name}</b>
                 <p>{t(n.desc)}</p>
               </div>

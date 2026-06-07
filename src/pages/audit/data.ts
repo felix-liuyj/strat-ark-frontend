@@ -40,14 +40,14 @@ export const AV: Record<string, [string, string]> = {
   "api-bot": ["API", "api"],
 };
 
-/** meta 字段标签映射（值为 i18n key；2FA / Request ID / API Key / Tokens 等英文标签保持原值）。 */
+/** meta 字段标签映射（值为 i18n key；代码值和原始审计值由渲染处原样展示）。 */
 export const META_LABELS: Record<string, string> = {
   reason: "audit.metaReason",
   rule: "audit.metaRule",
   before: "audit.metaBefore",
   after: "audit.metaAfter",
   "2fa": "2FA",
-  request: "Request ID",
+  request: "audit.metaRequestId",
   action: "audit.metaAction",
   bot: "audit.metaBot",
   mode: "audit.metaMode",
@@ -57,14 +57,14 @@ export const META_LABELS: Record<string, string> = {
   report: "audit.metaReport",
   confidence: "audit.metaConfidence",
   decision: "audit.metaDecision",
-  tokens: "Tokens",
+  tokens: "audit.metaTokens",
   latency: "audit.metaLatency",
   size: "audit.metaSize",
   pnl: "audit.metaPnl",
   price: "audit.metaPrice",
   field: "audit.metaField",
   approval: "audit.metaApproval",
-  key: "API Key",
+  key: "audit.metaApiKey",
   scope: "audit.metaScope",
   provider: "audit.metaProvider",
   device: "audit.metaDevice",

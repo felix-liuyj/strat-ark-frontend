@@ -6,15 +6,15 @@
 export const dict = {
   zh: {
     /* 顶栏 */
-    "risk.title": "Risk Center 风控中心",
+    "risk.title": "风控中心",
     "risk.subtitle": "将风险约束置于收益追求之前 · 多层风控拦截",
-    "risk.modeDry": "Dry-run 模拟盘",
+    "risk.modeDry": "模拟盘",
     "risk.editRules": "编辑规则",
     /* 编辑风控规则弹窗 */
     "risk.editTitle": "编辑风控规则",
-    "risk.editSubtitle": "调整后对全部 Bot 即时生效",
+    "risk.editSubtitle": "调整后对全部机器人即时生效",
     "risk.saveRules": "保存规则",
-    "risk.savedToast": "风控规则已更新 · 已下发全部 Bot",
+    "risk.savedToast": "风控规则已更新 · 已下发全部机器人",
     "risk.dailyLossCap": "每日亏损上限 %",
     "risk.maxDrawdown": "最大回撤 %",
     "risk.maxPosition": "单笔最大仓位 %",
@@ -25,8 +25,8 @@ export const dict = {
     "risk.volatilityFilter": "波动率过滤",
     "risk.liquidityFilter": "流动性过滤",
     /* 总体风险概览 */
-    "risk.overall": "Overall Risk · 总体风险",
-    "risk.systemNormal": "系统正常 · Normal",
+    "risk.overall": "总体风险",
+    "risk.systemNormal": "系统正常",
     "risk.pendingAlerts": "0 待处理告警",
     "risk.todayLoss": "今日亏损",
     "risk.accountDrawdown": "账户回撤",
@@ -34,8 +34,8 @@ export const dict = {
     /* 风控分层卡 */
     "risk.levelAccount": "账户级风险",
     "risk.levelAccountSub": "权益、回撤、总敞口",
-    "risk.levelBot": "Bot 级风险",
-    "risk.levelBotSub": "3 个 Bot 全部正常",
+    "risk.levelBot": "机器人级风险",
+    "risk.levelBotSub": "3 个机器人全部正常",
     "risk.levelStrategy": "策略级风险",
     "risk.levelStrategySub": "Donchian 接近回撤阈值",
     "risk.levelPosition": "持仓级风险",
@@ -45,7 +45,7 @@ export const dict = {
     "risk.levelSignal": "AI 信号级风险",
     "risk.levelSignalSub": "置信度过滤、新闻风险",
     /* 风控规则表 */
-    "risk.rules": "Risk Rules · 风控规则",
+    "risk.rules": "风控规则",
     "risk.currentLimit": "当前 / 限额",
     "risk.ruleOn": "开启",
     "risk.ruleDailyLoss": "每日亏损上限",
@@ -57,7 +57,7 @@ export const dict = {
     "risk.ruleVolatility": "波动率过滤",
     "risk.ruleLiquidity": "流动性过滤",
     /* 触发记录 */
-    "risk.events": "Risk Events · 触发记录",
+    "risk.events": "触发记录",
     "risk.evVolatility": "波动率过滤触发",
     "risk.evVolatilityDesc": "SOL/USDT 波动异常，仓位下调 50%",
     "risk.evRejected": "信号被拒绝",

@@ -5,15 +5,15 @@
    ========================================================================= */
 export const dict = {
   zh: {
-    "signals.title": "Signal Center 信号中心",
+    "signals.title": "信号中心",
     "signals.subtitle": "集中管理 AI、策略与外部来源生成的交易信号",
-    "signals.modeDry": "Dry-run 模拟盘",
+    "signals.modeDry": "模拟盘",
     "signals.newSignal": "+ 手动创建信号",
     /* KPI 指标卡 */
-    "signals.kpiPending": "Pending · 待审核",
-    "signals.kpiApprovedToday": "Approved Today · 已批准",
-    "signals.kpiExecuted": "Executed · 已执行",
-    "signals.kpiRejected": "Rejected · 已拒绝",
+    "signals.kpiPending": "待审核",
+    "signals.kpiApprovedToday": "今日已批准",
+    "signals.kpiExecuted": "已执行",
+    "signals.kpiRejected": "已拒绝",
     "signals.needApproval": "需人工确认",
     "signals.today": "今日",
     "signals.toTrading": "进入交易",
@@ -25,15 +25,15 @@ export const dict = {
     "signals.flowRejectedExpired": "已拒绝 / 已过期",
     /* 工具栏 */
     "signals.searchPair": "搜索交易对…",
-    "signals.side.long": "Long",
-    "signals.side.short": "Short",
-    "signals.side.neutral": "Neutral",
+    "signals.side.long": "做多",
+    "signals.side.short": "做空",
+    "signals.side.neutral": "中性",
     /* 状态筛选 chip（含全部，复刻 STATUS_FILTERS） */
     "signals.filterAll": "全部",
-    "signals.filterPending": "Pending",
-    "signals.filterApproved": "Approved",
-    "signals.filterExecuted": "Executed",
-    "signals.filterRejected": "Rejected",
+    "signals.filterPending": "待审核",
+    "signals.filterApproved": "已批准",
+    "signals.filterExecuted": "已执行",
+    "signals.filterRejected": "已拒绝",
     /* 表头：入场 / 止损 / 止盈（页面专属，非通用 th.*） */
     "signals.thLevels": "入场 / 止损 / 止盈",
     /* 弹窗：详情 / 审批 / 创建 */
@@ -45,7 +45,7 @@ export const dict = {
     "signals.approveTitle": "批准信号",
     "signals.approveQ": "？",
     "signals.approveBody":
-      "批准后该信号可被策略使用。批准不等于自动下单，是否进入实盘仍受 Live Mode 流程与风控规则约束。",
+      "批准后该信号可被策略使用。批准不等于自动下单，是否进入实盘仍受实盘模式流程与风控规则约束。",
     "signals.approvedToast": "信号已批准",
     "signals.rejectTitle": "拒绝信号",
     "signals.rejectBody": "拒绝后该信号将不可被策略使用，可在历史记录中查看。",
@@ -55,7 +55,7 @@ export const dict = {
     "signals.createdToast": "信号已创建 · 待风控审核",
     /* 风险声明 */
     "signals.riskNote":
-      "信号需经风控审核与人工批准后方可被策略使用。批准信号不等于自动下单，是否进入实盘仍受 Live Mode 流程与风控规则约束。",
+      "信号需经风控审核与人工批准后方可被策略使用。批准信号不等于自动下单，是否进入实盘仍受实盘模式流程与风控规则约束。",
   },
   en: {
     "signals.title": "Signal Center",

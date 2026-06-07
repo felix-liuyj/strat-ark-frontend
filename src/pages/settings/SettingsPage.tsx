@@ -102,12 +102,12 @@ function LlmPanel() {
           {t("settings.gatewayDesc")}
         </p>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <SelectField label="Provider" options={["Anthropic", "OpenAI", t("settings.localSelfHosted")]} />
+          <SelectField label={t("settings.provider")} options={["Anthropic", "OpenAI", t("settings.localSelfHosted")]} />
           <SelectField label={t("settings.analysisModel")} options={[t("settings.claudeSonnetRec"), "claude-opus", "gpt-4o"]} />
-          <TextField label="Temperature" value="0.3" />
-          <TextField label="Max Tokens" value="4096" />
-          <TextField label="API Endpoint" value="https://api.anthropic.com" />
-          <TextField password label="API Key" value="" />
+          <TextField label={t("settings.temperature")} value="0.3" />
+          <TextField label={t("settings.maxTokens")} value="4096" />
+          <TextField label={t("settings.apiEndpoint")} value="https://api.anthropic.com" />
+          <TextField password label={t("settings.apiKey")} value="" />
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
           <button
@@ -274,7 +274,7 @@ function DataPanel() {
       </div>
       <div className="panel card" style={{ borderColor: "rgba(239,68,68,.25)" }}>
         <div className="card-head">
-          <h3 style={{ color: "#FCA5A5" }}>Danger Zone</h3>
+          <h3 style={{ color: "#FCA5A5" }}>{t("settings.dangerZone")}</h3>
         </div>
         <div className="set-row">
           <div className="sr-main">

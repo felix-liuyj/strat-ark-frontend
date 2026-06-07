@@ -5,8 +5,8 @@
    ========================================================================= */
 export const dict = {
   zh: {
-    "marketDetail.subtitle": "Bitcoin · Binance · 现货",
-    "marketDetail.modeDry": "Dry-run 模拟盘",
+    "marketDetail.subtitle": "比特币 · Binance · 现货",
+    "marketDetail.modeDry": "模拟盘",
     "marketDetail.backToMarket": "行情",
     "marketDetail.aiAnalysis": "AI 分析",
     "marketDetail.high24h": "24h 高点",
@@ -36,9 +36,9 @@ export const dict = {
     "marketDetail.takeProfit": "止盈",
     "marketDetail.fullReport": "完整报告",
     /* 关联 Bot */
-    "marketDetail.linkedBots": "关联 Bot",
+    "marketDetail.linkedBots": "关联机器人",
     "marketDetail.positions2": "2 持仓",
-    "marketDetail.createBotForPair": "+ 用该交易对创建 Bot",
+    "marketDetail.createBotForPair": "+ 用该交易对创建机器人",
     "marketDetail.signals24h": "信号 (24h)",
     "marketDetail.signalsCountLead": "3 个 · 2",
     "marketDetail.linkedStrategy": "关联策略",

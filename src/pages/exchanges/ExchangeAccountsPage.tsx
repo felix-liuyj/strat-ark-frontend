@@ -15,7 +15,7 @@ function AddExchangeContent() {
     <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
       <FG label={t("exchanges.exchange")}>
         <select defaultValue="Binance Futures">
-          <option>Binance Futures</option>
+          <option>{t("exchanges.binanceFutures")}</option>
           <option>Bybit</option>
           <option>{t("exchanges.okxSoon")}</option>
         </select>
@@ -23,10 +23,10 @@ function AddExchangeContent() {
       <FG label={t("exchanges.accountName")}>
         <input placeholder={t("exchanges.accountNamePh")} />
       </FG>
-      <FG label="API Key">
+      <FG label={t("exchanges.apiKeyLabel")}>
         <input type="password" placeholder={t("exchanges.pasteApiKey")} />
       </FG>
-      <FG label="API Secret">
+      <FG label={t("exchanges.apiSecretLabel")}>
         <input type="password" placeholder={t("exchanges.pasteSecret")} />
       </FG>
       <FG label={t("exchanges.ipAllowlistOptional")} full>

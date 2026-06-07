@@ -18,7 +18,7 @@ export const dict = {
     "subscription.feat.free.bots": "1 个交易机器人",
     "subscription.feat.free.strategies": "3 个策略 · 10 次回测 / 月",
     "subscription.feat.free.ai": "每月 20 次 AI 分析",
-    "subscription.feat.free.dryrun": "仅 Dry-run 模拟盘",
+    "subscription.feat.free.dryrun": "仅模拟盘",
     "subscription.feat.pro.bots": "最多 10 个交易机器人",
     "subscription.feat.pro.strategies": "20 个策略 · 无限回测",
     "subscription.feat.pro.ai": "每月 300 次 AI 分析",

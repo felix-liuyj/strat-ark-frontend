@@ -8,6 +8,92 @@ const LOCALE_DIR = path.join(SRC_DIR, "i18n", "locales");
 const KEY_RE = /^[a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+$/;
 const HAN_RE = /[\u3400-\u9fff]/;
 const BRAND_TEXT = new Set(["策", "舟", "策舟"]);
+const LATIN_WORD_RE = /[A-Za-z][A-Za-z0-9]*(?:[-/][A-Za-z0-9]+)*/g;
+const ZH_ALLOWED_LATIN_TERMS = new Set([
+  "2FA",
+  "AD",
+  "ADX",
+  "AI",
+  "ALT",
+  "API",
+  "Apple",
+  "ATR",
+  "Azure",
+  "BB",
+  "Binance",
+  "BTC",
+  "Bybit",
+  "CAGR",
+  "CSV",
+  "CPU",
+  "D",
+  "Discord",
+  "Donchian",
+  "EMA",
+  "ERROR",
+  "ETF",
+  "ETH",
+  "FA",
+  "Firebase",
+  "FreqAI",
+  "Freqtrade",
+  "GitHub",
+  "Google",
+  "HPA",
+  "HTTP",
+  "ID",
+  "I/O",
+  "IP",
+  "JSON",
+  "K",
+  "Lark",
+  "LLM",
+  "M",
+  "MACD",
+  "Microsoft",
+  "OAuth",
+  "OKX",
+  "P95",
+  "PostgreSQL",
+  "QPS",
+  "Redis",
+  "REST",
+  "RSI",
+  "Slack",
+  "SOL",
+  "StratArk",
+  "Telegram",
+  "Top-p",
+  "TOTP",
+  "TradingAgents",
+  "Twilio",
+  "USDT",
+  "UTC",
+  "URL",
+  "V1",
+  "WARN",
+  "vCPU",
+  "WebSocket",
+  "Webhook",
+  "h",
+  "m",
+  "ms",
+  "mTLS",
+  "py",
+  "s",
+  "x",
+]);
+const ZH_ALLOWED_LATIN_PATTERNS = [
+  /^\d+[A-Za-z]+$/,
+  /^[A-Z0-9]{2,}\/[A-Z0-9]{2,}$/,
+  /^[A-Z]+-[A-Z0-9]+$/,
+  /^UTC[+-]/,
+  /^Q\d$/,
+  /^v\d+(?:\.\d+)*$/i,
+  /^[a-z]+-[a-z0-9-]+$/i,
+  /^[hm]\/\d+[hm]$/,
+  /^[a-f0-9]{3,}$/i,
+];
 
 function listFiles(dir, predicate) {
   const result = [];
@@ -78,6 +164,39 @@ function collectLocaleKeys() {
   return keys;
 }
 
+function collectLocaleIssues() {
+  const issues = [];
+  const files = listFiles(LOCALE_DIR, (file) => file.endsWith(".ts"));
+  for (const file of files) scanLocaleZh(sourceFile(file), issues);
+  return issues;
+}
+
+function scanLocaleZh(source, issues) {
+  const dict = findDictObject(source);
+  const zh = dict && objectProperty(dict, "zh");
+  if (!zh || !ts.isObjectLiteralExpression(zh)) return;
+  for (const prop of zh.properties) inspectZhProperty(source, prop, issues);
+}
+
+function inspectZhProperty(source, prop, issues) {
+  if (!ts.isPropertyAssignment(prop)) return;
+  const valueNode = unwrapExpression(prop.initializer);
+  if (!isStaticString(valueNode)) return;
+  const words = [...valueNode.text.matchAll(LATIN_WORD_RE)].map((match) => match[0]);
+  const suspicious = words.filter((word) => !isAllowedZhLatinWord(word, valueNode.text));
+  if (suspicious.length) {
+    const key = nameText(prop.name);
+    issues.push(`${position(source, valueNode)} zh mixed english: ${key} = ${valueNode.text}`);
+  }
+}
+
+function isAllowedZhLatinWord(word, fullText) {
+  if (fullText.includes("@")) return true;
+  if (word === "bot" && /\bbot_[a-z0-9]+/i.test(fullText)) return true;
+  if (ZH_ALLOWED_LATIN_TERMS.has(word)) return true;
+  return ZH_ALLOWED_LATIN_PATTERNS.some((pattern) => pattern.test(word));
+}
+
 function position(source, node) {
   const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
   return `${path.relative(ROOT_DIR, source.fileName)}:${line}`;
@@ -121,7 +240,8 @@ function diff(left, right) {
 
 function main() {
   const localeKeys = collectLocaleKeys();
-  const issues = collectSourceIssues(localeKeys);
+  const issues = collectLocaleIssues();
+  issues.push(...collectSourceIssues(localeKeys));
   diff(localeKeys.zh, localeKeys.en).forEach((key) => issues.push(`missing en key: ${key}`));
   diff(localeKeys.en, localeKeys.zh).forEach((key) => issues.push(`missing zh key: ${key}`));
   if (issues.length) throw new Error(`i18n check failed\n${issues.join("\n")}`);

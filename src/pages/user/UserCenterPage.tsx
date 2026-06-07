@@ -281,7 +281,7 @@ function ApiKeyTableRow({ row }: { row: ApiKeyRow }) {
   const onRevoke = () => {
     ui.confirm({
       title: t("user.revokeKeyQ"),
-      body: `${t("common.revoke")} “${row.name}” ${t("user.revokeKeyBodySuf")}`,
+      body: `${t("common.revoke")} “${t(row.name)}” ${t("user.revokeKeyBodySuf")}`,
       okText: t("common.revoke"),
       danger: true,
       onConfirm: () => {
@@ -293,7 +293,7 @@ function ApiKeyTableRow({ row }: { row: ApiKeyRow }) {
 
   return (
     <tr className="row-hover key-row" style={revoked ? { opacity: 0.5 } : undefined}>
-      <td style={{ fontFamily: "var(--font-sans)" }}>{row.name}</td>
+      <td style={{ fontFamily: "var(--font-sans)" }}>{t(row.name)}</td>
       <td className="tiny muted">{row.key}</td>
       <td>
         <Badge variant="neutral" height={22}>
@@ -372,7 +372,7 @@ function ApiKeyPanel() {
     <>
       <div className="panel card">
         <div className="card-head">
-          <h3>{t("user.apiKeySection")} · Programmatic Access</h3>
+          <h3>{t("user.apiKeySection")} · {t("user.apiKeyAccess")}</h3>
           <button className="btn btn-primary btn-sm" id="createKeyBtn" onClick={onCreate}>
             {t("user.createKeyBtn")}
           </button>
@@ -384,7 +384,7 @@ function ApiKeyPanel() {
           <thead>
             <tr>
               <th>{t("th.name")}</th>
-              <th>Key</th>
+              <th>{t("user.keyCol")}</th>
               <th>{t("th.permission")}</th>
               <th>{t("user.lastUsedCol")}</th>
               <th>{t("th.status")}</th>
@@ -539,7 +539,7 @@ function buildTabs(t: (s: string) => string): PtabItem[] {
   return [
     { key: "profile", label: t("user.tab.profile"), content: <ProfilePanel /> },
     { key: "security", label: t("user.tab.security"), content: <SecurityPanel /> },
-    { key: "apikey", label: "API Key", content: <ApiKeyPanel /> },
+    { key: "apikey", label: t("user.tab.apiKey"), content: <ApiKeyPanel /> },
     { key: "plan", label: t("user.tab.plan"), content: <PlanPanel /> },
   ];
 }

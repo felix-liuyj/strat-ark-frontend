@@ -193,7 +193,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <Topbar title="Dashboard" subtitle={t("dashboard.subtitle")} right={<TopbarRight />} />
+      <Topbar title={t("dashboard.title")} subtitle={t("dashboard.subtitle")} right={<TopbarRight />} />
       <div className="content pg-dashboard" ref={contentRef}>
         {/* ---- 风险状态优先（risk-first 原则） ---- */}
         <div
@@ -587,7 +587,7 @@ export function DashboardPage() {
                 <th>{t("th.size")}</th>
                 <th>{t("dashboard.thValue")}</th>
                 <th>{t("dashboard.thUnrealizedPnl")}</th>
-                <th>Bot</th>
+                <th>{t("dashboard.thBot")}</th>
               </tr>
             </thead>
             <tbody>

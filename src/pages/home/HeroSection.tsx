@@ -55,7 +55,7 @@ export function HeroSection() {
             </span>
             <span className="sep" />
             <span>
-              Powered by <b>Freqtrade</b> + <b>TradingAgents</b>
+              {t("home.hero.poweredBy")} <b>Freqtrade</b> + <b>TradingAgents</b>
             </span>
           </div>
         </div>
@@ -125,11 +125,11 @@ export function HeroSection() {
             <div className="hv-foot">
               <span className="chip-bot">
                 <span className="dot dot-run" />
-                BTC Trend Bot · Dry-run
+                {t("home.hero.botBtc")}
               </span>
               <span className="chip-bot">
                 <span className="dot dot-blue" />
-                ETH Mean Rev · Dry-run
+                {t("home.hero.botEth")}
               </span>
             </div>
           </div>

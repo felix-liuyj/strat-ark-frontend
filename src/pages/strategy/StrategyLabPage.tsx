@@ -139,7 +139,7 @@ export function StrategyLabPage() {
       content: (
         <>
           <div className="fg"><label>{t("strategy.strategyFile")}</label><input placeholder={t("strategy.choosePy")} /></div>
-          <div className="fg" style={{ marginTop: 12 }}><label>{t("strategy.strategyName")}</label><input placeholder="My Strategy" /></div>
+          <div className="fg" style={{ marginTop: 12 }}><label>{t("strategy.strategyName")}</label><input placeholder={t("strategy.importNameExample")} /></div>
         </>
       ),
       buttons: [{ label: t("common.cancel") }, { label: t("strategy.import"), primary: true, onClick: () => ui.toast(t("strategy.importedToast"), "ok") }],
@@ -163,7 +163,7 @@ export function StrategyLabPage() {
   return (
     <>
       <Topbar
-        title="Strategy Lab"
+        title={t("strategy.title")}
         subtitle={t("strategy.subtitle")}
         right={
           <>
@@ -252,7 +252,7 @@ export function StrategyLabPage() {
                 <div className="m-v" style={{ fontSize: 22 }}>{s.win}</div>
               </div>
               <div className="panel metric" style={{ padding: 14 }}>
-                <div className="m-k">Sharpe</div>
+                <div className="m-k">{t("strategy.sharpe")}</div>
                 <div className="m-v" style={{ fontSize: 22 }}>{s.sharpe}</div>
               </div>
             </div>

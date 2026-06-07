@@ -5,14 +5,14 @@ import { BACKTEST_BARS, MODULES, type ModuleItem } from "@/pages/home/data";
 import { HomeIcon } from "@/pages/home/icons";
 
 const tx = (t: (key: string) => string, value: string) =>
-  value.startsWith("home.") || value.startsWith("status.") || value.startsWith("strategy.") ? t(value) : value;
+  value.includes(".") ? t(value) : value;
 
 function ModulePreview({ m }: { m: ModuleItem }) {
   const t = useT();
   return (
     <>
       <div className="mp-head">
-        <span className="mp-title">{m.tabTitle}</span>
+        <span className="mp-title">{t(m.tabTitle)}</span>
         <Link className="btn btn-ghost btn-sm" to={m.to}>
           {t("home.modules.view")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
         </Link>
@@ -28,7 +28,7 @@ function ModulePreview({ m }: { m: ModuleItem }) {
           <div className="mp-grid" style={{ gridTemplateColumns: "repeat(4,1fr)", marginTop: 14 }}>
             {m.metrics!.map(([k, v]) => (
               <div className="mp-row" key={k} style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
-                <span className="k">{k}</span>
+                <span className="k">{tx(t, k)}</span>
                 <span className="v" style={{ margin: 0 }}>
                   {v}
                 </span>
@@ -83,7 +83,7 @@ export function ModulesSection() {
                   <HomeIcon name={m.icon} />
                 </span>
                 <span className="mt-txt">
-                  <b>{m.tabTitle}</b>
+                  <b>{t(m.tabTitle)}</b>
                   <small>{t(m.tabSub)}</small>
                 </span>
               </button>

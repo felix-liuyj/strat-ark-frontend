@@ -141,7 +141,7 @@ export function BotWizardPage() {
                   <label>{t("botWizard.exchangeAccount")}</label>
                   <select defaultValue="binance-futures">
                     <option value="binance-futures">{t("botWizard.binanceDefault")}</option>
-                    <option value="bybit-spot">Bybit Spot</option>
+                    <option value="bybit-spot">{t("botWizard.bybitSpot")}</option>
                   </select>
                 </div>
               </div>

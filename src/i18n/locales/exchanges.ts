@@ -7,18 +7,21 @@
 export const dict = {
   zh: {
     /* 顶栏 */
-    "exchanges.title": "Exchange Accounts",
-    "exchanges.subtitle": "交易所 API Key 管理 · 加密存储、权限检测",
+    "exchanges.title": "交易所账户",
+    "exchanges.subtitle": "交易所 API 密钥管理 · 加密存储、权限检测",
     "exchanges.add": "+ 添加交易所",
     /* 添加交易所弹窗 */
     "exchanges.addTitle": "添加交易所",
-    "exchanges.addSubtitle": "API Key 加密存储 · 建议关闭提现权限并启用 IP 白名单",
+    "exchanges.addSubtitle": "API 密钥加密存储 · 建议关闭提现权限并启用 IP 白名单",
     "exchanges.exchange": "交易所",
+    "exchanges.binanceFutures": "Binance 合约",
     "exchanges.okxSoon": "OKX（即将开放）",
     "exchanges.accountName": "账户名称",
     "exchanges.accountNamePh": "例如 主账户",
-    "exchanges.pasteApiKey": "粘贴 API Key",
-    "exchanges.pasteSecret": "粘贴 Secret",
+    "exchanges.pasteApiKey": "粘贴 API 密钥",
+    "exchanges.pasteSecret": "粘贴交易所私钥",
+    "exchanges.apiKeyLabel": "API 密钥",
+    "exchanges.apiSecretLabel": "API 私钥",
     "exchanges.ipAllowlistOptional": "IP 白名单（可选）",
     "exchanges.testConnection": "连接测试",
     "exchanges.connOkSafe": "连接正常 · 权限安全",
@@ -29,7 +32,7 @@ export const dict = {
     "exchanges.readBalance": "读取余额",
     "exchanges.allow": "允许",
     "exchanges.spotFutures": "现货 / 合约交易",
-    "exchanges.withdraw": "提现 Withdraw",
+    "exchanges.withdraw": "提现",
     "exchanges.disabled": "已禁用",
     "exchanges.ipAllowlist": "IP 白名单",
     /* 行内动作（卡片 mini-btn，值为 i18n key） */
@@ -41,10 +44,10 @@ export const dict = {
     "exchanges.balanceSynced": "余额已同步",
     "exchanges.setDefaultToast": "已设为默认交易所",
     "exchanges.deletedToast": "已删除",
-    "exchanges.deleteBody": "将移除该交易所连接与已加密的 API Key，使用它的机器人将无法继续交易。",
+    "exchanges.deleteBody": "将移除该交易所连接与已加密的 API 密钥，使用它的机器人将无法继续交易。",
     /* KPI 指标卡 */
     "exchanges.kpiConnected": "已连接交易所",
-    "exchanges.kpiTotalBalance": "总余额 · Total",
+    "exchanges.kpiTotalBalance": "总余额",
     "exchanges.kpiInUsdt": "折合 USDT",
     "exchanges.kpiPermCheck": "权限检查",
     "exchanges.kpiSafe": "安全",
@@ -69,10 +72,10 @@ export const dict = {
     "exchanges.checkTradeOnly": "仅允许交易",
     "exchanges.checkTooWide": "权限范围偏大",
     /* 添加占位卡 */
-    "exchanges.addCardHint": "支持 Binance / Bybit，OKX 即将开放。API Key 加密存储。",
+    "exchanges.addCardHint": "支持 Binance / Bybit，OKX 即将开放。API 密钥加密存储。",
     /* 风险声明 */
     "exchanges.note":
-      "API Key 加密存储且不明文显示。强烈建议关闭提现权限、开启 IP 白名单并仅授予交易权限。检测到提现权限开启时，平台将阻止启用实盘。",
+      "API 密钥加密存储且不明文显示。强烈建议关闭提现权限、开启 IP 白名单并仅授予交易权限。检测到提现权限开启时，平台将阻止启用实盘。",
   },
   en: {
     "exchanges.title": "Exchange Accounts",
@@ -82,11 +85,14 @@ export const dict = {
     "exchanges.addSubtitle":
       "API keys are stored encrypted · disable withdrawal permission and enable an IP allowlist",
     "exchanges.exchange": "Exchange",
+    "exchanges.binanceFutures": "Binance Futures",
     "exchanges.okxSoon": "OKX (coming soon)",
     "exchanges.accountName": "Account name",
     "exchanges.accountNamePh": "e.g. Main account",
     "exchanges.pasteApiKey": "Paste API key",
     "exchanges.pasteSecret": "Paste Secret",
+    "exchanges.apiKeyLabel": "API Key",
+    "exchanges.apiSecretLabel": "API Secret",
     "exchanges.ipAllowlistOptional": "IP allowlist (optional)",
     "exchanges.testConnection": "Test connection",
     "exchanges.connOkSafe": "Connection OK · permissions safe",

@@ -290,8 +290,8 @@ function SmsConfig({ config, setValue }: { config: Record<string, unknown>; setV
       <div className="fg">
         <label>{t("notif.cfgSmsProvider")}</label>
         <select value={textConfig(config, "provider") || "Twilio"} onChange={(event) => setValue("provider", event.target.value)}>
-          <option value="Twilio">Twilio</option>
-          <option value="Aliyun SMS">Aliyun SMS</option>
+          <option value="Twilio">{t("notif.cfgProviderTwilio")}</option>
+          <option value="Aliyun SMS">{t("notif.cfgProviderAliyunSms")}</option>
         </select>
       </div>
       <div className="fg">
@@ -313,9 +313,9 @@ function AppPushConfig({ config, setValue }: { config: Record<string, unknown>; 
       <div className="fg">
         <label>{t("notif.cfgPushPlatform")}</label>
         <select value={textConfig(config, "platform") || "webpush"} onChange={(event) => setValue("platform", event.target.value)}>
-          <option value="webpush">Web Push</option>
-          <option value="fcm">Firebase Cloud Messaging</option>
-          <option value="apns">Apple Push Notification service</option>
+          <option value="webpush">{t("notif.cfgPushWeb")}</option>
+          <option value="fcm">{t("notif.cfgPushFcm")}</option>
+          <option value="apns">{t("notif.cfgPushApns")}</option>
         </select>
       </div>
       <div className="fg">

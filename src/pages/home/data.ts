@@ -53,41 +53,41 @@ export interface ModuleItem {
 }
 export const MODULES: ModuleItem[] = [
   {
-    tabTitle: "AI Research Room", tabSub: "home.module.ai.sub", icon: "ai", to: "/ai-research",
+    tabTitle: "home.module.ai.title", tabSub: "home.module.ai.sub", icon: "ai", to: "/ai-research",
     desc: "home.module.ai.desc",
     type: "rows",
     rows: [["home.module.ai.recommendation", "status.watch"], ["home.module.ai.confidence", "72%"], ["home.module.ai.entry", "68,100 - 68,800"], ["home.module.ai.risk", "strategy.riskMed"]],
-    feats: ["Market Analyst", "Technical", "Sentiment", "Bull / Bear", "Risk Manager", "Portfolio"],
+    feats: ["home.module.ai.agent.market", "home.module.ai.agent.technical", "home.module.ai.agent.sentiment", "home.module.ai.agent.bullBear", "home.module.ai.agent.risk", "home.module.ai.agent.portfolio"],
   },
   {
-    tabTitle: "Strategy Lab", tabSub: "home.module.strategy.sub", icon: "strategies", to: "/strategy",
+    tabTitle: "home.module.strategy.title", tabSub: "home.module.strategy.sub", icon: "strategies", to: "/strategy",
     desc: "home.module.strategy.desc",
     type: "rows",
-    rows: [["Trend EMA RSI V1", "home.module.strategy.trend"], ["home.module.strategy.market", "home.module.strategy.marketValue"], ["home.module.strategy.return", "+18.4%"], ["home.module.strategy.drawdown", "-7.2%"]],
+    rows: [["home.module.strategy.sample", "home.module.strategy.trend"], ["home.module.strategy.market", "home.module.strategy.marketValue"], ["home.module.strategy.return", "+18.4%"], ["home.module.strategy.drawdown", "-7.2%"]],
     feats: ["home.tag.trend", "home.tag.range", "home.tag.breakout", "home.tag.aiAssist", "home.tag.riskStrategy", "home.tag.versioning"],
   },
   {
-    tabTitle: "Bot Control", tabSub: "home.module.bot.sub", icon: "bots", to: "/bots",
+    tabTitle: "home.module.bot.title", tabSub: "home.module.bot.sub", icon: "bots", to: "/bots",
     desc: "home.module.bot.desc",
     type: "rows",
-    rows: [["BTC Trend Bot", "status.running"], ["home.module.bot.mode", "home.tag.dryRun"], ["home.module.bot.todayReturn", "+2.3%"], ["home.module.bot.positions", "2"]],
+    rows: [["home.module.bot.sample", "status.running"], ["home.module.bot.mode", "home.tag.dryRun"], ["home.module.bot.todayReturn", "+2.3%"], ["home.module.bot.positions", "2"]],
     feats: ["home.tag.createStop", "home.tag.dryRun", "home.tag.equity", "home.tag.aiSummary", "home.tag.rawLogs", "home.tag.riskStatus"],
   },
   {
-    tabTitle: "Backtest Center", tabSub: "home.module.backtest.sub", icon: "backtests", to: "/backtest",
+    tabTitle: "home.module.backtest.title", tabSub: "home.module.backtest.sub", icon: "backtests", to: "/backtest",
     desc: "home.module.backtest.desc",
     type: "bars",
-    metrics: [["Total Return", "+23.8%"], ["Max DD", "-9.1%"], ["Sharpe", "1.84"], ["Win Rate", "57%"]],
+    metrics: [["home.module.backtest.totalReturn", "+23.8%"], ["home.module.backtest.maxDd", "-9.1%"], ["home.module.backtest.sharpe", "1.84"], ["home.module.backtest.winRate", "57%"]],
   },
   {
-    tabTitle: "Risk Center", tabSub: "home.module.risk.sub", icon: "risk", to: "/risk",
+    tabTitle: "home.module.risk.title", tabSub: "home.module.risk.sub", icon: "risk", to: "/risk",
     desc: "home.module.risk.desc",
     type: "rows",
-    rows: [["Daily Loss Limit", "3%"], ["Max Drawdown", "10%"], ["Max Position", "5%"], ["Max Leverage", "3x"]],
+    rows: [["home.module.risk.dailyLoss", "3%"], ["home.module.risk.maxDrawdown", "10%"], ["home.module.risk.maxPosition", "5%"], ["home.module.risk.maxLeverage", "3x"]],
     feats: ["home.tag.account", "home.tag.bot", "home.tag.strategy", "home.tag.pair", "home.tag.order", "home.tag.aiSignal"],
   },
   {
-    tabTitle: "Signal Center", tabSub: "home.module.signal.sub", icon: "signals", to: "/signals",
+    tabTitle: "home.module.signal.title", tabSub: "home.module.signal.sub", icon: "signals", to: "/signals",
     desc: "home.module.signal.desc",
     type: "rows",
     rows: [["home.module.signal.btcLong", "home.module.signal.aiStrategy"], ["home.module.signal.confidence", "72%"], ["home.hero.risk", "strategy.riskMed"], ["home.module.signal.status", "status.pending"]],
@@ -125,9 +125,9 @@ export interface AirZone {
   tone?: "pos" | "neg";
 }
 export const AIR_ZONES: AirZone[] = [
-  { label: "Entry", value: "68,100–68,800" },
-  { label: "Stop", value: "66,500", tone: "neg" },
-  { label: "Target", value: "70,500 · 72,000", tone: "pos" },
+  { label: "home.aiRoom.zone.entry", value: "68,100–68,800" },
+  { label: "home.aiRoom.zone.stop", value: "66,500", tone: "neg" },
+  { label: "home.aiRoom.zone.target", value: "70,500 · 72,000", tone: "pos" },
 ];
 export interface AirAgent {
   color: string;
@@ -135,11 +135,11 @@ export interface AirAgent {
   note: string;
 }
 export const AIR_AGENTS: AirAgent[] = [
-  { color: "var(--blue)", name: "Technical Analyst", note: "home.aiRoom.note.technical" },
-  { color: "var(--brand)", name: "Sentiment Analyst", note: "home.aiRoom.note.sentiment" },
-  { color: "var(--success)", name: "Bull Researcher", note: "home.aiRoom.note.bull" },
-  { color: "var(--danger)", name: "Bear Researcher", note: "home.aiRoom.note.bear" },
-  { color: "var(--warn)", name: "Risk Manager", note: "home.aiRoom.note.risk" },
+  { color: "var(--blue)", name: "aiResearch.agentName.technical", note: "home.aiRoom.note.technical" },
+  { color: "var(--brand)", name: "aiResearch.agentName.sentiment", note: "home.aiRoom.note.sentiment" },
+  { color: "var(--success)", name: "aiResearch.agentName.bull", note: "home.aiRoom.note.bull" },
+  { color: "var(--danger)", name: "aiResearch.agentName.bear", note: "home.aiRoom.note.bear" },
+  { color: "var(--warn)", name: "aiResearch.agentName.risk", note: "home.aiRoom.note.risk" },
 ];
 
 /* ---------------- 风险控制 ---------------- */
@@ -162,10 +162,10 @@ export interface ArchNode {
   desc: string;
 }
 export const ARCH_NODES: ArchNode[] = [
-  { tag: "Engine", name: "Freqtrade", desc: "home.arch.freqtrade" },
-  { tag: "AI Layer", name: "TradingAgents", desc: "home.arch.tradingAgents" },
-  { tag: "Backend", name: "FastAPI", desc: "home.arch.backend" },
-  { tag: "Web", name: "React UI", desc: "home.arch.web" },
+  { tag: "home.arch.tag.engine", name: "Freqtrade", desc: "home.arch.freqtrade" },
+  { tag: "home.arch.tag.aiLayer", name: "TradingAgents", desc: "home.arch.tradingAgents" },
+  { tag: "home.arch.tag.backend", name: "FastAPI", desc: "home.arch.backend" },
+  { tag: "home.arch.tag.web", name: "React UI", desc: "home.arch.web" },
 ];
 
 /* ---------------- 页脚 ---------------- */
@@ -181,17 +181,17 @@ export const FOOTER_COLS: FooterCol[] = [
   {
     heading: "home.footer.product",
     links: [
-      { label: "Dashboard", href: "/dashboard" },
-      { label: "AI Research", href: "/ai-research" },
-      { label: "Strategy Lab", href: "/strategy" },
-      { label: "Backtest", href: "/backtest" },
+      { label: "home.footer.dashboard", href: "/dashboard" },
+      { label: "home.footer.aiResearch", href: "/ai-research" },
+      { label: "home.footer.strategy", href: "/strategy" },
+      { label: "home.footer.backtest", href: "/backtest" },
     ],
   },
   {
     heading: "home.footer.platform",
     links: [
-      { label: "Risk Center", href: "/risk" },
-      { label: "Signal Center", href: "/signals" },
+      { label: "home.footer.riskCenter", href: "/risk" },
+      { label: "home.footer.signalCenter", href: "/signals" },
       { label: "home.footer.flow", href: "#flow" },
       { label: "home.footer.arch", href: "#arch" },
     ],
@@ -200,7 +200,7 @@ export const FOOTER_COLS: FooterCol[] = [
     heading: "home.footer.resources",
     links: [
       { label: "home.footer.market", href: "/market" },
-      { label: "Bots", href: "/bots" },
+      { label: "home.footer.bots", href: "/bots" },
       { label: "home.footer.user", href: "/user" },
       { label: "home.footer.login", href: "/login" },
     ],

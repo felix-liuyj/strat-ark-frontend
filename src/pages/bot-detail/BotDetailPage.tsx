@@ -65,7 +65,7 @@ function TopbarTitle() {
         <InlineIcon name="arrowLeft" />
         {t("botDetail.backToBots")}
       </Link>
-      <span>BTC Trend Bot</span>
+      <span>{t("botDetail.name")}</span>
     </span>
   );
 }
@@ -81,7 +81,7 @@ function BotHeader() {
       </div>
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <h1 style={{ fontSize: 23 }}>BTC Trend Bot</h1>
+          <h1 style={{ fontSize: 23 }}>{t("botDetail.name")}</h1>
           <Badge variant="run">{t("status.running")}</Badge>
           <Badge variant="dry">{t("botDetail.modeDry")}</Badge>
         </div>

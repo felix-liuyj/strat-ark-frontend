@@ -5,25 +5,25 @@
    ========================================================================= */
 export const dict = {
   zh: {
-    "market.title": "Market 行情",
+    "market.title": "行情",
     "market.subtitle": "实时行情与市场概览 · 数据延迟约 2s",
-    "market.modeDry": "Dry-run 模拟盘",
+    "market.modeDry": "模拟盘",
     "market.detail": "详情",
-    "market.btcVenue": "Bitcoin · Binance",
+    "market.btcVenue": "比特币 · Binance",
     /* 自选过滤 chips */
     "market.tab.all": "全部",
-    "market.tab.spot": "现货 Spot",
-    "market.tab.futures": "合约 Futures",
+    "market.tab.spot": "现货",
+    "market.tab.futures": "合约",
     /* 市场 KPI */
     "market.totalCap": "总市值",
     "market.volume24h": "成交额",
     "market.btcDominance": "占比",
     "market.fearGreed": "情绪",
-    "market.greed": "Greed 贪婪",
+    "market.greed": "贪婪",
     /* 涨跌榜 */
     "market.topMovers": "涨跌榜",
-    "market.gainers": "Gainers 涨幅",
-    "market.losers": "Losers 跌幅",
+    "market.gainers": "涨幅",
+    "market.losers": "跌幅",
     /* 自选行情 */
     "market.watchlist": "自选行情",
     "market.volume24hCol": "24h 成交额",

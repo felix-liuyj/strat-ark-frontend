@@ -103,7 +103,7 @@ export interface ApiKeyRow {
 }
 
 export const API_KEYS: ApiKeyRow[] = [
-  { id: "k1", name: "Trading Bot", key: "sk_live_····a91f", permission: "user.readWrite", lastUsed: "user.lastUsed.10min", active: true },
-  { id: "k2", name: "Read-only Dashboard", key: "sk_live_····3c7d", permission: "user.readOnly", lastUsed: "user.lastUsed.2days", active: true },
-  { id: "k3", name: "Old Script", key: "sk_live_····0b22", permission: "user.readOnly", lastUsed: "user.lastUsed.revoked", active: false, revoked: true },
+  { id: "k1", name: "user.keyName.tradingBot", key: "sk_live_····a91f", permission: "user.readWrite", lastUsed: "user.lastUsed.10min", active: true },
+  { id: "k2", name: "user.keyName.readOnlyDashboard", key: "sk_live_····3c7d", permission: "user.readOnly", lastUsed: "user.lastUsed.2days", active: true },
+  { id: "k3", name: "user.keyName.oldScript", key: "sk_live_····0b22", permission: "user.readOnly", lastUsed: "user.lastUsed.revoked", active: false, revoked: true },
 ];

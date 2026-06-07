@@ -6,40 +6,41 @@
    ========================================================================= */
 export const dict = {
   zh: {
-    "bots.title": "Bot Control",
+    "bots.title": "机器人控制",
     "bots.subtitle": "统一管理交易机器人，从模拟盘到实盘执行全流程可追踪",
-    "bots.modeDry": "Dry-run 模拟盘",
-    "bots.createBot": "+ 创建 Bot",
+    "bots.modeDry": "模拟盘",
+    "bots.createBot": "+ 创建机器人",
     /* KPI 指标卡 */
-    "bots.kpiActive": "Active Bots · 运行中",
-    "bots.dryLiveSummary": "2 个 Dry-run · 0 个 Live",
-    "bots.kpiTodayPnl": "Today PnL · 今日",
+    "bots.kpiActive": "运行中机器人",
+    "bots.dryLiveSummary": "2 个模拟盘 · 0 个实盘",
+    "bots.kpiTodayPnl": "今日盈亏",
     "bots.total": "合计",
-    "bots.kpiOpenTrades": "Open Trades · 持仓",
+    "bots.kpiOpenTrades": "当前持仓",
     "bots.totalExposure": "总敞口",
-    "bots.kpiRiskStatus": "Risk Status · 风险",
+    "bots.kpiRiskStatus": "风险状态",
     "bots.allNormal": "全部正常",
     /* 工具栏 */
-    "bots.searchBot": "搜索 Bot…",
+    "bots.searchBot": "搜索机器人…",
     /* 状态筛选 chip（含全部，复刻 STATUS_FILTERS） */
     "bots.filterAll": "全部",
-    "bots.filterRunning": "Running",
-    "bots.filterDry": "Dry-run",
-    "bots.filterStopped": "Stopped",
+    "bots.filterRunning": "运行中",
+    "bots.filterDry": "模拟盘",
+    "bots.filterStopped": "已停止",
     /* 表头（页面专属，非通用 th.*） */
+    "bots.thBot": "机器人",
     "bots.thStrategy": "策略",
     "bots.thExchange": "交易所",
     "bots.thTodayReturn": "今日收益",
     "bots.thPositions": "持仓",
     /* 暂停 / 启动确认 */
-    "bots.startBody": "将以 Dry-run 模拟盘模式启动该机器人。",
+    "bots.startBody": "将以模拟盘模式启动该机器人。",
     "bots.pauseBody": "将暂停该机器人，当前持仓保持不变，可随时恢复。",
     "bots.actionQuestion": "？",
-    "bots.startedToast": "已启动 · Dry-run",
+    "bots.startedToast": "已启动 · 模拟盘",
     "bots.pausedToast": "已暂停",
     /* 风险声明 */
     "bots.riskNote":
-      "每个 Bot 独立容器与配置，由平台统一编排。切换实盘需完成 Dry-run、通过风控检查并确认风险声明。紧急停止按钮在 Bot 详情页固定展示。",
+      "每个机器人独立容器与配置，由平台统一编排。切换实盘需完成模拟盘验证、通过风控检查并确认风险声明。紧急停止按钮在机器人详情页固定展示。",
   },
   en: {
     "bots.title": "Bot Control",
@@ -59,6 +60,7 @@ export const dict = {
     "bots.filterRunning": "Running",
     "bots.filterDry": "Dry-run",
     "bots.filterStopped": "Stopped",
+    "bots.thBot": "Bot",
     "bots.thStrategy": "Strategy",
     "bots.thExchange": "Exchange",
     "bots.thTodayReturn": "Today's return",

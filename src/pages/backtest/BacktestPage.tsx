@@ -29,7 +29,7 @@ export function BacktestPage() {
   return (
     <>
       <Topbar
-        title="Backtest Center"
+        title={t("backtest.title")}
         subtitle={t("backtest.subtitle")}
         right={<ModePill />}
       />
@@ -43,9 +43,9 @@ export function BacktestPage() {
             <div className="fg">
               <label>{t("backtest.formStrategy")}</label>
               <select>
-                <option>Trend EMA RSI V1</option>
-                <option>RSI Bollinger Reversion</option>
-                <option>Donchian Breakout</option>
+                <option>{t("backtest.strategy.trendEma")}</option>
+                <option>{t("backtest.strategy.rsiBollingerReversion")}</option>
+                <option>{t("backtest.strategy.donchianBreakout")}</option>
               </select>
             </div>
             <div className="fg">
@@ -108,12 +108,12 @@ export function BacktestPage() {
                 <th>{t("th.status")}</th>
                 <th className="mono">{t("backtest.thReturn")}</th>
                 <th className="mono">{t("backtest.thDrawdown")}</th>
-                <th className="mono">Sharpe</th>
+                <th className="mono">{t("backtest.mSharpeRatio")}</th>
               </tr>
             </thead>
             <tbody>
               <tr className="row-hover sel-row" style={{ background: "rgba(94,234,212,.05)" }}>
-                <td className="sym">Trend EMA RSI V1</td>
+                <td className="sym">{t("backtest.strategy.trendEma")}</td>
                 <td>BTC/USDT</td>
                 <td>1h</td>
                 <td className="tiny">2025-01 - 2026-06</td>
@@ -128,7 +128,7 @@ export function BacktestPage() {
                 <td className="mono">1.84</td>
               </tr>
               <tr className="row-hover">
-                <td className="sym">RSI Bollinger</td>
+                <td className="sym">{t("backtest.strategy.rsiBollinger")}</td>
                 <td>ETH/USDT</td>
                 <td>15m</td>
                 <td className="tiny">2025-06 - 2026-06</td>
@@ -143,7 +143,7 @@ export function BacktestPage() {
                 <td className="mono">1.52</td>
               </tr>
               <tr className="row-hover">
-                <td className="sym">Donchian Breakout</td>
+                <td className="sym">{t("backtest.strategy.donchianBreakout")}</td>
                 <td>{t("backtest.multi")}</td>
                 <td>4h</td>
                 <td className="tiny">2024-06 - 2026-06</td>
@@ -264,7 +264,7 @@ export function BacktestPage() {
               </div>
             </div>
             <div className="bt-m">
-              <div className="k">Sharpe Ratio</div>
+              <div className="k">{t("backtest.mSharpeRatio")}</div>
               <div className="v">1.84</div>
             </div>
             <div className="bt-m">

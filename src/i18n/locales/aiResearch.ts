@@ -5,31 +5,31 @@
    ========================================================================= */
 export const dict = {
   zh: {
-    "aiResearch.title": "AI Research Room",
+    "aiResearch.title": "AI 投研会议室",
     "aiResearch.subtitle": "多智能体协作投研会议室 · 结构化报告",
-    "aiResearch.modeDry": "Dry-run 模拟盘",
+    "aiResearch.modeDry": "模拟盘",
     /* 左侧控制区 */
-    "aiResearch.symbol": "交易对 · Symbol",
-    "aiResearch.timeframe": "时间周期 · Timeframe",
-    "aiResearch.analysis": "分析类型 · Analysis",
-    "aiResearch.runAnalysis": "运行分析 Run Analysis",
-    "aiResearch.history": "历史报告 · History",
+    "aiResearch.symbol": "交易对",
+    "aiResearch.timeframe": "时间周期",
+    "aiResearch.analysis": "分析类型",
+    "aiResearch.runAnalysis": "运行分析",
+    "aiResearch.history": "历史报告",
     "aiResearch.yesterday": "昨日",
     /* 分析类型 radio */
-    "aiResearch.atype.full": "综合分析 Full",
-    "aiResearch.atype.technical": "技术面 Technical",
-    "aiResearch.atype.sentiment": "情绪面 Sentiment",
-    "aiResearch.atype.risk": "风险评估 Risk",
+    "aiResearch.atype.full": "综合分析",
+    "aiResearch.atype.technical": "技术面",
+    "aiResearch.atype.sentiment": "情绪面",
+    "aiResearch.atype.risk": "风险评估",
     /* 报告头 */
     "aiResearch.recommendation": "综合建议",
     "aiResearch.marketTrendUp": "市场：趋势向上",
     "aiResearch.riskMedium": "风险：中等",
-    "aiResearch.sourceAiStrategy": "来源：AI + Strategy",
+    "aiResearch.sourceAiStrategy": "来源：AI + 策略",
     "aiResearch.updated1025": "更新 10:25",
-    "aiResearch.confidence": "Confidence 信心",
-    "aiResearch.entryZone": "Entry · 入场区间",
-    "aiResearch.stopLoss": "Stop Loss · 止损",
-    "aiResearch.takeProfit": "Take Profit · 止盈",
+    "aiResearch.confidence": "信心",
+    "aiResearch.entryZone": "入场区间",
+    "aiResearch.stopLoss": "止损",
+    "aiResearch.takeProfit": "止盈",
     /* 报告正文（含内联 <b> 分片） */
     "aiResearch.summaryPre":
       "BTC 维持上升趋势，但短期动量走弱、量能未能持续放大。情绪面中性偏多，资金费率处于正常区间。建议",
@@ -37,10 +37,10 @@ export const dict = {
     "aiResearch.summarySuf":
       "，等待价格回踩 68,100–68,800 区间企稳后再考虑入场；若有效跌破 66,500 支撑则趋势假设失效。建议中等仓位、单笔风险不超过账户 5%。",
     /* 多空仪表 */
-    "aiResearch.bull58": "多头 Bull 58%",
-    "aiResearch.bear42": "空头 Bear 42%",
-    "aiResearch.bullView": "Bull Researcher · 多头观点",
-    "aiResearch.bearView": "Bear Researcher · 空头观点",
+    "aiResearch.bull58": "多头 58%",
+    "aiResearch.bear42": "空头 42%",
+    "aiResearch.bullView": "多头观点",
+    "aiResearch.bearView": "空头观点",
     /* 多头要点 */
     "aiResearch.bull.p1": "高点持续抬升，68K 阻力突破有效，趋势结构完好。",
     "aiResearch.bull.p2": "现货持续净流入，ETF 资金面偏正向。",
@@ -50,16 +50,16 @@ export const dict = {
     "aiResearch.bear.p2": "上方存在套牢盘，70K–72K 抛压较重。",
     "aiResearch.bear.p3": "突破量能不足，存在假突破风险。",
     /* 结构化输出 */
-    "aiResearch.structuredOutput": "Structured Output · 结构化 JSON",
+    "aiResearch.structuredOutput": "结构化 JSON 输出",
     "aiResearch.auditable": "可审计",
     "aiResearch.analyzing": "分析中…",
     /* Agent 名称 */
-    "aiResearch.agentName.technical": "Technical Analyst",
-    "aiResearch.agentName.sentiment": "Sentiment Analyst",
-    "aiResearch.agentName.bull": "Bull Researcher",
-    "aiResearch.agentName.bear": "Bear Researcher",
-    "aiResearch.agentName.risk": "Risk Manager",
-    "aiResearch.agentName.portfolio": "Portfolio Manager",
+    "aiResearch.agentName.technical": "技术分析师",
+    "aiResearch.agentName.sentiment": "情绪分析师",
+    "aiResearch.agentName.bull": "多头研究员",
+    "aiResearch.agentName.bear": "空头研究员",
+    "aiResearch.agentName.risk": "风险经理",
+    "aiResearch.agentName.portfolio": "组合经理",
     /* Agent 立场 */
     "aiResearch.stance.mildBull": "轻度看多",
     "aiResearch.stance.caution": "谨慎",
@@ -88,7 +88,7 @@ export const dict = {
     "aiResearch.agent.risk.pre": "波动率中性。建议",
     "aiResearch.agent.risk.bold": "中等仓位",
     "aiResearch.agent.risk.suf": "，单笔风险 ≤ 5%，硬止损 66.5K，避免追高。",
-    "aiResearch.agent.pm.pre": "综合各 Agent，",
+    "aiResearch.agent.pm.pre": "综合各智能体，",
     "aiResearch.agent.pm.bold": "建议观望并预留 30% 仓位",
     "aiResearch.agent.pm.suf": "，等待回踩确认后分批入场。",
     /* 风险声明 footer（含内联 <b> 分片） */

@@ -276,7 +276,7 @@ export function BotsPage() {
           <table className="tbl">
             <thead>
               <tr>
-                <th>Bot</th>
+                <th>{t("bots.thBot")}</th>
                 <th>{t("th.mode")}</th>
                 <th>{t("bots.thStrategy")}</th>
                 <th>{t("bots.thExchange")}</th>

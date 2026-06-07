@@ -7,19 +7,19 @@
 export const dict = {
   zh: {
     /* ---- Topbar ---- */
-    "audit.title": "Audit Log 审计日志",
+    "audit.title": "审计日志",
     "audit.subtitle": "全平台操作审计 · 交易 / 风控 / 实盘 / 安全 · 不可篡改记录",
-    "audit.appendOnly": "Append-only 不可篡改",
+    "audit.appendOnly": "仅追加 · 不可篡改",
     "audit.exportingToast": "审计日志导出中 · 将打包为 CSV",
 
     /* ---- KPI 指标卡 ---- */
-    "audit.kpiEventsToday": "Events Today · 今日事件",
+    "audit.kpiEventsToday": "今日事件",
     "audit.kpiVsYesterday": "较昨日",
-    "audit.kpiLiveMode": "Live-mode 实盘操作",
+    "audit.kpiLiveMode": "实盘操作",
     "audit.kpiNeed2fa": "需 2FA + 风控确认",
-    "audit.kpiRiskBlocks": "Risk Blocks · 风控拦截",
+    "audit.kpiRiskBlocks": "风控拦截",
     "audit.kpiBlockedDesc": "订单 / 实盘切换被拦截",
-    "audit.kpiAuthEvents": "Auth Events · 认证",
+    "audit.kpiAuthEvents": "认证事件",
     "audit.kpiAuthDesc": "登录 / 2FA / OAuth 绑定",
 
     /* ---- 工具栏 / 表头 ---- */
@@ -40,7 +40,7 @@ export const dict = {
 
     /* ---- 底部风险声明 ---- */
     "audit.noteIsAppendOnlyLead": "审计日志为",
-    "audit.noteAppendOnly": "仅追加（append-only）",
+    "audit.noteAppendOnly": "仅追加",
     "audit.noteRest":
       "记录，每条事件均带链式签名哈希，不可被编辑或删除。所有交易、实盘切换、风控与安全相关操作均强制记录，保留期可在「设置 · 数据」中配置。",
 
@@ -53,7 +53,7 @@ export const dict = {
     "audit.catLive": "实盘切换",
     "audit.catRisk": "风控",
     "audit.catTrade": "交易",
-    "audit.catBot": "Bot 控制",
+    "audit.catBot": "机器人控制",
     "audit.catStrategy": "策略",
     "audit.catSecurity": "安全",
     "audit.catSystem": "系统",
@@ -66,7 +66,7 @@ export const dict = {
     "audit.resPending": "待确认",
 
     /* ---- 类别筛选 chip（CAT_FILTERS，部分与 CAT 同义另列） ---- */
-    "audit.filterSecurity": "安全 / API Key",
+    "audit.filterSecurity": "安全 / API 密钥",
 
     /* ---- 元数据字段标签（META_LABELS） ---- */
     "audit.metaReason": "原因",
@@ -93,6 +93,9 @@ export const dict = {
     "audit.metaDevice": "设备",
     "audit.metaSession": "会话",
     "audit.metaEmail": "邮箱",
+    "audit.metaRequestId": "请求 ID",
+    "audit.metaTokens": "令牌",
+    "audit.metaApiKey": "API 密钥",
     "audit.metaService": "服务",
     "audit.metaNamespace": "命名空间",
     "audit.metaReplicas": "副本",
@@ -107,7 +110,7 @@ export const dict = {
     "audit.metaVersion": "版本",
 
     /* ---- 条目：action（操作）---- */
-    "audit.actLiveMode": "切换实盘 Live Mode",
+    "audit.actLiveMode": "切换实盘模式",
     "audit.actAutoBlockOrder": "自动拦截订单",
     "audit.actStartBot": "启动机器人",
     "audit.actTaAnalysisDone": "TradingAgents 分析任务完成",
@@ -118,12 +121,12 @@ export const dict = {
     "audit.actBindThirdParty": "绑定第三方账号",
     "audit.actRestartService": "重启服务",
     "audit.actStreakCooldown": "连亏冷却触发",
-    "audit.actRevokeApiKey": "撤销 API Key",
+    "audit.actRevokeApiKey": "撤销 API 密钥",
     "audit.actUpdateRiskRule": "更新风控规则",
     "audit.actGenDailyReport": "生成每日报告",
     "audit.act2faFailed": "2FA 验证失败",
     "audit.actEmergencyStopAll": "紧急停止全部",
-    "audit.actApplyStrategy": "应用策略到 Bot",
+    "audit.actApplyStrategy": "应用策略到机器人",
     "audit.actTaApiScale": "TradingAgents API 服务扩容",
 
     /* ---- 条目：target（对象）含中文部分 ---- */
@@ -132,7 +135,7 @@ export const dict = {
     "audit.tgtEthLong31": "ETH/USDT · 多头 3.1",
     "audit.tgtSolShort": "SOL/USDT · 空头",
     "audit.tgtBtcLong": "BTC/USDT · 多头",
-    "audit.tgtRsiToEthMeanRev": "RSI-BB v3 应用到 ETH Mean Rev",
+    "audit.tgtRsiToEthMeanRev": "RSI-BB v3 应用到 ETH 均值回归",
 
     /* ---- 条目：meta 值（含中文） ---- */
     "audit.mvUnrealizedOverLimit": "未实现盈亏 > 单日亏损限额 3%",
@@ -230,6 +233,9 @@ export const dict = {
     "audit.metaDevice": "Device",
     "audit.metaSession": "Session",
     "audit.metaEmail": "Email",
+    "audit.metaRequestId": "Request ID",
+    "audit.metaTokens": "Tokens",
+    "audit.metaApiKey": "API key",
     "audit.metaService": "Service",
     "audit.metaNamespace": "Namespace",
     "audit.metaReplicas": "Replicas",

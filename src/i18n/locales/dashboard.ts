@@ -5,8 +5,9 @@
    ========================================================================= */
 export const dict = {
   zh: {
+    "dashboard.title": "仪表盘",
     "dashboard.subtitle": "交易系统总览 · 2026-06-06 10:30 UTC+8",
-    "dashboard.modeDry": "Dry-run 模拟盘",
+    "dashboard.modeDry": "模拟盘",
     /* 风控横幅 */
     "dashboard.riskStatus": "风险状态",
     "dashboard.systemNormal": "系统正常",
@@ -36,11 +37,11 @@ export const dict = {
     "dashboard.btcLed": "BTC 主导，ALT 跟随偏弱",
     "dashboard.aiSummaryBody":
       "BTC 维持上升趋势但短期动量走弱；情绪面中性偏多，建议保持中等仓位并关注 66.5K 支撑。",
-    "dashboard.openAiRoom": "打开 AI Research Room",
+    "dashboard.openAiRoom": "打开 AI 投研会议室",
     "dashboard.openSignalCenter": "打开信号中心",
     /* 卡片标题 */
     "dashboard.activeBots": "交易机器人",
-    "dashboard.dryLiveSummary": "2 个 Dry-run · 0 个 Live",
+    "dashboard.dryLiveSummary": "2 个模拟盘 · 0 个实盘",
     "dashboard.positions2": "2 持仓",
     "dashboard.positions1": "1 持仓",
     "dashboard.positions0": "0 持仓",
@@ -52,12 +53,14 @@ export const dict = {
     "dashboard.thMarkPrice": "当前价",
     "dashboard.thValue": "持仓价值",
     "dashboard.thUnrealizedPnl": "未实现盈亏",
+    "dashboard.thBot": "机器人",
     /* 风险声明 footer */
     "dashboard.riskNotePrefix": "当前为 ",
     "dashboard.riskNoteSuffix":
       "，不产生真实订单。加密资产交易具有较高风险，本平台不构成投资建议，也不保证收益结果。切换实盘前需通过风控检查并确认风险声明。",
   },
   en: {
+    "dashboard.title": "Dashboard",
     "dashboard.subtitle": "Trading overview · 2026-06-06 10:30 UTC+8",
     "dashboard.modeDry": "Dry-run",
     "dashboard.riskStatus": "Risk Status",
@@ -99,6 +102,7 @@ export const dict = {
     "dashboard.thMarkPrice": "Mark",
     "dashboard.thValue": "Value",
     "dashboard.thUnrealizedPnl": "Unrealized PnL",
+    "dashboard.thBot": "Bot",
     "dashboard.riskNotePrefix": "Currently in ",
     "dashboard.riskNoteSuffix":
       " mode; no real orders are placed. Crypto trading carries significant risk; this platform is not investment advice and guarantees no returns. Pass risk checks and confirm the risk disclosure before switching to live.",

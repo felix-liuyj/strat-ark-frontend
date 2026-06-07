@@ -263,7 +263,7 @@ export function MarketDetailPage() {
                 <BtcIcon />
               </span>
               <div className="bot-meta">
-                <div className="bn">BTC Trend Bot</div>
+                <div className="bn">{t("botDetail.name")}</div>
                 <div className="bs">{t("marketDetail.positions2")} · +1.8%</div>
               </div>
               <span className="badge badge-run" style={{ height: 22 }}>
