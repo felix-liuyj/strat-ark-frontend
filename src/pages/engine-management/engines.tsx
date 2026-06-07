@@ -67,8 +67,8 @@ export function TradingAgentsEngine() {
     <>
       <EngineHeader
         logo={{ background: "rgba(94,234,212,.12)", color: "var(--brand)", icon: TradingAgentsLogo }}
-        name="TradingAgents Worker"
-        sub="stratark-prod / deploy/tradingagents-worker · tradingagents-worker:2026.4.0"
+        name="TradingAgents API"
+        sub="stratark-prod / svc/tradingagents-api · tradingagents-api:2026.4.0"
         statusText="engine.status.runningHealthy"
         statusTiny="engine.taStatusTiny"
         facts={[

@@ -174,10 +174,10 @@ export const TRADINGAGENTS_MONITOR: MonitorData = {
   ],
   podsTitle: "engine.podsTitle4",
   pods: [
-    { name: "tradingagents-wk-5f2a-aa01", node: "node-sg-2", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.12", mem: "1.8Gi", restarts: "0", uptime: "3d 2h" },
-    { name: "tradingagents-wk-5f2a-bb02", node: "node-sg-4", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.98", mem: "1.6Gi", restarts: "0", uptime: "3d 2h" },
-    { name: "tradingagents-wk-5f2a-cc03", node: "node-sg-1", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.04", mem: "1.7Gi", restarts: "0", uptime: "11h" },
-    { name: "tradingagents-wk-5f2a-dd04", node: "node-sg-3", status: { label: "engine.status.scaling", color: "var(--warn)" }, cpu: "0.61", mem: "1.1Gi", restarts: "0", uptime: "2m" },
+    { name: "tradingagents-api-5f2a-aa01", node: "node-sg-2", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.12", mem: "1.8Gi", restarts: "0", uptime: "3d 2h" },
+    { name: "tradingagents-api-5f2a-bb02", node: "node-sg-4", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.98", mem: "1.6Gi", restarts: "0", uptime: "3d 2h" },
+    { name: "tradingagents-api-5f2a-cc03", node: "node-sg-1", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.04", mem: "1.7Gi", restarts: "0", uptime: "11h" },
+    { name: "tradingagents-api-5f2a-dd04", node: "node-sg-3", status: { label: "engine.status.scaling", color: "var(--warn)" }, cpu: "0.61", mem: "1.1Gi", restarts: "0", uptime: "2m" },
   ],
   resources: [
     { label: "engine.resCpu", width: "62%", color: "var(--brand)", value: "3.75 / 6.0" },
@@ -206,13 +206,13 @@ export const TRADINGAGENTS_MONITOR: MonitorData = {
     ],
   },
   logs: [
-    { time: "10:41:05", level: "ok", msg: "[worker-cc03] analysis complete BTC/USDT 1h · conf=0.72 · 9.4s" },
+    { time: "10:41:05", level: "ok", msg: "[api-cc03] analysis complete BTC/USDT 1h · conf=0.72 · 9.4s" },
     { time: "10:40:51", level: "info", msg: "[gateway] anthropic claude-sonnet · 18,420 tokens · 200 OK" },
     { time: "10:40:12", level: "warn", msg: "[hpa] queue depth 22 > 20 · scaling 3 -> 4 replicas" },
-    { time: "10:39:48", level: "info", msg: "[orchestrator] dispatch market-analysis ETH/USDT to worker-aa01" },
+    { time: "10:39:48", level: "info", msg: "[api] dispatch market-analysis ETH/USDT to api-aa01" },
     { time: "10:38:30", level: "dbg", msg: "[risk-agent] signal review SOL/USDT · risk_level=high · block" },
-    { time: "10:35:02", level: "info", msg: "[worker-bb02] backtest review bt_7741 · 3 agents · 11.2s" },
-    { time: "10:31:19", level: "ok", msg: "[worker-aa01] report agent_rpt_5521 persisted · pgvector" },
+    { time: "10:35:02", level: "info", msg: "[api-bb02] backtest review bt_7741 · 3 agents · 11.2s" },
+    { time: "10:31:19", level: "ok", msg: "[api-aa01] report agent_rpt_5521 persisted · pgvector" },
     { time: "10:24:55", level: "info", msg: "[gateway] usage 4.8M / 10M tokens this month (48%)" },
   ],
 };

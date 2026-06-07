@@ -32,7 +32,7 @@ export function ClusterBar() {
         <Badge variant="run" height={22}>
           {t("engine.status.healthy")}
         </Badge>
-        <span className="mono">tradingagents-worker</span> <span className="muted">4/4</span>
+        <span className="mono">tradingagents-api</span> <span className="muted">4/4</span>
       </div>
       <div style={{ flex: 1 }} />
       <span className="tiny muted mono">{t("engine.clusterLastSync")}</span>

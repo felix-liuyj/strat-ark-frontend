@@ -33,7 +33,7 @@ export function TradingAgentsConnect() {
           </Badge>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.serviceUrl")} value="http://tradingagents-worker.stratark-prod.svc.cluster.local:9100" />
+          <TextField full label={t("engine.serviceUrl")} value="http://tradingagents-api.stratark-prod.svc.cluster.local:8100" />
           <TextField label={t("engine.redisUrl")} value="redis://redis.stratark-prod.svc:6379/2" />
           <TextField label={t("engine.vectorStore")} value="postgres://pgvector.stratark-prod:5432/agents" />
           <TextField label={t("engine.marketFeed")} value="wss://market-feed.stratark-prod.svc:7000" />
@@ -84,11 +84,11 @@ export function TradingAgentsConfig() {
           <span className="tiny muted">{t("engine.rollingRestartHint")}</span>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.image")} value="stratark/tradingagents-worker:2026.4.0" />
+          <TextField full label={t("engine.image")} value="stratark/tradingagents-api:2026.4.0" />
           <FG label={t("engine.replicasDesired")}>
             <Stepper defaultValue={4} />
           </FG>
-          <TextField label={t("engine.concPerWorker")} value="8" />
+          <TextField label={t("engine.concPerApiInstance")} value="8" />
           <TextField label={t("engine.cpuLimit")} value="1.5" />
           <TextField label={t("engine.memLimit")} value="3Gi" />
           <SelectField label={t("engine.logLevel")} options={["DEBUG", "INFO", "WARNING", "ERROR"]} selected={1} />

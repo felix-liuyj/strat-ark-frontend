@@ -36,7 +36,7 @@ docker compose exec backend python -m scripts.seed   # 后端演示账号 + 内�
 
 > 前端镜像为 Vite 构建 → nginx 静态托管，API 基址经 build arg `VITE_API_BASE_URL` 注入（默认 `http://localhost:8000`）。
 >
-> 生产编排（叠加 Freqtrade / TradingAgents 两个引擎）：`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`，详见[文档与部署](#文档与部署)。
+> 生产编排（叠加 Freqtrade 执行引擎 + TradingAgents API 服务）：`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`，详见[文档与部署](#文档与部署)。
 
 ### 方式二：本地开发
 
@@ -176,8 +176,8 @@ React 18 · TypeScript（strict）· Vite 6 · React Router 6 · GSAP + @gsap/re
 - 容器化：[`Dockerfile`](Dockerfile)（`node:20` 构建 → `nginx:alpine` 托管），[`nginx.conf`](nginx.conf) 提供 SPA history 回退与静态资源缓存
 - 全栈编排（仓库上层根目录，base / 引擎 / 生产 override 三份）：
   - `docker-compose.yml` — base：postgres + redis + backend + frontend
-  - `docker-compose.engines.yml` — 两个引擎独立编排（Freqtrade / TradingAgents），已按生产全面加固（非 root / read_only / docker secrets 等），可单跑 `docker compose -f docker-compose.engines.yml up -d`
-  - `docker-compose.prod.yml` — 主栈生产化 override，经 `include` 自动引入引擎文件（`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`）
+  - `docker-compose.engines.yml` — Freqtrade 执行引擎独立编排，已按生产全面加固（非 root / read_only / 资源限制等），可单跑 `docker compose -f docker-compose.engines.yml up -d`
+  - `docker-compose.prod.yml` — 主栈生产化 override，经 `include` 自动引入 Freqtrade，并直接部署 `tradingagents-api` API 服务（`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`）
 
 ## 联系方式
 

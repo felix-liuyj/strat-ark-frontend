@@ -124,7 +124,7 @@ export const dict = {
     "audit.act2faFailed": "2FA 验证失败",
     "audit.actEmergencyStopAll": "紧急停止全部",
     "audit.actApplyStrategy": "应用策略到 Bot",
-    "audit.actTaWorkerScale": "TradingAgents Worker 扩容",
+    "audit.actTaApiScale": "TradingAgents API 服务扩容",
 
     /* ---- 条目：target（对象）含中文部分 ---- */
     "audit.tgtAllRunningBots": "所有运行中机器人",
@@ -261,7 +261,7 @@ export const dict = {
     "audit.act2faFailed": "2FA verification failed",
     "audit.actEmergencyStopAll": "Emergency stop all",
     "audit.actApplyStrategy": "Apply strategy to bot",
-    "audit.actTaWorkerScale": "TradingAgents Worker scaled up",
+    "audit.actTaApiScale": "TradingAgents API service scaled up",
 
     /* ---- 条目：target（对象）含中文部分 ---- */
     "audit.tgtAllRunningBots": "All running bots",
