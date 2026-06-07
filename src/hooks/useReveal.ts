@@ -4,11 +4,11 @@ import type { RefObject } from "react";
 
 /**
  * 复刻 app.js 的入场动画：作用域内 [data-rise] 元素按 data-order 排序，
- * y:18→0 / opacity:0→1，stagger 0.06，duration 0.5。reduced-motion 时直接可见。
+ * y 从 18 到 0 / opacity 从 0 到 1，stagger 0.06，duration 0.5。reduced-motion 时直接可见。
  *
- * 关键：复刻设计稿 app.js 的「节流 rAF 安全兜底」——浏览器在非可见标签页会
+ * 关键：复刻设计稿 app.js 的「节流 rAF 安全兜底」；浏览器在非可见标签页会
  * 节流 requestAnimationFrame，导致 GSAP ticker 冻结、tween 卡在中途，内容停留在
- * opacity≈0 永不显示。设计稿用 setTimeout（不依赖 ticker）+ `gsap.ticker.frame < 6`
+ * opacity 接近 0 永不显示。设计稿用 setTimeout（不依赖 ticker）+ `gsap.ticker.frame < 6`
  * 判定卡顿后强制落到最终态。这里逐一对齐，确保任何环境下内容都不会卡在隐藏态。
  */
 export function useReveal(scope: RefObject<HTMLElement | null>) {

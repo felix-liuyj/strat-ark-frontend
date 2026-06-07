@@ -33,7 +33,7 @@ export function useSubscription() {
     });
   };
 
-  /** 取消订阅 → 降级为免费版。 */
+  /** 取消订阅后降级为免费版。 */
   const cancel = () => {
     ui.confirm({
       title: t("subscription.cancelPlan"),
