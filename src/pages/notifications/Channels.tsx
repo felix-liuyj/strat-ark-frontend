@@ -1,8 +1,18 @@
-import type { ReactNode } from "react";
-import { useUI } from "@/ui/UIProvider";
-import { useT } from "@/i18n/i18n";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createNotificationChannel,
+  listNotificationChannels,
+  sendNotificationChannelTest,
+  updateNotificationChannel,
+} from "@/api/notifications";
+import { useAuth } from "@/auth/auth";
 import { Switch } from "@/components/Switch";
-import { CHANNELS, type ChannelKind, type ChannelRow } from "@/pages/notifications/data";
+import { useT } from "@/i18n/i18n";
+import { CHANNELS, type ChannelRow } from "@/pages/notifications/data";
+import { useUI } from "@/ui/UIProvider";
+import type { ChannelKind, NotificationChannel } from "@/types/notifications";
+
+const STORE_PREFIX = "stratark:notification-channels";
 
 /* 渠道图标（内嵌 SVG，按 kind 渲染）。 */
 const CHANNEL_ICON: Record<ChannelKind, ReactNode> = {
@@ -63,9 +73,95 @@ function GearIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-/** 按渠道类型渲染匹配的配置表单。 */
-function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => string }) {
-  if (kind === "web") {
+function defaultConfig(kind: ChannelKind): Record<string, unknown> {
+  if (kind === "web") return { desktop: true, sound: false, retention: "30d" };
+  if (kind === "email") return { inbox: "", frequency: "realtime", digestTime: "09:00" };
+  if (kind === "telegram") return { botToken: "", chatId: "", format: "compact" };
+  if (kind === "lark") return { webhookUrl: "", secret: "" };
+  if (kind === "slack") return { webhookUrl: "", channel: "", username: "StratArk" };
+  if (kind === "discord") return { webhookUrl: "", username: "StratArk" };
+  if (kind === "webhook") return { url: "", method: "POST", contentType: "application/json", secret: "" };
+  if (kind === "sms") return { provider: "Twilio", phone: "", template: "risk_alert_short" };
+  return { platform: "webpush", audience: "all_devices", priority: "normal", deviceToken: "" };
+}
+
+function defaultChannel(row: ChannelRow): NotificationChannel {
+  return {
+    channelKind: row.kind,
+    config: defaultConfig(row.kind),
+    displayName: row.name,
+    isEnabled: row.on,
+    subtitle: row.sub,
+  };
+}
+
+function normalizeChannels(items: NotificationChannel[]): NotificationChannel[] {
+  const byKind = new Map(items.map((item) => [item.channelKind, item]));
+  return CHANNELS.map((row) => ({ ...defaultChannel(row), ...byKind.get(row.kind) }));
+}
+
+function readStoredChannels(userId: string): NotificationChannel[] {
+  try {
+    const raw = localStorage.getItem(`${STORE_PREFIX}:${userId}`);
+    if (raw) return normalizeChannels(JSON.parse(raw) as NotificationChannel[]);
+  } catch {
+    /* ignore */
+  }
+  return CHANNELS.map(defaultChannel);
+}
+
+function writeStoredChannels(userId: string, channels: NotificationChannel[]): void {
+  try {
+    localStorage.setItem(`${STORE_PREFIX}:${userId}`, JSON.stringify(channels));
+  } catch {
+    /* ignore */
+  }
+}
+
+function textConfig(config: Record<string, unknown>, key: string): string {
+  const value = config[key];
+  return typeof value === "string" ? value : "";
+}
+
+function boolConfig(config: Record<string, unknown>, key: string): boolean {
+  return config[key] === true;
+}
+
+function renderSubtitle(value: string, t: (key: string) => string): string {
+  if (!value) return t("notif.chUnbound");
+  return value.startsWith("notif.") ? t(value) : value;
+}
+
+function channelLabel(channel: NotificationChannel, t: (key: string) => string): string {
+  const meta = CHANNELS.find((item) => item.kind === channel.channelKind);
+  return t(meta?.name ?? channel.displayName);
+}
+
+function deriveSubtitle(kind: ChannelKind, config: Record<string, unknown>, fallback: string): string {
+  if (kind === "email") return textConfig(config, "inbox") || fallback;
+  if (kind === "telegram") return textConfig(config, "chatId") || fallback;
+  if (kind === "sms") return textConfig(config, "phone") || fallback;
+  if (kind === "slack") return textConfig(config, "channel") || fallback;
+  if (kind === "webhook") return textConfig(config, "url") || fallback;
+  if (["lark", "discord"].includes(kind)) return textConfig(config, "webhookUrl") || fallback;
+  return fallback;
+}
+
+interface ChannelConfigProps {
+  channel: NotificationChannel;
+  onDraftChange: (config: Record<string, unknown>) => void;
+}
+
+function ChannelConfig({ channel, onDraftChange }: ChannelConfigProps) {
+  const t = useT();
+  const [config, setConfig] = useState<Record<string, unknown>>({ ...defaultConfig(channel.channelKind), ...channel.config });
+
+  useEffect(() => onDraftChange(config), [config, onDraftChange]);
+
+  const setValue = (key: string, value: unknown) => setConfig((current) => ({ ...current, [key]: value }));
+  const text = (key: string) => textConfig(config, key);
+
+  if (channel.channelKind === "web") {
     return (
       <>
         <div className="set-row">
@@ -73,217 +169,279 @@ function ChannelConfig({ kind, t }: { kind: ChannelKind; t: (s: string) => strin
             <div className="sr-t">{t("notif.cfgDesktop")}</div>
             <div className="sr-d">{t("notif.cfgDesktopDesc")}</div>
           </div>
-          <Switch defaultOn />
+          <Switch checked={boolConfig(config, "desktop")} onChange={(next) => setValue("desktop", next)} />
         </div>
         <div className="set-row">
           <div className="sr-main">
             <div className="sr-t">{t("notif.cfgSound")}</div>
             <div className="sr-d">{t("notif.cfgSoundDesc")}</div>
           </div>
-          <Switch />
+          <Switch checked={boolConfig(config, "sound")} onChange={(next) => setValue("sound", next)} />
         </div>
         <div className="fg" style={{ marginTop: 4 }}>
           <label>{t("notif.cfgRetention")}</label>
-          <select>
-            <option>{t("notif.cfgRetain30")}</option>
-            <option>{t("notif.cfgRetain90")}</option>
-            <option>{t("notif.cfgRetainForever")}</option>
+          <select value={text("retention") || "30d"} onChange={(event) => setValue("retention", event.target.value)}>
+            <option value="30d">{t("notif.cfgRetain30")}</option>
+            <option value="90d">{t("notif.cfgRetain90")}</option>
+            <option value="forever">{t("notif.cfgRetainForever")}</option>
           </select>
         </div>
       </>
     );
   }
-  if (kind === "email") {
+  if (channel.channelKind === "email") {
     return (
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <div className="fg" style={{ gridColumn: "1/-1" }}>
           <label>{t("notif.cfgRecipient")}</label>
-          <input defaultValue="alex@stratark.io" />
+          <input value={text("inbox")} onChange={(event) => setValue("inbox", event.target.value)} />
         </div>
         <div className="fg">
           <label>{t("notif.cfgFrequency")}</label>
-          <select>
-            <option>{t("notif.cfgFreqRealtime")}</option>
-            <option>{t("notif.cfgFreqDaily")}</option>
-            <option>{t("notif.cfgFreqWeekly")}</option>
+          <select value={text("frequency") || "realtime"} onChange={(event) => setValue("frequency", event.target.value)}>
+            <option value="realtime">{t("notif.cfgFreqRealtime")}</option>
+            <option value="daily">{t("notif.cfgFreqDaily")}</option>
+            <option value="weekly">{t("notif.cfgFreqWeekly")}</option>
           </select>
         </div>
         <div className="fg">
           <label>{t("notif.cfgDigestTime")}</label>
-          <input defaultValue="09:00" />
+          <input value={text("digestTime")} onChange={(event) => setValue("digestTime", event.target.value)} />
         </div>
       </div>
     );
   }
-  if (kind === "telegram") {
+  if (channel.channelKind === "telegram") {
     return (
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <div className="fg" style={{ gridColumn: "1/-1" }}>
           <label>{t("notif.cfgBotToken")}</label>
-          <input type="password" defaultValue="bot••••••••:AA••••" />
+          <input type="password" value={text("botToken")} onChange={(event) => setValue("botToken", event.target.value)} />
         </div>
         <div className="fg">
           <label>{t("notif.cfgChatId")}</label>
-          <input defaultValue="@stratark_alex" />
+          <input value={text("chatId")} onChange={(event) => setValue("chatId", event.target.value)} />
         </div>
         <div className="fg">
           <label>{t("notif.cfgMsgFormat")}</label>
-          <select>
-            <option>{t("notif.cfgFormatCompact")}</option>
-            <option>{t("notif.cfgFormatDetailed")}</option>
+          <select value={text("format") || "compact"} onChange={(event) => setValue("format", event.target.value)}>
+            <option value="compact">{t("notif.cfgFormatCompact")}</option>
+            <option value="detailed">{t("notif.cfgFormatDetailed")}</option>
           </select>
         </div>
       </div>
     );
   }
-  if (kind === "lark") {
-    return (
-      <div className="form-grid">
-        <div className="fg">
-          <label>{t("notif.cfgLarkWebhook")}</label>
-          <input defaultValue="https://open.feishu.cn/open-apis/bot/v2/hook/••••" />
-        </div>
-        <div className="fg">
-          <label>{t("notif.cfgSigningSecret")} Secret</label>
-          <input type="password" defaultValue="••••••••" />
-        </div>
-      </div>
-    );
+  if (["lark", "discord", "slack"].includes(channel.channelKind)) {
+    return <RobotWebhookConfig channel={channel} config={config} setValue={setValue} />;
   }
-  if (kind === "discord") {
-    return (
-      <div className="form-grid">
-        <div className="fg">
-          <label>{t("notif.cfgWebhookUrl")}</label>
-          <input defaultValue="https://discord.com/api/webhooks/••••" />
-        </div>
-        <div className="fg">
-          <label>{t("notif.cfgUsernameOverride")}</label>
-          <input defaultValue="StratArk" />
-        </div>
-      </div>
-    );
+  if (channel.channelKind === "sms") {
+    return <SmsConfig config={config} setValue={setValue} />;
   }
-  if (kind === "slack") {
-    return (
-      <div className="form-grid">
-        <div className="fg">
-          <label>{t("notif.cfgSlackWebhook")}</label>
-          <input defaultValue="https://hooks.slack.com/services/••••" />
-        </div>
+  if (channel.channelKind === "apppush") {
+    return <AppPushConfig config={config} setValue={setValue} />;
+  }
+  return <WebhookConfig config={config} setValue={setValue} />;
+}
+
+function RobotWebhookConfig({
+  channel,
+  config,
+  setValue,
+}: {
+  channel: NotificationChannel;
+  config: Record<string, unknown>;
+  setValue: (key: string, value: unknown) => void;
+}) {
+  const t = useT();
+  const webhookLabel = channel.channelKind === "slack" ? "notif.cfgSlackWebhook" : channel.channelKind === "lark" ? "notif.cfgLarkWebhook" : "notif.cfgWebhookUrl";
+  return (
+    <div className="form-grid">
+      <div className="fg">
+        <label>{t(webhookLabel)}</label>
+        <input value={textConfig(config, "webhookUrl")} onChange={(event) => setValue("webhookUrl", event.target.value)} />
+      </div>
+      {channel.channelKind === "slack" && (
         <div className="fg">
           <label>{t("notif.cfgSlackChannel")}</label>
-          <input defaultValue="#trading-alerts" />
+          <input value={textConfig(config, "channel")} onChange={(event) => setValue("channel", event.target.value)} />
         </div>
+      )}
+      {channel.channelKind !== "lark" && (
         <div className="fg">
           <label>{t("notif.cfgUsernameOverride")}</label>
-          <input defaultValue="StratArk" />
+          <input value={textConfig(config, "username")} onChange={(event) => setValue("username", event.target.value)} />
         </div>
-      </div>
-    );
-  }
-  if (kind === "sms") {
-    return (
-      <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+      )}
+      {channel.channelKind === "lark" && (
         <div className="fg">
-          <label>{t("notif.cfgSmsProvider")}</label>
-          <select>
-            <option>Twilio</option>
-            <option>Aliyun SMS</option>
-          </select>
+          <label>{t("notif.cfgSigningSecret")}</label>
+          <input type="password" value={textConfig(config, "secret")} onChange={(event) => setValue("secret", event.target.value)} />
         </div>
-        <div className="fg">
-          <label>{t("notif.cfgPhoneNumber")}</label>
-          <input defaultValue="+1 ••• ••• 0198" />
-        </div>
-        <div className="fg" style={{ gridColumn: "1/-1" }}>
-          <label>{t("notif.cfgSmsTemplate")}</label>
-          <input defaultValue="risk_alert_short" />
-        </div>
-      </div>
-    );
-  }
-  if (kind === "apppush") {
-    return (
-      <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-        <div className="fg">
-          <label>{t("notif.cfgPushPlatform")}</label>
-          <select>
-            <option>Web Push</option>
-            <option>Firebase Cloud Messaging</option>
-            <option>Apple Push Notification service</option>
-          </select>
-        </div>
-        <div className="fg">
-          <label>{t("notif.cfgPushAudience")}</label>
-          <select>
-            <option>{t("notif.cfgAudienceAllDevices")}</option>
-            <option>{t("notif.cfgAudienceCurrentDevice")}</option>
-          </select>
-        </div>
-        <div className="fg" style={{ gridColumn: "1/-1" }}>
-          <label>{t("notif.cfgPushPriority")}</label>
-          <select>
-            <option>{t("notif.cfgPriorityNormal")}</option>
-            <option>{t("notif.cfgPriorityHigh")}</option>
-          </select>
-        </div>
-      </div>
-    );
-  }
+      )}
+    </div>
+  );
+}
+
+function SmsConfig({ config, setValue }: { config: Record<string, unknown>; setValue: (key: string, value: unknown) => void }) {
+  const t = useT();
   return (
     <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-      <div className="fg" style={{ gridColumn: "1/-1" }}>
-        <label>{t("notif.cfgCallbackUrl")} URL</label>
-        <input defaultValue="https://api.example.com/hooks/stratark" />
-      </div>
       <div className="fg">
-        <label>{t("notif.cfgMethod")}</label>
-        <select>
-          <option>POST</option>
-          <option>PUT</option>
+        <label>{t("notif.cfgSmsProvider")}</label>
+        <select value={textConfig(config, "provider") || "Twilio"} onChange={(event) => setValue("provider", event.target.value)}>
+          <option value="Twilio">Twilio</option>
+          <option value="Aliyun SMS">Aliyun SMS</option>
         </select>
       </div>
       <div className="fg">
-        <label>{t("notif.cfgContentType")}</label>
-        <select>
-          <option>application/json</option>
-          <option>application/x-www-form-urlencoded</option>
-        </select>
+        <label>{t("notif.cfgPhoneNumber")}</label>
+        <input value={textConfig(config, "phone")} onChange={(event) => setValue("phone", event.target.value)} />
       </div>
       <div className="fg" style={{ gridColumn: "1/-1" }}>
-        <label>{t("notif.cfgSigningSecret")} Secret</label>
-        <input type="password" defaultValue="whsec_••••••••" />
+        <label>{t("notif.cfgSmsTemplate")}</label>
+        <input value={textConfig(config, "template")} onChange={(event) => setValue("template", event.target.value)} />
       </div>
     </div>
   );
 }
 
-/** 通知渠道卡：每行 hover 显示设置按钮，点击打开该渠道类型的专属配置弹窗。 */
+function AppPushConfig({ config, setValue }: { config: Record<string, unknown>; setValue: (key: string, value: unknown) => void }) {
+  const t = useT();
+  return (
+    <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+      <div className="fg">
+        <label>{t("notif.cfgPushPlatform")}</label>
+        <select value={textConfig(config, "platform") || "webpush"} onChange={(event) => setValue("platform", event.target.value)}>
+          <option value="webpush">Web Push</option>
+          <option value="fcm">Firebase Cloud Messaging</option>
+          <option value="apns">Apple Push Notification service</option>
+        </select>
+      </div>
+      <div className="fg">
+        <label>{t("notif.cfgPushAudience")}</label>
+        <select value={textConfig(config, "audience") || "all_devices"} onChange={(event) => setValue("audience", event.target.value)}>
+          <option value="all_devices">{t("notif.cfgAudienceAllDevices")}</option>
+          <option value="current_device">{t("notif.cfgAudienceCurrentDevice")}</option>
+        </select>
+      </div>
+      <div className="fg" style={{ gridColumn: "1/-1" }}>
+        <label>{t("notif.cfgPushPriority")}</label>
+        <select value={textConfig(config, "priority") || "normal"} onChange={(event) => setValue("priority", event.target.value)}>
+          <option value="normal">{t("notif.cfgPriorityNormal")}</option>
+          <option value="high">{t("notif.cfgPriorityHigh")}</option>
+        </select>
+      </div>
+    </div>
+  );
+}
+
+function WebhookConfig({ config, setValue }: { config: Record<string, unknown>; setValue: (key: string, value: unknown) => void }) {
+  const t = useT();
+  return (
+    <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+      <div className="fg" style={{ gridColumn: "1/-1" }}>
+        <label>{t("notif.cfgCallbackUrl")} URL</label>
+        <input value={textConfig(config, "url")} onChange={(event) => setValue("url", event.target.value)} />
+      </div>
+      <div className="fg">
+        <label>{t("notif.cfgMethod")}</label>
+        <select value={textConfig(config, "method") || "POST"} onChange={(event) => setValue("method", event.target.value)}>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+        </select>
+      </div>
+      <div className="fg">
+        <label>{t("notif.cfgContentType")}</label>
+        <select value={textConfig(config, "contentType") || "application/json"} onChange={(event) => setValue("contentType", event.target.value)}>
+          <option value="application/json">application/json</option>
+          <option value="application/x-www-form-urlencoded">application/x-www-form-urlencoded</option>
+        </select>
+      </div>
+      <div className="fg" style={{ gridColumn: "1/-1" }}>
+        <label>{t("notif.cfgSigningSecret")}</label>
+        <input type="password" value={textConfig(config, "secret")} onChange={(event) => setValue("secret", event.target.value)} />
+      </div>
+    </div>
+  );
+}
+
 export function ChannelsCard() {
+  const { user } = useAuth();
   const ui = useUI();
   const t = useT();
+  const [channels, setChannels] = useState<NotificationChannel[]>(() => readStoredChannels(user.id));
 
-  const openConfig = (c: ChannelRow) => {
+  useEffect(() => {
+    let canceled = false;
+    setChannels(readStoredChannels(user.id));
+    listNotificationChannels()
+      .then((remote) => {
+        if (!canceled) setChannels(normalizeChannels(remote));
+      })
+      .catch(() => undefined);
+    return () => {
+      canceled = true;
+    };
+  }, [user.id]);
+
+  useEffect(() => writeStoredChannels(user.id, channels), [channels, user.id]);
+
+  const channelMap = useMemo(() => new Map(channels.map((channel) => [channel.channelKind, channel])), [channels]);
+
+  const replaceChannel = (next: NotificationChannel) => {
+    setChannels((current) => current.map((channel) => (channel.channelKind === next.channelKind ? next : channel)));
+  };
+
+  const persistChannel = async (channel: NotificationChannel) => {
+    replaceChannel(channel);
+    try {
+      const saved = channel.id
+        ? await updateNotificationChannel(channel.id, {
+            config: channel.config,
+            isEnabled: channel.isEnabled,
+            subtitle: channel.subtitle,
+          })
+        : await createNotificationChannel({
+            channelKind: channel.channelKind,
+            config: channel.config,
+            displayName: channel.displayName,
+            isEnabled: channel.isEnabled,
+            subtitle: channel.subtitle,
+          });
+      replaceChannel(saved);
+    } catch {
+      /* 本地 mock 账号没有真实 token 时仍保持当前用户本地配置。 */
+    }
+  };
+
+  const openConfig = (channel: NotificationChannel) => {
+    let draft = channel.config;
+    const label = channelLabel(channel, t);
     ui.modal({
-      title: `${t(c.name)} · ${t("notif.channelConfig")}`,
+      title: `${label} · ${t("notif.channelConfig")}`,
       subtitle: t("notif.channelConfigSubtitle"),
       tone: "brand",
       icon: <GearIcon size={22} />,
-      content: <ChannelConfig kind={c.kind} t={t} />,
+      content: <ChannelConfig channel={channel} onDraftChange={(next) => { draft = next; }} />,
       buttons: [
         { label: t("common.cancel") },
         {
           label: t("notif.sendTest"),
           onClick: () => {
-            ui.toast(`${t(c.name)} · ${t("notif.testSentToast")}`, "ok");
+            if (channel.id) void sendNotificationChannelTest(channel.id).catch(() => undefined);
+            ui.toast(`${label} · ${t("notif.testSentToast")}`, "ok");
             return false;
           },
         },
         {
           label: t("notif.saveChannel"),
           primary: true,
-          onClick: () => ui.toast(`${t(c.name)} · ${t("notif.configSavedToast")}`, "ok"),
+          onClick: () => {
+            const subtitle = deriveSubtitle(channel.channelKind, draft, channel.subtitle);
+            void persistChannel({ ...channel, config: draft, subtitle });
+            ui.toast(`${label} · ${t("notif.configSavedToast")}`, "ok");
+          },
         },
       ],
     });
@@ -294,23 +452,31 @@ export function ChannelsCard() {
       <div className="card-head">
         <h3>{t("notif.channels")}</h3>
       </div>
-      {CHANNELS.map((c) => (
-        <div className="ch" key={c.kind}>
-          <span className="ch-ic">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-              {CHANNEL_ICON[c.kind]}
-            </svg>
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="ch-n">{t(c.name)}</div>
-            <div className="ch-s">{t(c.sub)}</div>
+      {CHANNELS.map((row) => {
+        const channel = channelMap.get(row.kind) ?? defaultChannel(row);
+        const label = channelLabel(channel, t);
+        return (
+          <div className="ch" key={row.kind}>
+            <span className="ch-ic">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                {CHANNEL_ICON[row.kind]}
+              </svg>
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="ch-n">{label}</div>
+              <div className="ch-s">{renderSubtitle(channel.subtitle, t)}</div>
+            </div>
+            <button className="ch-set" onClick={() => openConfig(channel)} aria-label={`${label} ${t("notif.channelConfig")}`} title={t("notif.channelConfig")}>
+              <GearIcon />
+            </button>
+            <Switch
+              checked={channel.isEnabled}
+              onChange={(isEnabled) => void persistChannel({ ...channel, isEnabled })}
+              aria-label={label}
+            />
           </div>
-          <button className="ch-set" onClick={() => openConfig(c)} aria-label={`${t(c.name)} ${t("notif.channelConfig")}`} title={t("notif.channelConfig")}>
-            <GearIcon />
-          </button>
-          <Switch defaultOn={c.on} aria-label={t(c.name)} />
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

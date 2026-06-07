@@ -1,16 +1,31 @@
 import { useState } from "react";
 
-/** 开关，对应设计稿 .switch（点击切换 .on）。非受控，自管状态。 */
-export function Switch({ defaultOn = false, "aria-label": ariaLabel }: { defaultOn?: boolean; "aria-label"?: string }) {
+interface SwitchProps {
+  "aria-label"?: string;
+  checked?: boolean;
+  defaultOn?: boolean;
+  onChange?: (checked: boolean) => void;
+}
+
+/** 开关，对应设计稿 .switch；支持受控和非受控两种用法。 */
+export function Switch({ checked, defaultOn = false, onChange, "aria-label": ariaLabel }: SwitchProps) {
   const [on, setOn] = useState(defaultOn);
+  const active = checked ?? on;
+
+  const toggle = () => {
+    const next = !active;
+    if (checked === undefined) setOn(next);
+    onChange?.(next);
+  };
+
   return (
     <button
       type="button"
-      className={`switch ${on ? "on" : ""}`}
+      className={`switch ${active ? "on" : ""}`}
       role="switch"
-      aria-checked={on}
+      aria-checked={active}
       aria-label={ariaLabel}
-      onClick={() => setOn((v) => !v)}
+      onClick={toggle}
     />
   );
 }

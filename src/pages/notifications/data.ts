@@ -1,4 +1,5 @@
 /** 通知中心静态示例数据（与设计稿脚本严格一致）。 */
+import type { ChannelKind } from "@/types/notifications";
 
 export type NotifType = "trade" | "risk" | "alert" | "bot" | "ai";
 
@@ -36,8 +37,6 @@ export const NOTIFS: NotifItem[] = [
 ];
 
 /** 渠道列表（设计稿 Channels）。图标改为内嵌 SVG（按 kind 渲染），符合项目「禁止字符图标 / Emoji」。 */
-export type ChannelKind = "web" | "email" | "telegram" | "lark" | "slack" | "discord" | "webhook" | "sms" | "apppush";
-
 export interface ChannelRow {
   kind: ChannelKind;
   name: string;
