@@ -54,7 +54,7 @@ export function EngineHeader(props: EngineHeaderProps) {
           <div className="eng-sub">{props.sub}</div>
           <div style={{ marginTop: 8 }}>
             <Badge variant="run" height={24}>
-              {props.statusText}
+              {t(props.statusText)}
             </Badge>{" "}
             <span className="tiny muted" style={{ marginLeft: 6 }}>
               {t(props.statusTiny)}
@@ -64,7 +64,7 @@ export function EngineHeader(props: EngineHeaderProps) {
         <div className="eng-facts">
           {props.facts.map((f, i) => (
             <div className="eng-fact" key={i}>
-              <div className="fk">{f.k}</div>
+              <div className="fk">{t(f.k)}</div>
               <div className={`fv ${f.pos ? "pos" : ""}`.trim()}>{f.v}</div>
             </div>
           ))}

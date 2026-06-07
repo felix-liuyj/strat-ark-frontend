@@ -15,7 +15,7 @@ function TopbarActions() {
     <>
       <span className="mode-pill mode-ok">
         <span className="dot" style={{ width: 7, height: 7, borderRadius: "50%" }} />
-        Cluster prod-sg-1
+        {t("engine.clusterName")}
       </span>
       <button className="icon-btn" aria-label={t("a11y.refresh")} onClick={() => ui.toast(t("engine.refreshedToast"), "ok")}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>

@@ -36,13 +36,13 @@ export function FreqtradeEngine() {
         logo={{ background: "rgba(59,130,246,.12)", color: "var(--blue-soft)", icon: FreqtradeLogo }}
         name="Freqtrade Orchestrator"
         sub="stratark-prod / deploy/freqtrade-orchestrator · freqtrade-orchestrator:2026.4.2"
-        statusText="Running · Healthy"
+        statusText="engine.status.runningHealthy"
         statusTiny="engine.ftStatusTiny"
         facts={[
-          { k: "Replicas", v: "3 / 3" },
-          { k: "Uptime", v: "6d 04h" },
-          { k: "Version", v: "2026.4.2" },
-          { k: "REST", v: "200 OK", pos: true },
+          { k: "engine.fact.replicas", v: "3 / 3" },
+          { k: "engine.fact.uptime", v: "6d 04h" },
+          { k: "engine.fact.version", v: "2026.4.2" },
+          { k: "engine.fact.rest", v: "200 OK", pos: true },
         ]}
         testLabel="orchestrator 84ms"
         engineLabel={FREQTRADE_LABEL}
@@ -69,13 +69,13 @@ export function TradingAgentsEngine() {
         logo={{ background: "rgba(94,234,212,.12)", color: "var(--brand)", icon: TradingAgentsLogo }}
         name="TradingAgents Worker"
         sub="stratark-prod / deploy/tradingagents-worker · tradingagents-worker:2026.4.0"
-        statusText="Running · Healthy"
+        statusText="engine.status.runningHealthy"
         statusTiny="engine.taStatusTiny"
         facts={[
-          { k: "Replicas", v: "4 / 4" },
-          { k: "Uptime", v: "3d 02h" },
-          { k: "Version", v: "2026.4.0" },
-          { k: "Gateway", v: t("status.connected"), pos: true },
+          { k: "engine.fact.replicas", v: "4 / 4" },
+          { k: "engine.fact.uptime", v: "3d 02h" },
+          { k: "engine.fact.version", v: "2026.4.0" },
+          { k: "engine.fact.gateway", v: t("status.connected"), pos: true },
         ]}
         testLabel="gateway 142ms"
         engineLabel={TRADINGAGENTS_LABEL}

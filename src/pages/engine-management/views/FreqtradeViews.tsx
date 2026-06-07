@@ -9,6 +9,14 @@ import { useT } from "@/i18n/i18n";
 import { SaveButton, TestButton } from "@/pages/engine-management/parts/ActionButtons";
 import { ExchangeRow } from "@/pages/engine-management/parts/ExchangeRow";
 
+function ArrowRightIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M9 18l6-6-6-6M3 12h12" />
+    </svg>
+  );
+}
+
 /** Freqtrade · 连接设置（设计稿 eng-view[data-view=connect]）。 */
 export function FreqtradeConnect() {
   const { flash, node } = useFlash();
@@ -28,7 +36,7 @@ export function FreqtradeConnect() {
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <TextField full label={t("engine.serviceUrl")} value="http://freqtrade-orchestrator.stratark-prod.svc.cluster.local:8080" />
           <TextField label={t("engine.healthPath")} value="/api/v1/ping" />
-          <TextField password label="REST API Token" value="ft_tok_••••••••3f9a" />
+          <TextField password label={t("engine.restApiToken")} value="ft_tok_••••••••3f9a" />
           <TextField label={t("engine.timeout")} value="30" />
           <TextField label={t("engine.retries")} value="3" />
         </div>
@@ -51,13 +59,14 @@ export function FreqtradeConnect() {
           <h3>{t("engine.exchangeEndpoints")}</h3>
           <Link className="ch-act" style={{ color: "var(--brand)" }} to="/exchanges">
             {t("engine.manageAccounts")}
+            <ArrowRightIcon />
           </Link>
         </div>
         <table className="tbl">
           <thead>
             <tr>
               <th>{t("engine.exTheExchange")}</th>
-              <th>Endpoint</th>
+              <th>{t("engine.thEndpoint")}</th>
               <th>{t("engine.exPermissionTh")}</th>
               <th className="mono">{t("engine.thLatency")}</th>
               <th>{t("engine.exStatusTh")}</th>
@@ -69,7 +78,7 @@ export function FreqtradeConnect() {
               name="Binance Futures"
               endpoint="fapi.binance.com"
               latency="12ms"
-              status={{ variant: "run", label: "Healthy" }}
+              status={{ variant: "run", label: "engine.status.healthy" }}
               testToast={{ msg: "engine.binanceTestOk" }}
             />
             <ExchangeRow
@@ -77,7 +86,7 @@ export function FreqtradeConnect() {
               endpoint="api.bybit.com"
               latency="220ms"
               latencyWarn
-              status={{ variant: "warn", label: "Degraded" }}
+              status={{ variant: "warn", label: "engine.status.degraded" }}
               testToast={{ msg: "engine.bybitTestHigh", type: "warn" }}
             />
           </tbody>

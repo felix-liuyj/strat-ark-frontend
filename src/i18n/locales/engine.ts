@@ -2,8 +2,8 @@
    Engine Management 引擎管理页 i18n 分片。「共同 key + 语言隔离」：zh / en
    两份同 key 文案，互不引用。通用按钮/状态复用 common.*（common.close /
    common.cancel / common.save / common.reset / status.connected 等），不在此
-   重复登记。其余 mono 代码 / 镜像 tag / URL / 纯数字不译，状态英文
-   （Running / Healthy / Scaling / 200 OK 等）保持原样不入此表。见 [[i18n-architecture]]。
+   重复登记。其余 mono 代码 / 镜像 tag / URL / 纯数字不译；业务状态与资源标签均走
+   共同 key，不在 JSX 或数据层直写展示文案。见 [[i18n-architecture]]。
    ========================================================================= */
 export const dict = {
   zh: {
@@ -13,6 +13,19 @@ export const dict = {
     "engine.tabFreqtrade": "Freqtrade 执行引擎",
     "engine.tabTradingAgents": "TradingAgents 投研引擎",
     "engine.refreshedToast": "已刷新集群状态",
+    "engine.clusterName": "集群 prod-sg-1",
+    "engine.status.running": "运行中",
+    "engine.status.healthy": "健康",
+    "engine.status.degraded": "降级",
+    "engine.status.stopped": "已停止",
+    "engine.status.scaling": "扩容中",
+    "engine.status.dryRun": "Dry-run 模拟盘",
+    "engine.status.runningHealthy": "运行中 · 健康",
+    "engine.fact.replicas": "副本",
+    "engine.fact.uptime": "运行时长",
+    "engine.fact.version": "版本",
+    "engine.fact.rest": "REST",
+    "engine.fact.gateway": "网关",
 
     /* ---- 集群条 / ClusterBar ---- */
     "engine.clusterRegion": "Region ap-southeast-1 · 4 节点 · 5 服务",
@@ -48,8 +61,8 @@ export const dict = {
 
     /* ---- Monitor：指标卡 ---- */
     "engine.mManagedBots": "托管 Bots · Containers",
-    "engine.mBotsRunning": "9 Running",
-    "engine.mBotsStopped": " · 3 Stopped",
+    "engine.mBotsRunning": "9 个运行中",
+    "engine.mBotsStopped": " · 3 个已停止",
     "engine.mRestPerMin": "REST 请求 / 分",
     "engine.mP95": "P95 延迟 84ms",
     "engine.mSchedQueue": "调度队列 · Queue",
@@ -69,6 +82,7 @@ export const dict = {
     "engine.podsTitle3": "实例 · Pods (3)",
     "engine.podsTitle4": "实例 · Pods (4)",
     "engine.allReady": "全部就绪",
+    "engine.thPod": "Pod",
     "engine.thNode": "节点",
     "engine.thMem": "内存",
     "engine.thRestarts": "重启",
@@ -76,15 +90,33 @@ export const dict = {
 
     /* ---- Monitor：资源利用 / 依赖 ---- */
     "engine.resources": "资源利用 · Resources",
+    "engine.resCpu": "CPU",
     "engine.resMemory": "内存 Memory",
     "engine.resNetIO": "网络 I/O",
+    "engine.resGatewayQps": "Gateway QPS · 网关 QPS",
     "engine.dependencies": "依赖 · Dependencies",
     "engine.depDelay2s": "2s 延迟",
+    "engine.depRedisQueue": "Redis Queue · Redis 队列",
+    "engine.depPostgresql": "PostgreSQL",
+    "engine.depBinanceApi": "Binance API",
+    "engine.depBybitApi": "Bybit API",
+    "engine.depModelGateway": "Model Gateway · 模型网关",
+    "engine.depMarketDataFeed": "Market Data Feed · 行情数据源",
+    "engine.depVectorStore": "Vector Store · 向量库",
 
     /* ---- Monitor：Roster（机器人 / Agents）---- */
     "engine.rosterBots": "托管机器人 · Bot Containers",
     "engine.rosterAgents": "Agent 编排 · Roster (8)",
     "engine.roster8Online": "8 在线",
+    "engine.viewAllBots": "查看全部",
+    "engine.agentNameMarket": "Market Analyst",
+    "engine.agentNameTechnical": "Technical Analyst",
+    "engine.agentNameSentiment": "Sentiment Analyst",
+    "engine.agentNameBull": "Bull Researcher",
+    "engine.agentNameBear": "Bear Researcher",
+    "engine.agentNameTrader": "Trader Agent",
+    "engine.agentNameRisk": "Risk Manager",
+    "engine.agentNamePortfolio": "Portfolio Manager",
     "engine.agentMarket": "市场结构分析",
     "engine.agentTechnical": "技术指标分析",
     "engine.agentSentiment": "新闻 / 情绪",
@@ -96,6 +128,8 @@ export const dict = {
 
     /* ---- Monitor：服务日志 ---- */
     "engine.serviceLogs": "服务日志 · Service Logs",
+    "engine.logWarnPlus": "WARN+",
+    "engine.logError": "ERROR",
 
     /* ---- Operations：运维 / 危险操作区 ---- */
     "engine.opsTitle": "实例与运维 · Operations",
@@ -154,13 +188,15 @@ export const dict = {
     "engine.ftConnDesc": "Backend 通过内网 REST API 编排该引擎。凭证加密存储且不明文回显，修改后请先测试再保存。",
     "engine.serviceUrl": "内网服务地址 Service URL",
     "engine.healthPath": "健康检查路径 Health Path",
+    "engine.restApiToken": "REST API Token",
     "engine.timeout": "请求超时 Timeout (s)",
     "engine.retries": "重试次数 Retries",
     "engine.mtls": "mTLS 双向认证",
     "engine.mtlsDesc": "使用集群内 mTLS 证书加密 Backend ↔ 引擎通信。",
     "engine.saveConnection": "保存连接",
     "engine.exchangeEndpoints": "交易所连接 · Exchange Endpoints",
-    "engine.manageAccounts": "账户管理 →",
+    "engine.manageAccounts": "账户管理",
+    "engine.thEndpoint": "Endpoint",
     "engine.thLatency": "延迟",
     "engine.binanceTestOk": "Binance Futures 连接正常 · 12ms",
     "engine.bybitTestHigh": "Bybit 延迟偏高 · 220ms",
@@ -200,7 +236,9 @@ export const dict = {
     "engine.modelGateway": "模型网关 · Model Gateway",
     "engine.taGatewayDesc": "TradingAgents 多智能体分析所使用的 LLM 网关。API Key 加密存储且不明文回显。",
     "engine.localSelfHosted": "本地 / 自托管",
+    "engine.provider": "Provider · 提供方",
     "engine.analysisModel": "分析模型 Model",
+    "engine.gatewayEndpoint": "Gateway Endpoint · 网关端点",
     "engine.claudeSonnetRec": "claude-sonnet (推荐)",
     "engine.testGateway": "测试网关",
     "engine.saveGateway": "保存网关",
@@ -208,6 +246,9 @@ export const dict = {
     /* ---- TradingAgents 编辑配置 ---- */
     "engine.concPerWorker": "并发 Concurrency / worker",
     "engine.inference": "模型参数 · Inference",
+    "engine.temperature": "Temperature · 温度",
+    "engine.maxTokens": "Max Tokens · 最大 Token",
+    "engine.topP": "Top-p",
     "engine.monthlyTokenQuota": "每月 Token 配额",
     "engine.perAnalysisTimeout": "单次分析超时 (s)",
     "engine.promptTemplate": "Prompt 模板",
@@ -222,6 +263,9 @@ export const dict = {
     "engine.exTest": "测试",
     "engine.exConnEdit": "连接编辑",
     "engine.exConnEditSub": "凭证加密存储，保存后即时生效",
+    "engine.restEndpoint": "REST Endpoint",
+    "engine.apiKey": "API Key",
+    "engine.apiSecret": "API Secret",
     "engine.exPermission": "权限 Permission",
     "engine.exReqTimeout": "请求超时 (s)",
     "engine.exReadTrade": "读 / 交易",
@@ -241,6 +285,19 @@ export const dict = {
     "engine.tabFreqtrade": "Freqtrade Execution Engine",
     "engine.tabTradingAgents": "TradingAgents Research Engine",
     "engine.refreshedToast": "Cluster status refreshed",
+    "engine.clusterName": "Cluster prod-sg-1",
+    "engine.status.running": "Running",
+    "engine.status.healthy": "Healthy",
+    "engine.status.degraded": "Degraded",
+    "engine.status.stopped": "Stopped",
+    "engine.status.scaling": "Scaling",
+    "engine.status.dryRun": "Dry-run",
+    "engine.status.runningHealthy": "Running · Healthy",
+    "engine.fact.replicas": "Replicas",
+    "engine.fact.uptime": "Uptime",
+    "engine.fact.version": "Version",
+    "engine.fact.rest": "REST",
+    "engine.fact.gateway": "Gateway",
 
     /* ---- 集群条 / ClusterBar ---- */
     "engine.clusterRegion": "Region ap-southeast-1 · 4 nodes · 5 services",
@@ -278,8 +335,8 @@ export const dict = {
 
     /* ---- Monitor：指标卡 ---- */
     "engine.mManagedBots": "Managed Bots · Containers",
-    "engine.mBotsRunning": "9 Running",
-    "engine.mBotsStopped": " · 3 Stopped",
+    "engine.mBotsRunning": "9 running",
+    "engine.mBotsStopped": " · 3 stopped",
     "engine.mRestPerMin": "REST requests / min",
     "engine.mP95": "P95 latency 84ms",
     "engine.mSchedQueue": "Scheduler Queue",
@@ -299,6 +356,7 @@ export const dict = {
     "engine.podsTitle3": "Instances · Pods (3)",
     "engine.podsTitle4": "Instances · Pods (4)",
     "engine.allReady": "All ready",
+    "engine.thPod": "Pod",
     "engine.thNode": "Node",
     "engine.thMem": "Memory",
     "engine.thRestarts": "Restarts",
@@ -306,15 +364,33 @@ export const dict = {
 
     /* ---- Monitor：资源利用 / 依赖 ---- */
     "engine.resources": "Resources",
+    "engine.resCpu": "CPU",
     "engine.resMemory": "Memory",
     "engine.resNetIO": "Network I/O",
+    "engine.resGatewayQps": "Gateway QPS",
     "engine.dependencies": "Dependencies",
     "engine.depDelay2s": "2s delay",
+    "engine.depRedisQueue": "Redis Queue",
+    "engine.depPostgresql": "PostgreSQL",
+    "engine.depBinanceApi": "Binance API",
+    "engine.depBybitApi": "Bybit API",
+    "engine.depModelGateway": "Model Gateway",
+    "engine.depMarketDataFeed": "Market Data Feed",
+    "engine.depVectorStore": "Vector Store",
 
     /* ---- Monitor：Roster（机器人 / Agents）---- */
     "engine.rosterBots": "Managed Bots · Bot Containers",
     "engine.rosterAgents": "Agent Roster (8)",
     "engine.roster8Online": "8 online",
+    "engine.viewAllBots": "View all",
+    "engine.agentNameMarket": "Market Analyst",
+    "engine.agentNameTechnical": "Technical Analyst",
+    "engine.agentNameSentiment": "Sentiment Analyst",
+    "engine.agentNameBull": "Bull Researcher",
+    "engine.agentNameBear": "Bear Researcher",
+    "engine.agentNameTrader": "Trader Agent",
+    "engine.agentNameRisk": "Risk Manager",
+    "engine.agentNamePortfolio": "Portfolio Manager",
     "engine.agentMarket": "Market structure analysis",
     "engine.agentTechnical": "Technical indicator analysis",
     "engine.agentSentiment": "News / sentiment",
@@ -326,6 +402,8 @@ export const dict = {
 
     /* ---- Monitor：服务日志 ---- */
     "engine.serviceLogs": "Service Logs",
+    "engine.logWarnPlus": "WARN+",
+    "engine.logError": "ERROR",
 
     /* ---- Operations：运维 / 危险操作区 ---- */
     "engine.opsTitle": "Instances & Operations",
@@ -385,13 +463,15 @@ export const dict = {
       "The backend orchestrates this engine over an internal REST API. Credentials are stored encrypted and never echoed in plain text — test before saving after any change.",
     "engine.serviceUrl": "Service URL",
     "engine.healthPath": "Health Path",
+    "engine.restApiToken": "REST API Token",
     "engine.timeout": "Timeout (s)",
     "engine.retries": "Retries",
     "engine.mtls": "mTLS mutual authentication",
     "engine.mtlsDesc": "Use in-cluster mTLS certificates to encrypt backend ↔ engine traffic.",
     "engine.saveConnection": "Save connection",
     "engine.exchangeEndpoints": "Exchange Endpoints",
-    "engine.manageAccounts": "Manage accounts →",
+    "engine.manageAccounts": "Manage accounts",
+    "engine.thEndpoint": "Endpoint",
     "engine.thLatency": "Latency",
     "engine.binanceTestOk": "Binance Futures connection OK · 12ms",
     "engine.bybitTestHigh": "Bybit latency high · 220ms",
@@ -434,7 +514,9 @@ export const dict = {
     "engine.taGatewayDesc":
       "The LLM gateway used by TradingAgents multi-agent analysis. The API key is stored encrypted and never echoed in plain text.",
     "engine.localSelfHosted": "Local / self-hosted",
+    "engine.provider": "Provider",
     "engine.analysisModel": "Analysis model",
+    "engine.gatewayEndpoint": "Gateway Endpoint",
     "engine.claudeSonnetRec": "claude-sonnet (recommended)",
     "engine.testGateway": "Test gateway",
     "engine.saveGateway": "Save gateway",
@@ -442,6 +524,9 @@ export const dict = {
     /* ---- TradingAgents 编辑配置 ---- */
     "engine.concPerWorker": "Concurrency / worker",
     "engine.inference": "Inference",
+    "engine.temperature": "Temperature",
+    "engine.maxTokens": "Max Tokens",
+    "engine.topP": "Top-p",
     "engine.monthlyTokenQuota": "Monthly token quota",
     "engine.perAnalysisTimeout": "Per-analysis timeout (s)",
     "engine.promptTemplate": "Prompt template",
@@ -456,6 +541,9 @@ export const dict = {
     "engine.exTest": "Test",
     "engine.exConnEdit": "Connection editor",
     "engine.exConnEditSub": "Credentials are stored encrypted and applied immediately on save",
+    "engine.restEndpoint": "REST Endpoint",
+    "engine.apiKey": "API Key",
+    "engine.apiSecret": "API Secret",
     "engine.exPermission": "Permission",
     "engine.exReqTimeout": "Timeout (s)",
     "engine.exReadTrade": "Read / Trade",

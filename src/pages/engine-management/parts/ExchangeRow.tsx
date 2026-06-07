@@ -27,9 +27,9 @@ export function ExchangeRow({ name, endpoint, permission = "engine.exReadTrade",
       size: "lg",
       content: (
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label="REST Endpoint" value={endpoint} />
-          <TextField password label="API Key" value="••••••••••••" />
-          <TextField password label="API Secret" value="••••••••••••" />
+          <TextField full label={t("engine.restEndpoint")} value={endpoint} />
+          <TextField password label={t("engine.apiKey")} value="••••••••••••" />
+          <TextField password label={t("engine.apiSecret")} value="••••••••••••" />
           <SelectField label={t("engine.exPermission")} options={[t("engine.exReadTrade"), t("engine.exReadOnly")]} />
           <TextField label={t("engine.exIpAllowlist")} value="10.0.0.0/24" />
           <TextField label={t("engine.exReqTimeout")} value="10" />
@@ -69,7 +69,7 @@ export function ExchangeRow({ name, endpoint, permission = "engine.exReadTrade",
       </td>
       <td>
         <Badge variant={status.variant} height={20}>
-          {status.label}
+          {t(status.label)}
         </Badge>
       </td>
       <td className="act-btns">

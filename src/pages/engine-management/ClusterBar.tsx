@@ -24,13 +24,13 @@ export function ClusterBar() {
       <div style={{ width: 1, height: 30, background: "var(--line)" }} />
       <div className="cb-svc">
         <Badge variant="run" height={22}>
-          Healthy
+          {t("engine.status.healthy")}
         </Badge>
         <span className="mono">freqtrade-orchestrator</span> <span className="muted">3/3</span>
       </div>
       <div className="cb-svc">
         <Badge variant="run" height={22}>
-          Healthy
+          {t("engine.status.healthy")}
         </Badge>
         <span className="mono">tradingagents-worker</span> <span className="muted">4/4</span>
       </div>

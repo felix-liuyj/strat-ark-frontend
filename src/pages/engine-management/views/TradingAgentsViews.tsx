@@ -7,15 +7,15 @@ import { useFlash } from "@/components/Flash";
 import { useT } from "@/i18n/i18n";
 import { SaveButton, TestButton } from "@/pages/engine-management/parts/ActionButtons";
 
-const AGENTS = [
-  "Market Analyst",
-  "Technical Analyst",
-  "Sentiment Analyst",
-  "Bull Researcher",
-  "Bear Researcher",
-  "Trader Agent",
-  "Risk Manager",
-  "Portfolio Manager",
+const AGENT_KEYS = [
+  "engine.agentNameMarket",
+  "engine.agentNameTechnical",
+  "engine.agentNameSentiment",
+  "engine.agentNameBull",
+  "engine.agentNameBear",
+  "engine.agentNameTrader",
+  "engine.agentNameRisk",
+  "engine.agentNamePortfolio",
 ];
 
 /** TradingAgents · 连接设置（设计稿 eng-view[data-view=connect]）。 */
@@ -57,10 +57,10 @@ export function TradingAgentsConnect() {
           {t("engine.taGatewayDesc")}
         </p>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <SelectField label="Provider" options={["Anthropic", "OpenAI", t("engine.localSelfHosted")]} selected={0} />
+          <SelectField label={t("engine.provider")} options={["Anthropic", "OpenAI", t("engine.localSelfHosted")]} selected={0} />
           <SelectField label={t("engine.analysisModel")} options={[t("engine.claudeSonnetRec"), "claude-opus", "gpt-4o"]} selected={0} />
-          <TextField full label="Gateway Endpoint" value="https://api.anthropic.com" />
-          <TextField full password label="API Key" value="sk-ant-••••••••••••7f3a" />
+          <TextField full label={t("engine.gatewayEndpoint")} value="https://api.anthropic.com" />
+          <TextField full password label={t("engine.apiKey")} value="sk-ant-••••••••••••7f3a" />
         </div>
         <div className="op-actions" style={{ marginTop: 16 }}>
           <TestButton label="engine.testGateway" testLabel="142ms" flash={gateway.flash} />
@@ -101,9 +101,9 @@ export function TradingAgentsConfig() {
           <h3>{t("engine.inference")}</h3>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-          <TextField label="Temperature" value="0.3" />
-          <TextField label="Max Tokens" value="4096" />
-          <TextField label="Top-p" value="0.9" />
+          <TextField label={t("engine.temperature")} value="0.3" />
+          <TextField label={t("engine.maxTokens")} value="4096" />
+          <TextField label={t("engine.topP")} value="0.9" />
           <TextField label={t("engine.monthlyTokenQuota")} value="10M" />
           <TextField label={t("engine.perAnalysisTimeout")} value="45" />
           <SelectField label={t("engine.promptTemplate")} options={[t("engine.promptFull"), t("engine.promptTechnical"), t("engine.promptBacktest")]} selected={0} />
@@ -115,7 +115,7 @@ export function TradingAgentsConfig() {
           <h3>{t("engine.enabledAgents")}</h3>
           <span className="tiny muted">{t("engine.clickToToggle")}</span>
         </div>
-        <Chips multi items={AGENTS} />
+        <Chips multi items={AGENT_KEYS.map((key) => t(key))} />
       </div>
 
       <div className="panel card" style={{ marginBottom: 16 }}>

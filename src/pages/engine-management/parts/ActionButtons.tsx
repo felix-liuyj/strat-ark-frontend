@@ -13,7 +13,7 @@ function useTimer() {
   return ref;
 }
 
-/** 引擎头部「健康检查」：检查中…(muted) → 700ms → 健康 · {testLabel}。 */
+/** 引擎头部「健康检查」：检查中后显示健康与耗时。 */
 export function HealthCheckButton({ testLabel, flash }: { testLabel: string; flash: FlashApi["flash"] }) {
   const timer = useTimer();
   const t = useT();
@@ -30,7 +30,7 @@ export function HealthCheckButton({ testLabel, flash }: { testLabel: string; fla
   );
 }
 
-/** 连接面板「测试」：测试中…(muted) → 800ms → 连接正常 · {testLabel}。 */
+/** 连接面板「测试」：测试中后显示连接正常与耗时。 */
 export function TestButton({ label, testLabel, flash }: { label: string; testLabel: string; flash: FlashApi["flash"] }) {
   const timer = useTimer();
   const t = useT();

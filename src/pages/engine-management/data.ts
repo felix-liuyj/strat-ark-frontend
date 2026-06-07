@@ -4,6 +4,8 @@
 import type { BadgeVariant } from "@/components/Badge";
 
 export type EngineKey = "freqtrade" | "tradingagents";
+export type BotIconName = "btc" | "eth" | "sol";
+export type AgentIconName = "market" | "technical" | "sentiment" | "bull" | "bear" | "trader" | "risk" | "portfolio";
 
 /* ---------------- Metric ---------------- */
 export type MetricValue =
@@ -36,7 +38,7 @@ export interface ResourceRow {
   value: string;
 }
 
-export type DepIcon = { kind: "db" } | { kind: "gateway" } | { kind: "feed" } | { kind: "text"; text: string };
+export type DepIcon = { kind: "db" } | { kind: "gateway" } | { kind: "feed" } | { kind: "exchange" } | { kind: "vector" };
 
 export interface DepRow {
   icon: DepIcon;
@@ -47,7 +49,7 @@ export interface DepRow {
 
 /* ---------------- Roster ---------------- */
 export interface BotRow {
-  sym: string;
+  icon: BotIconName;
   symStyle?: { background: string; color: string };
   name: string;
   sub: string;
@@ -56,7 +58,7 @@ export interface BotRow {
 }
 
 export interface AgentRow {
-  letter: string;
+  icon: AgentIconName;
   style?: { background: string; color: string };
   name: string;
   role: string;
@@ -109,29 +111,29 @@ export const FREQTRADE_MONITOR: MonitorData = {
   ],
   podsTitle: "engine.podsTitle3",
   pods: [
-    { name: "freqtrade-orch-7c9d-abc12", node: "node-sg-1", status: { label: "Running", color: "var(--success)" }, cpu: "0.42", mem: "612Mi", restarts: "0", uptime: "6d 4h" },
-    { name: "freqtrade-orch-7c9d-de345", node: "node-sg-2", status: { label: "Running", color: "var(--success)" }, cpu: "0.38", mem: "588Mi", restarts: "0", uptime: "6d 4h" },
-    { name: "freqtrade-orch-7c9d-fg678", node: "node-sg-3", status: { label: "Running", color: "var(--success)" }, cpu: "0.51", mem: "634Mi", restarts: "1", restartWarn: true, uptime: "2d 1h" },
+    { name: "freqtrade-orch-7c9d-abc12", node: "node-sg-1", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.42", mem: "612Mi", restarts: "0", uptime: "6d 4h" },
+    { name: "freqtrade-orch-7c9d-de345", node: "node-sg-2", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.38", mem: "588Mi", restarts: "0", uptime: "6d 4h" },
+    { name: "freqtrade-orch-7c9d-fg678", node: "node-sg-3", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.51", mem: "634Mi", restarts: "1", restartWarn: true, uptime: "2d 1h" },
   ],
   resources: [
-    { label: "CPU", width: "44%", color: "var(--brand)", value: "1.31 / 3.0" },
+    { label: "engine.resCpu", width: "44%", color: "var(--brand)", value: "1.31 / 3.0" },
     { label: "engine.resMemory", width: "40%", color: "var(--blue)", value: "1.8 / 4.5Gi" },
     { label: "engine.resNetIO", width: "28%", color: "var(--blue-soft)", value: "3.2 MB/s" },
   ],
   deps: [
-    { icon: { kind: "db" }, name: "Redis Queue", badge: { variant: "run", label: "Healthy" } },
-    { icon: { kind: "db" }, name: "PostgreSQL", badge: { variant: "run", label: "Healthy" } },
-    { icon: { kind: "text", text: "B" }, name: "Binance API", meta: "12ms", badge: { variant: "run", label: "Healthy" } },
-    { icon: { kind: "text", text: "By" }, name: "Bybit API", meta: "220ms", badge: { variant: "warn", label: "Degraded" } },
+    { icon: { kind: "db" }, name: "engine.depRedisQueue", badge: { variant: "run", label: "engine.status.healthy" } },
+    { icon: { kind: "db" }, name: "engine.depPostgresql", badge: { variant: "run", label: "engine.status.healthy" } },
+    { icon: { kind: "exchange" }, name: "engine.depBinanceApi", meta: "12ms", badge: { variant: "run", label: "engine.status.healthy" } },
+    { icon: { kind: "exchange" }, name: "engine.depBybitApi", meta: "220ms", badge: { variant: "warn", label: "engine.status.degraded" } },
   ],
   roster: {
     kind: "bots",
     title: "engine.rosterBots",
     linkTo: "/bots",
     items: [
-      { sym: "₿", name: "BTC Trend Bot", sub: "ft-bot-btc-01 · node-sg-1", badge: { variant: "run", label: "Running" } },
-      { sym: "Ξ", symStyle: { background: "rgba(94,234,212,.12)", color: "var(--brand)" }, name: "ETH Mean Rev", sub: "ft-bot-eth-02 · node-sg-2", badge: { variant: "dry", label: "Dry-run" } },
-      { sym: "◎", symStyle: { background: "rgba(148,163,184,.1)", color: "var(--text-dim)" }, name: "SOL Breakout", sub: "ft-bot-sol-03 · node-sg-3", badge: { variant: "neutral", label: "Stopped", dot: false }, dim: true },
+      { icon: "btc", name: "BTC Trend Bot", sub: "ft-bot-btc-01 · node-sg-1", badge: { variant: "run", label: "engine.status.running" } },
+      { icon: "eth", symStyle: { background: "rgba(94,234,212,.12)", color: "var(--brand)" }, name: "ETH Mean Rev", sub: "ft-bot-eth-02 · node-sg-2", badge: { variant: "dry", label: "engine.status.dryRun" } },
+      { icon: "sol", symStyle: { background: "rgba(148,163,184,.1)", color: "var(--text-dim)" }, name: "SOL Breakout", sub: "ft-bot-sol-03 · node-sg-3", badge: { variant: "neutral", label: "engine.status.stopped", dot: false }, dim: true },
     ],
   },
   logs: [
@@ -172,41 +174,41 @@ export const TRADINGAGENTS_MONITOR: MonitorData = {
   ],
   podsTitle: "engine.podsTitle4",
   pods: [
-    { name: "tradingagents-wk-5f2a-aa01", node: "node-sg-2", status: { label: "Running", color: "var(--success)" }, cpu: "1.12", mem: "1.8Gi", restarts: "0", uptime: "3d 2h" },
-    { name: "tradingagents-wk-5f2a-bb02", node: "node-sg-4", status: { label: "Running", color: "var(--success)" }, cpu: "0.98", mem: "1.6Gi", restarts: "0", uptime: "3d 2h" },
-    { name: "tradingagents-wk-5f2a-cc03", node: "node-sg-1", status: { label: "Running", color: "var(--success)" }, cpu: "1.04", mem: "1.7Gi", restarts: "0", uptime: "11h" },
-    { name: "tradingagents-wk-5f2a-dd04", node: "node-sg-3", status: { label: "Scaling", color: "var(--warn)" }, cpu: "0.61", mem: "1.1Gi", restarts: "0", uptime: "2m" },
+    { name: "tradingagents-wk-5f2a-aa01", node: "node-sg-2", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.12", mem: "1.8Gi", restarts: "0", uptime: "3d 2h" },
+    { name: "tradingagents-wk-5f2a-bb02", node: "node-sg-4", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.98", mem: "1.6Gi", restarts: "0", uptime: "3d 2h" },
+    { name: "tradingagents-wk-5f2a-cc03", node: "node-sg-1", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.04", mem: "1.7Gi", restarts: "0", uptime: "11h" },
+    { name: "tradingagents-wk-5f2a-dd04", node: "node-sg-3", status: { label: "engine.status.scaling", color: "var(--warn)" }, cpu: "0.61", mem: "1.1Gi", restarts: "0", uptime: "2m" },
   ],
   resources: [
-    { label: "CPU", width: "62%", color: "var(--brand)", value: "3.75 / 6.0" },
+    { label: "engine.resCpu", width: "62%", color: "var(--brand)", value: "3.75 / 6.0" },
     { label: "engine.resMemory", width: "55%", color: "var(--blue)", value: "6.2 / 12Gi" },
-    { label: "Gateway QPS", width: "34%", color: "var(--blue-soft)", value: "3.4 req/s" },
+    { label: "engine.resGatewayQps", width: "34%", color: "var(--blue-soft)", value: "3.4 req/s" },
   ],
   deps: [
-    { icon: { kind: "gateway" }, name: "Model Gateway", meta: "Anthropic", badge: { variant: "run", label: "Healthy" } },
-    { icon: { kind: "db" }, name: "Redis Queue", badge: { variant: "run", label: "Healthy" } },
-    { icon: { kind: "feed" }, name: "Market Data Feed", meta: "engine.depDelay2s", badge: { variant: "run", label: "Healthy" } },
-    { icon: { kind: "text", text: "V" }, name: "Vector Store", meta: "pgvector", badge: { variant: "run", label: "Healthy" } },
+    { icon: { kind: "gateway" }, name: "engine.depModelGateway", meta: "Anthropic", badge: { variant: "run", label: "engine.status.healthy" } },
+    { icon: { kind: "db" }, name: "engine.depRedisQueue", badge: { variant: "run", label: "engine.status.healthy" } },
+    { icon: { kind: "feed" }, name: "engine.depMarketDataFeed", meta: "engine.depDelay2s", badge: { variant: "run", label: "engine.status.healthy" } },
+    { icon: { kind: "vector" }, name: "engine.depVectorStore", meta: "pgvector", badge: { variant: "run", label: "engine.status.healthy" } },
   ],
   roster: {
     kind: "agents",
     title: "engine.rosterAgents",
     badgeLabel: "engine.roster8Online",
     items: [
-      { letter: "M", name: "Market Analyst", role: "engine.agentMarket" },
-      { letter: "T", name: "Technical Analyst", role: "engine.agentTechnical" },
-      { letter: "S", name: "Sentiment Analyst", role: "engine.agentSentiment" },
-      { letter: "↑", style: { background: "rgba(34,197,94,.12)", color: "var(--success)" }, name: "Bull Researcher", role: "engine.agentBull" },
-      { letter: "↓", style: { background: "rgba(239,68,68,.12)", color: "#FCA5A5" }, name: "Bear Researcher", role: "engine.agentBear" },
-      { letter: "$", style: { background: "rgba(59,130,246,.12)", color: "var(--blue-soft)" }, name: "Trader Agent", role: "engine.agentTrader" },
-      { letter: "!", style: { background: "rgba(245,158,11,.12)", color: "var(--warn)" }, name: "Risk Manager", role: "engine.agentRisk" },
-      { letter: "P", name: "Portfolio Manager", role: "engine.agentPortfolio" },
+      { icon: "market", name: "engine.agentNameMarket", role: "engine.agentMarket" },
+      { icon: "technical", name: "engine.agentNameTechnical", role: "engine.agentTechnical" },
+      { icon: "sentiment", name: "engine.agentNameSentiment", role: "engine.agentSentiment" },
+      { icon: "bull", style: { background: "rgba(34,197,94,.12)", color: "var(--success)" }, name: "engine.agentNameBull", role: "engine.agentBull" },
+      { icon: "bear", style: { background: "rgba(239,68,68,.12)", color: "#FCA5A5" }, name: "engine.agentNameBear", role: "engine.agentBear" },
+      { icon: "trader", style: { background: "rgba(59,130,246,.12)", color: "var(--blue-soft)" }, name: "engine.agentNameTrader", role: "engine.agentTrader" },
+      { icon: "risk", style: { background: "rgba(245,158,11,.12)", color: "var(--warn)" }, name: "engine.agentNameRisk", role: "engine.agentRisk" },
+      { icon: "portfolio", name: "engine.agentNamePortfolio", role: "engine.agentPortfolio" },
     ],
   },
   logs: [
     { time: "10:41:05", level: "ok", msg: "[worker-cc03] analysis complete BTC/USDT 1h · conf=0.72 · 9.4s" },
     { time: "10:40:51", level: "info", msg: "[gateway] anthropic claude-sonnet · 18,420 tokens · 200 OK" },
-    { time: "10:40:12", level: "warn", msg: "[hpa] queue depth 22 > 20 · scaling 3 → 4 replicas" },
+    { time: "10:40:12", level: "warn", msg: "[hpa] queue depth 22 > 20 · scaling 3 -> 4 replicas" },
     { time: "10:39:48", level: "info", msg: "[orchestrator] dispatch market-analysis ETH/USDT to worker-aa01" },
     { time: "10:38:30", level: "dbg", msg: "[risk-agent] signal review SOL/USDT · risk_level=high · block" },
     { time: "10:35:02", level: "info", msg: "[worker-bb02] backtest review bt_7741 · 3 agents · 11.2s" },

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/Badge";
 import { CountUp } from "@/components/CountUp";
@@ -6,7 +7,9 @@ import { Seg } from "@/components/Seg";
 import { useT } from "@/i18n/i18n";
 import type {
   AgentRow,
+  AgentIconName,
   BotRow,
+  BotIconName,
   DepIcon,
   DepRow,
   LogLevel,
@@ -19,6 +22,44 @@ import type {
 } from "@/pages/engine-management/data";
 
 const LEVEL_LABEL: Record<LogLevel, string> = { info: "INFO", ok: "INFO", warn: "WARN", err: "ERROR", dbg: "DEBUG" };
+
+type MonitorIconName = BotIconName | AgentIconName;
+
+const MONITOR_ICON_PATHS: Record<MonitorIconName, ReactNode> = {
+  btc: (
+    <>
+      <path d="M10 5v14M14 5v14" />
+      <path d="M8 7h6a2.5 2.5 0 0 1 0 5H8V7Z" />
+      <path d="M8 12h7a2.5 2.5 0 0 1 0 5H8v-5Z" />
+    </>
+  ),
+  eth: <path d="M12 2 5 12l7 4 7-4-7-10ZM5 12l7 10 7-10M12 16V2" />,
+  sol: <path d="M7 6h12l-4 4H3l4-4ZM5 14h12l-4 4H1l4-4Z" />,
+  market: <path d="M4 17l5-6 4 3 7-9M4 21h18" />,
+  technical: <path d="M5 6h14M8 6v8M5 14h14M16 14v6" />,
+  sentiment: <path d="M4 5h16v11H8l-4 4V5ZM9 10h.01M12 10h.01M15 10h.01" />,
+  bull: <path d="M4 16l5-5 4 4 7-8M15 7h5v5" />,
+  bear: <path d="M4 8l5 5 4-4 7 8M15 17h5v-5" />,
+  trader: <path d="M12 4v16M8.5 8.5c1.8-1.6 6-1.2 6.3 1 .4 2.7-6.4 1.7-6 4.5.3 2.5 5.4 2.8 7 .4" />,
+  risk: <path d="M12 3 5 6v5c0 4.1 2.7 7.6 7 9 4.3-1.4 7-4.9 7-9V6l-7-3ZM12 8v5M12 16h.01" />,
+  portfolio: <path d="M9 6V4h6v2M4 8h16v12H4V8ZM4 12h16" />,
+};
+
+function MonitorIcon({ name }: { name: MonitorIconName }) {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+      {MONITOR_ICON_PATHS[name]}
+    </svg>
+  );
+}
+
+function LinkArrowIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      <path d="M9 18l6-6-6-6M3 12h12" />
+    </svg>
+  );
+}
 
 function MetricCard({ m }: { m: MetricCardData }) {
   const t = useT();
@@ -61,10 +102,10 @@ function PodsTable({ title, pods }: { title: string; pods: PodRow[] }) {
       <table className="tbl">
         <thead>
           <tr>
-            <th>Pod</th>
+            <th>{t("engine.thPod")}</th>
             <th>{t("engine.thNode")}</th>
             <th>{t("th.status")}</th>
-            <th className="mono">CPU</th>
+            <th className="mono">{t("engine.resCpu")}</th>
             <th className="mono">{t("engine.thMem")}</th>
             <th className="mono">{t("engine.thRestarts")}</th>
             <th>{t("engine.thUptime")}</th>
@@ -78,7 +119,7 @@ function PodsTable({ title, pods }: { title: string; pods: PodRow[] }) {
               <td>
                 <span className="pod-st">
                   <span className="dot" style={{ background: p.status.color }} />
-                  {p.status.label}
+                  {t(p.status.label)}
                 </span>
               </td>
               <td className="mono tiny">{p.cpu}</td>
@@ -117,8 +158,21 @@ function DepIconNode({ icon }: { icon: DepIcon }) {
           <path d="M3 17l5-6 4 4 7-9" />
         </svg>
       );
-    case "text":
-      return <>{icon.text}</>;
+    case "exchange":
+      return (
+        <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+          <path d="M4 7h14M15 4l3 3-3 3M20 17H6M9 14l-3 3 3 3" />
+        </svg>
+      );
+    case "vector":
+      return (
+        <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
+          <circle cx="6" cy="6" r="2" />
+          <circle cx="18" cy="7" r="2" />
+          <circle cx="11" cy="18" r="2" />
+          <path d="M8 7l8 1M7 8l4 10M17 9l-6 9" />
+        </svg>
+      );
   }
 }
 
@@ -154,7 +208,7 @@ function ResourcePanel({ resources, deps }: { resources: ResourceRow[]; deps: De
             )}
           </span>
           <Badge variant={d.badge.variant} height={20}>
-            {d.badge.label}
+            {t(d.badge.label)}
           </Badge>
         </div>
       ))}
@@ -169,20 +223,21 @@ function RosterBots({ roster }: { roster: Extract<Roster, { kind: "bots" }> }) {
       <div className="card-head">
         <h3>{t(roster.title)}</h3>
         <Link className="ch-act" style={{ color: "var(--brand)" }} to={roster.linkTo}>
-          {t("common.viewAll")}
+          {t("engine.viewAllBots")}
+          <LinkArrowIcon />
         </Link>
       </div>
       {roster.items.map((b: BotRow, i) => (
         <div className="mc-row" key={i} style={b.dim ? { opacity: 0.7 } : undefined}>
           <span className="mci" style={b.symStyle}>
-            {b.sym}
+            <MonitorIcon name={b.icon} />
           </span>
           <div style={{ flex: 1 }}>
-            <div className="mcn">{t(b.name)}</div>
-            <div className="mcd">{t(b.sub)}</div>
+            <div className="mcn">{b.name}</div>
+            <div className="mcd">{b.sub}</div>
           </div>
           <Badge variant={b.badge.variant} height={22} dot={b.badge.dot}>
-            {b.badge.label}
+            {t(b.badge.label)}
           </Badge>
         </div>
       ))}
@@ -204,7 +259,7 @@ function RosterAgents({ roster }: { roster: Extract<Roster, { kind: "agents" }> 
         {roster.items.map((a: AgentRow, i) => (
           <div className="agent" key={i}>
             <span className="ab" style={a.style}>
-              {a.letter}
+              <MonitorIcon name={a.icon} />
             </span>
             <div className="ad">
               <div className="an">{t(a.name)}</div>
@@ -223,7 +278,7 @@ function ServiceLogs({ logs }: { logs: LogLine[] }) {
     <div className="panel card">
       <div className="card-head">
         <h3>{t("engine.serviceLogs")}</h3>
-        <Seg options={[t("common.all"), "WARN+", "ERROR"]} />
+        <Seg options={[t("common.all"), t("engine.logWarnPlus"), t("engine.logError")]} />
       </div>
       <div className="logc">
         {logs.map((l, i) => (
