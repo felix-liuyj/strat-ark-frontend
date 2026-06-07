@@ -36,7 +36,7 @@ export function FreqtradeConnect() {
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <TextField full label={t("engine.serviceUrl")} value="http://freqtrade-orchestrator.stratark-prod.svc.cluster.local:8080" />
           <TextField label={t("engine.healthPath")} value="/api/v1/ping" />
-          <TextField password label={t("engine.restApiToken")} value="ft_tok_••••••••3f9a" />
+          <TextField password label={t("engine.restApiToken")} value="" />
           <TextField label={t("engine.timeout")} value="30" />
           <TextField label={t("engine.retries")} value="3" />
         </div>

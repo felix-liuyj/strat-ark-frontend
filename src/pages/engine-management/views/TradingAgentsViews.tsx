@@ -60,7 +60,7 @@ export function TradingAgentsConnect() {
           <SelectField label={t("engine.provider")} options={["Anthropic", "OpenAI", t("engine.localSelfHosted")]} selected={0} />
           <SelectField label={t("engine.analysisModel")} options={[t("engine.claudeSonnetRec"), "claude-opus", "gpt-4o"]} selected={0} />
           <TextField full label={t("engine.gatewayEndpoint")} value="https://api.anthropic.com" />
-          <TextField full password label={t("engine.apiKey")} value="sk-ant-••••••••••••7f3a" />
+          <TextField full password label={t("engine.apiKey")} value="" />
         </div>
         <div className="op-actions" style={{ marginTop: 16 }}>
           <TestButton label="engine.testGateway" testLabel="142ms" flash={gateway.flash} />

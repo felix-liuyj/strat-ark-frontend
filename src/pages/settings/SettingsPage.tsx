@@ -107,7 +107,7 @@ function LlmPanel() {
           <TextField label="Temperature" value="0.3" />
           <TextField label="Max Tokens" value="4096" />
           <TextField label="API Endpoint" value="https://api.anthropic.com" />
-          <TextField password label="API Key" value="sk-ant-••••••••••••7f3a" />
+          <TextField password label="API Key" value="" />
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
           <button
