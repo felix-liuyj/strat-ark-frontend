@@ -12,6 +12,7 @@ export const dict = {
     "bots.createBot": "+ 创建 Bot",
     /* KPI 指标卡 */
     "bots.kpiActive": "Active Bots · 运行中",
+    "bots.dryLiveSummary": "2 个 Dry-run · 0 个 Live",
     "bots.kpiTodayPnl": "Today PnL · 今日",
     "bots.total": "合计",
     "bots.kpiOpenTrades": "Open Trades · 持仓",
@@ -33,6 +34,7 @@ export const dict = {
     /* 暂停 / 启动确认 */
     "bots.startBody": "将以 Dry-run 模拟盘模式启动该机器人。",
     "bots.pauseBody": "将暂停该机器人，当前持仓保持不变，可随时恢复。",
+    "bots.actionQuestion": "？",
     "bots.startedToast": "已启动 · Dry-run",
     "bots.pausedToast": "已暂停",
     /* 风险声明 */
@@ -45,6 +47,7 @@ export const dict = {
     "bots.modeDry": "Dry-run",
     "bots.createBot": "+ Create Bot",
     "bots.kpiActive": "Active Bots",
+    "bots.dryLiveSummary": "2 Dry-run · 0 Live",
     "bots.kpiTodayPnl": "Today PnL",
     "bots.total": "total",
     "bots.kpiOpenTrades": "Open Trades",
@@ -62,6 +65,7 @@ export const dict = {
     "bots.thPositions": "Positions",
     "bots.startBody": "Starts this bot in Dry-run paper-trading mode.",
     "bots.pauseBody": "Pauses this bot; open positions are unchanged and can resume anytime.",
+    "bots.actionQuestion": "?",
     "bots.startedToast": "Started · Dry-run",
     "bots.pausedToast": "Paused",
     "bots.riskNote":

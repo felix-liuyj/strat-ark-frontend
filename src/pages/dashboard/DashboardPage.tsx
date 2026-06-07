@@ -1,9 +1,9 @@
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useT } from "@/i18n/i18n";
-import { Badge } from "@/components/Badge";
+import { Badge, type BadgeVariant } from "@/components/Badge";
 import { CountUp } from "@/components/CountUp";
 import { Seg } from "@/components/Seg";
 import "@/pages/dashboard/dashboard.css";
@@ -14,11 +14,11 @@ function TopbarRight() {
   return (
     <>
       <div className="tb-stat">
-        <span className="k">Total Equity</span>
+        <span className="k">{t("dashboard.totalEquity")}</span>
         <span className="v">$248,512</span>
       </div>
       <div className="tb-stat">
-        <span className="k">Today PnL</span>
+        <span className="k">{t("dashboard.todayPnl")}</span>
         <span className="v pos">+2.84%</span>
       </div>
       <span className="mode-pill mode-dry">
@@ -32,6 +32,147 @@ function TopbarRight() {
         </svg>
       </Link>
     </>
+  );
+}
+
+type BotIconKind = "trend" | "mean" | "breakout";
+type BotStatus = "running" | "dry" | "stopped";
+type Direction = "long" | "short" | "neutral";
+type SignalStatus = "pending" | "approved" | "rejected" | "expired";
+
+interface DashboardBot {
+  icon: BotIconKind;
+  name: string;
+  sub: string;
+  status: BotStatus;
+  pnl: string;
+  pnlClass: "pos" | "muted";
+  positionsKey: string;
+  dim?: boolean;
+  iconStyle?: CSSProperties;
+}
+
+interface DashboardSignal {
+  time: string;
+  pair: string;
+  side: Direction;
+  source: string;
+  confidence: string;
+  riskKey: string;
+  riskVariant: BadgeVariant;
+  status: SignalStatus;
+  statusVariant: BadgeVariant;
+}
+
+interface PositionRow {
+  pair: string;
+  side: Direction;
+  entry: string;
+  mark: string;
+  size: string;
+  value: string;
+  pnl: string;
+  bot: string;
+}
+
+const BOT_STATUS_KEY: Record<BotStatus, string> = {
+  running: "status.running",
+  dry: "dashboard.modeDry",
+  stopped: "status.stopped",
+};
+
+const DIRECTION_KEY: Record<Direction, string> = {
+  long: "signals.side.long",
+  short: "signals.side.short",
+  neutral: "signals.side.neutral",
+};
+
+const SIGNAL_STATUS_KEY: Record<SignalStatus, string> = {
+  pending: "status.pending",
+  approved: "status.approved",
+  rejected: "status.rejected",
+  expired: "status.expired",
+};
+
+const DASHBOARD_BOTS: DashboardBot[] = [
+  {
+    icon: "trend",
+    name: "BTC Trend Bot",
+    sub: "TrendV1 · Binance · 15m",
+    status: "running",
+    pnl: "+2.3%",
+    pnlClass: "pos",
+    positionsKey: "dashboard.positions2",
+  },
+  {
+    icon: "mean",
+    name: "ETH Mean Rev",
+    sub: "RSI-BB · Binance · 5m",
+    status: "dry",
+    pnl: "+0.8%",
+    pnlClass: "pos",
+    positionsKey: "dashboard.positions1",
+    iconStyle: { background: "rgba(94,234,212,.12)", color: "var(--brand)" },
+  },
+  {
+    icon: "breakout",
+    name: "SOL Breakout",
+    sub: "Donchian · Bybit · 1h",
+    status: "stopped",
+    pnl: "-",
+    pnlClass: "muted",
+    positionsKey: "dashboard.positions0",
+    dim: true,
+    iconStyle: { background: "rgba(148,163,184,.1)", color: "var(--text-dim)" },
+  },
+];
+
+const SIGNAL_ROWS: DashboardSignal[] = [
+  { time: "10:30", pair: "BTC/USDT", side: "long", source: "AI + Strategy", confidence: "72%", riskKey: "strategy.riskMed", riskVariant: "warn", status: "pending", statusVariant: "dry" },
+  { time: "10:12", pair: "ETH/USDT", side: "long", source: "Strategy", confidence: "64%", riskKey: "strategy.riskLow", riskVariant: "run", status: "approved", statusVariant: "run" },
+  { time: "09:48", pair: "SOL/USDT", side: "short", source: "AI", confidence: "58%", riskKey: "strategy.riskHigh", riskVariant: "live", status: "rejected", statusVariant: "neutral" },
+  { time: "09:30", pair: "BNB/USDT", side: "neutral", source: "Webhook", confidence: "51%", riskKey: "strategy.riskMed", riskVariant: "warn", status: "expired", statusVariant: "neutral" },
+];
+
+const POSITION_ROWS: PositionRow[] = [
+  { pair: "BTC/USDT", side: "long", entry: "67,420", mark: "68,610", size: "0.32", value: "$21,955", pnl: "+$380 (+1.8%)", bot: "BTC Trend Bot" },
+  { pair: "ETH/USDT", side: "long", entry: "3,448", mark: "3,512", size: "3.1", value: "$10,887", pnl: "+$198 (+1.9%)", bot: "ETH Mean Rev" },
+  { pair: "BTC/USDT", side: "long", entry: "68,050", mark: "68,610", size: "0.13", value: "$8,919", pnl: "+$73 (+0.8%)", bot: "BTC Trend Bot" },
+];
+
+function BotIcon({ kind }: { kind: BotIconKind }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      {kind === "trend" && <path d="M4 16l5-5 4 4 7-8M16 7h4v4" />}
+      {kind === "mean" && (
+        <>
+          <path d="M4 12c2.8-5.4 6.2-5.4 8 0s5.2 5.4 8 0" />
+          <path d="M4 17h16M4 7h16" />
+        </>
+      )}
+      {kind === "breakout" && (
+        <>
+          <path d="M4 17h16M7 17V9M12 17V5M17 17v-7" />
+          <path d="M12 5l3 3M12 5 9 8" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function MetricIcon({ kind }: { kind: "wallet" | "exposure" | "up" | "down" }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      {kind === "wallet" && <path d="M4 7h16v12H4zM4 7l3-3h10l3 3M16 13h3" />}
+      {kind === "exposure" && <path d="M4 12h6l2-4 3 8 2-4h3" />}
+      {kind === "up" && <path d="M3 17l5-6 4 4 7-9" />}
+      {kind === "down" && (
+        <>
+          <path d="M3 7l5 6 4-4 9 9" />
+          <path d="M21 18v-5h-5" />
+        </>
+      )}
+    </svg>
   );
 }
 
@@ -84,7 +225,7 @@ export function DashboardPage() {
                 {t("dashboard.systemNormal")}{" "}
                 <span className="badge badge-run" style={{ marginLeft: 8 }}>
                   <span className="dot" />
-                  All systems healthy
+                  {t("dashboard.systemHealthy")}
                 </span>
               </div>
             </div>
@@ -121,13 +262,16 @@ export function DashboardPage() {
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
-              <span className="ic ico-brand">$</span>{t("dashboard.totalEquity")}
+              <span className="ic ico-brand">
+                <MetricIcon kind="wallet" />
+              </span>
+              {t("dashboard.totalEquity")}
             </div>
             <div className="m-v">
               $<CountUp value={248512} comma />
             </div>
             <div className="m-d">
-              <span className="pos">▲ +$6,860</span> {t("dashboard.today")}
+              <span className="pos">+$6,860</span> {t("dashboard.today")}
             </div>
             <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
               <path
@@ -142,9 +286,7 @@ export function DashboardPage() {
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
               <span className="ic ico-green">
-                <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
-                  <path d="M3 17l5-6 4 4 7-9" />
-                </svg>
+                <MetricIcon kind="up" />
               </span>
               {t("dashboard.todayPnl")}
             </div>
@@ -167,10 +309,7 @@ export function DashboardPage() {
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
               <span className="ic ico-blue">
-                <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M12 8v8M8 12h8" />
-                  <circle cx="12" cy="12" r="9" />
-                </svg>
+                <MetricIcon kind="exposure" />
               </span>
               {t("dashboard.pnl7d")}
             </div>
@@ -193,10 +332,7 @@ export function DashboardPage() {
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
               <span className="ic ico-amber">
-                <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <path d="M3 7l5 6 4-4 9 9" />
-                  <path d="M21 18v-5h-5" />
-                </svg>
+                <MetricIcon kind="down" />
               </span>
               {t("dashboard.maxDrawdown")}
             </div>
@@ -282,8 +418,8 @@ export function DashboardPage() {
           {/* AI 市场概要 */}
           <div className="panel card" data-rise data-order={3}>
             <div className="card-head">
-              <h3>AI Market Summary</h3>
-              <Badge variant="dry">Updated 10:25</Badge>
+              <h3>{t("dashboard.aiMarketSummary")}</h3>
+              <Badge variant="dry">{t("dashboard.aiUpdated")}</Badge>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "6px 0 16px", borderBottom: "1px solid var(--line)" }}>
               <div style={{ position: "relative", width: 62, height: 62, display: "grid", placeItems: "center", flex: "none" }}>
@@ -309,7 +445,7 @@ export function DashboardPage() {
               <div>
                 <div style={{ fontSize: 12, color: "var(--text-mut)" }}>{t("dashboard.overallBias")}</div>
                 <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22, color: "var(--brand)" }}>
-                  Trend Up ↑
+                  {t("dashboard.trendUp")}
                 </div>
                 <div className="tiny muted">{t("dashboard.btcLed")}</div>
               </div>
@@ -320,17 +456,17 @@ export function DashboardPage() {
             <div className="kv">
               <span className="k">BTC/USDT</span>
               <span className="v" style={{ color: "var(--brand)" }}>
-                Watch · 72%
+                {t("status.watch")} · 72%
               </span>
             </div>
             <div className="kv">
               <span className="k">ETH/USDT</span>
-              <span className="v pos">Long · 64%</span>
+              <span className="v pos">{t(DIRECTION_KEY.long)} · 64%</span>
             </div>
             <div className="kv">
               <span className="k">SOL/USDT</span>
               <span className="v" style={{ color: "var(--warn)" }}>
-                Neutral · 51%
+                {t(DIRECTION_KEY.neutral)} · 51%
               </span>
             </div>
             <Link className="btn btn-ghost btn-sm" to="/ai-research" style={{ width: "100%", marginTop: 14 }}>
@@ -350,55 +486,29 @@ export function DashboardPage() {
               </Link>
             </div>
             <div className="grid" style={{ gap: 10 }}>
-              <div className="bot-row">
-                <div className="bot-ico">₿</div>
-                <div className="bot-meta">
-                  <div className="bn">BTC Trend Bot</div>
-                  <div className="bs">TrendV1 · Binance · 15m</div>
+              {DASHBOARD_BOTS.map((bot) => (
+                <div className="bot-row" key={bot.name} style={bot.dim ? { opacity: 0.7 } : undefined}>
+                  <div className="bot-ico" style={bot.iconStyle}>
+                    <BotIcon kind={bot.icon} />
+                  </div>
+                  <div className="bot-meta">
+                    <div className="bn">{bot.name}</div>
+                    <div className="bs">{bot.sub}</div>
+                  </div>
+                  <span style={{ marginLeft: "auto" }}>
+                    <Badge
+                      variant={bot.status === "running" ? "run" : bot.status === "dry" ? "dry" : "neutral"}
+                      height={22}
+                    >
+                      {t(BOT_STATUS_KEY[bot.status])}
+                    </Badge>
+                  </span>
+                  <div className="bot-num" style={{ marginLeft: 14 }}>
+                    <div className={`bp ${bot.pnlClass}`}>{bot.pnl}</div>
+                    <div className="tiny muted">{t(bot.positionsKey)}</div>
+                  </div>
                 </div>
-                <span className="badge badge-run" style={{ marginLeft: "auto" }}>
-                  <span className="dot" />
-                  Running
-                </span>
-                <div className="bot-num" style={{ marginLeft: 14 }}>
-                  <div className="bp pos">+2.3%</div>
-                  <div className="tiny muted">{t("dashboard.positions2")}</div>
-                </div>
-              </div>
-              <div className="bot-row">
-                <div className="bot-ico" style={{ background: "rgba(94,234,212,.12)", color: "var(--brand)" }}>
-                  Ξ
-                </div>
-                <div className="bot-meta">
-                  <div className="bn">ETH Mean Rev</div>
-                  <div className="bs">RSI-BB · Binance · 5m</div>
-                </div>
-                <span className="badge badge-dry" style={{ marginLeft: "auto" }}>
-                  <span className="dot" />
-                  Dry-run
-                </span>
-                <div className="bot-num" style={{ marginLeft: 14 }}>
-                  <div className="bp pos">+0.8%</div>
-                  <div className="tiny muted">{t("dashboard.positions1")}</div>
-                </div>
-              </div>
-              <div className="bot-row" style={{ opacity: 0.7 }}>
-                <div className="bot-ico" style={{ background: "rgba(148,163,184,.1)", color: "var(--text-dim)" }}>
-                  ◎
-                </div>
-                <div className="bot-meta">
-                  <div className="bn">SOL Breakout</div>
-                  <div className="bs">Donchian · Bybit · 1h</div>
-                </div>
-                <span className="badge badge-neutral" style={{ marginLeft: "auto" }}>
-                  <span className="dot" style={{ background: "var(--text-mut)" }} />
-                  Stopped
-                </span>
-                <div className="bot-num" style={{ marginLeft: 14 }}>
-                  <div className="bp muted">—</div>
-                  <div className="tiny muted">{t("dashboard.positions0")}</div>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
@@ -407,7 +517,7 @@ export function DashboardPage() {
             <div className="card-head">
               <h3>{t("dashboard.latestSignals")}</h3>
               <Link className="ch-act" style={{ color: "var(--brand)" }} to="/signals">
-                Signal Center →
+                {t("dashboard.openSignalCenter")}
               </Link>
             </div>
             <table className="tbl">
@@ -423,79 +533,27 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                <tr className="row-hover">
-                  <td className="mono">10:30</td>
-                  <td className="sym">BTC/USDT</td>
-                  <td className="pos">Long</td>
-                  <td>AI + Strategy</td>
-                  <td className="mono">72%</td>
-                  <td>
-                    <span className="badge badge-warn" style={{ height: 22 }}>
-                      <span className="dot" />
-                      Med
-                    </span>
-                  </td>
-                  <td>
-                    <span className="badge badge-dry" style={{ height: 22 }}>
-                      Pending
-                    </span>
-                  </td>
-                </tr>
-                <tr className="row-hover">
-                  <td className="mono">10:12</td>
-                  <td className="sym">ETH/USDT</td>
-                  <td className="pos">Long</td>
-                  <td>Strategy</td>
-                  <td className="mono">64%</td>
-                  <td>
-                    <span className="badge badge-run" style={{ height: 22 }}>
-                      <span className="dot" />
-                      Low
-                    </span>
-                  </td>
-                  <td>
-                    <span className="badge badge-run" style={{ height: 22 }}>
-                      <span className="dot" />
-                      Approved
-                    </span>
-                  </td>
-                </tr>
-                <tr className="row-hover">
-                  <td className="mono">09:48</td>
-                  <td className="sym">SOL/USDT</td>
-                  <td className="neg">Short</td>
-                  <td>AI</td>
-                  <td className="mono">58%</td>
-                  <td>
-                    <span className="badge badge-live" style={{ height: 22 }}>
-                      <span className="dot" />
-                      High
-                    </span>
-                  </td>
-                  <td>
-                    <span className="badge badge-neutral" style={{ height: 22 }}>
-                      Rejected
-                    </span>
-                  </td>
-                </tr>
-                <tr className="row-hover">
-                  <td className="mono">09:30</td>
-                  <td className="sym">BNB/USDT</td>
-                  <td style={{ color: "var(--text-dim)" }}>Neutral</td>
-                  <td>Webhook</td>
-                  <td className="mono">51%</td>
-                  <td>
-                    <span className="badge badge-warn" style={{ height: 22 }}>
-                      <span className="dot" />
-                      Med
-                    </span>
-                  </td>
-                  <td>
-                    <span className="badge badge-neutral" style={{ height: 22 }}>
-                      Expired
-                    </span>
-                  </td>
-                </tr>
+                {SIGNAL_ROWS.map((row) => (
+                  <tr className="row-hover" key={`${row.time}-${row.pair}`}>
+                    <td className="mono">{row.time}</td>
+                    <td className="sym">{row.pair}</td>
+                    <td className={row.side === "long" ? "pos" : row.side === "short" ? "neg" : "muted"}>
+                      {t(DIRECTION_KEY[row.side])}
+                    </td>
+                    <td>{row.source}</td>
+                    <td className="mono">{row.confidence}</td>
+                    <td>
+                      <Badge variant={row.riskVariant} height={22}>
+                        {t(row.riskKey)}
+                      </Badge>
+                    </td>
+                    <td>
+                      <Badge variant={row.statusVariant} height={22}>
+                        {t(SIGNAL_STATUS_KEY[row.status])}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -521,36 +579,20 @@ export function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              <tr className="row-hover">
-                <td className="sym">BTC/USDT</td>
-                <td className="pos">Long</td>
-                <td className="mono">67,420</td>
-                <td className="mono">68,610</td>
-                <td className="mono">0.32</td>
-                <td className="mono">$21,955</td>
-                <td className="mono pos">+$380 (+1.8%)</td>
-                <td className="tiny muted">BTC Trend Bot</td>
-              </tr>
-              <tr className="row-hover">
-                <td className="sym">ETH/USDT</td>
-                <td className="pos">Long</td>
-                <td className="mono">3,448</td>
-                <td className="mono">3,512</td>
-                <td className="mono">3.1</td>
-                <td className="mono">$10,887</td>
-                <td className="mono pos">+$198 (+1.9%)</td>
-                <td className="tiny muted">ETH Mean Rev</td>
-              </tr>
-              <tr className="row-hover">
-                <td className="sym">BTC/USDT</td>
-                <td className="pos">Long</td>
-                <td className="mono">68,050</td>
-                <td className="mono">68,610</td>
-                <td className="mono">0.13</td>
-                <td className="mono">$8,919</td>
-                <td className="mono pos">+$73 (+0.8%)</td>
-                <td className="tiny muted">BTC Trend Bot</td>
-              </tr>
+              {POSITION_ROWS.map((row) => (
+                <tr className="row-hover" key={`${row.pair}-${row.entry}`}>
+                  <td className="sym">{row.pair}</td>
+                  <td className={row.side === "long" ? "pos" : row.side === "short" ? "neg" : "muted"}>
+                    {t(DIRECTION_KEY[row.side])}
+                  </td>
+                  <td className="mono">{row.entry}</td>
+                  <td className="mono">{row.mark}</td>
+                  <td className="mono">{row.size}</td>
+                  <td className="mono">{row.value}</td>
+                  <td className="mono pos">{row.pnl}</td>
+                  <td className="tiny muted">{row.bot}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

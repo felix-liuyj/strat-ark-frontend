@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
@@ -6,16 +6,49 @@ import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import { CountUp } from "@/components/CountUp";
 import { Badge } from "@/components/Badge";
-import { BOTS, STATUS_FILTERS, type BotRow, type StatusFilter } from "@/pages/bots/data";
+import { BOTS, STATUS_FILTERS, type BotIconKind, type BotRow, type StatusFilter } from "@/pages/bots/data";
 import "@/pages/bots/bots.css";
 
 /** 状态筛选项（逻辑值）→ i18n key（展示走 key，过滤逻辑仍用原值）。 */
 const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
-  全部: "bots.filterAll",
-  Running: "bots.filterRunning",
-  "Dry-run": "bots.filterDry",
-  Stopped: "bots.filterStopped",
+  all: "bots.filterAll",
+  running: "bots.filterRunning",
+  dry: "bots.filterDry",
+  stopped: "bots.filterStopped",
 };
+
+const MODE_KEY = { dry: "bots.modeDry" } as const;
+const STATUS_KEY = { running: "status.running", stopped: "status.stopped" } as const;
+
+function BotIcon({ kind }: { kind: BotIconKind }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      {kind === "trend" && <path d="M4 16l5-5 4 4 7-8M16 7h4v4" />}
+      {kind === "mean" && (
+        <>
+          <path d="M4 12c2.8-5.4 6.2-5.4 8 0s5.2 5.4 8 0" />
+          <path d="M4 17h16M4 7h16" />
+        </>
+      )}
+      {kind === "breakout" && (
+        <>
+          <path d="M4 17h16M7 17V9M12 17V5M17 17v-7" />
+          <path d="M12 5l3 3M12 5 9 8" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function MetricIcon({ kind }: { kind: "active" | "exposure" | "wallet" }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+      {kind === "active" && <path d="M8.5 12l2.5 2.5L16 9M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" />}
+      {kind === "exposure" && <path d="M4 12h6l2-4 3 8 2-4h3" />}
+      {kind === "wallet" && <path d="M4 7h16v12H4zM4 7l3-3h10l3 3M16 13h3" />}
+    </svg>
+  );
+}
 
 /** 顶栏右侧：Dry-run 标签 + 创建 Bot 入口（跳向导）。 */
 function TopbarActions() {
@@ -37,9 +70,9 @@ function TopbarActions() {
 function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot: BotRow) => void }) {
   const navigate = useNavigate();
   const t = useT();
-  const running = bot.status === "Running";
+  const running = bot.status === "running";
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
+  const stop = (e: MouseEvent) => e.stopPropagation();
 
   return (
     <tr
@@ -49,8 +82,8 @@ function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot:
     >
       <td>
         <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-          <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 15, ...bot.symStyle }}>
-            {bot.sym}
+          <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 15, ...bot.iconStyle }}>
+            <BotIcon kind={bot.icon} />
           </span>
           <div>
             <div className="sym">{bot.name}</div>
@@ -60,7 +93,7 @@ function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot:
       </td>
       <td>
         <Badge variant="dry" height={22}>
-          {bot.mode}
+          {t(MODE_KEY[bot.mode])}
         </Badge>
       </td>
       <td>{bot.strategy}</td>
@@ -68,12 +101,12 @@ function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot:
       <td>
         {running ? (
           <Badge variant="run" height={22}>
-            Running
+            {t(STATUS_KEY[bot.status])}
           </Badge>
         ) : (
           <span className="badge badge-neutral" style={{ height: 22 }}>
             <span className="dot" style={{ background: "var(--text-mut)" }} />
-            Stopped
+            {t(STATUS_KEY[bot.status])}
           </span>
         )}
       </td>
@@ -124,27 +157,27 @@ export function BotsPage() {
   const t = useT();
 
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<StatusFilter>("全部");
+  const [filter, setFilter] = useState<StatusFilter>("all");
 
   const rows = useMemo(() => {
     return BOTS.filter((b) => {
       const matchQuery = b.name.toLowerCase().includes(query.trim().toLowerCase());
       const matchFilter =
-        filter === "全部" || filter === "Dry-run"
+        filter === "all" || filter === "dry"
           ? true
-          : filter === "Running"
-            ? b.status === "Running"
-            : b.status === "Stopped";
+          : filter === "running"
+            ? b.status === "running"
+            : b.status === "stopped";
       return matchQuery && matchFilter;
     });
   }, [query, filter]);
 
   /** 暂停 / 启动确认（复刻设计稿脚本：确认后弹 toast）。 */
   const handlePauseToggle = (bot: BotRow) => {
-    const start = bot.status === "Stopped";
+    const start = bot.status === "stopped";
     const action = start ? t("common.start") : t("common.pause");
     ui.confirm({
-      title: `${action} ${bot.name}？`,
+      title: `${action} ${bot.name}${t("bots.actionQuestion")}`,
       body: start ? t("bots.startBody") : t("bots.pauseBody"),
       okText: action,
       toast: `${bot.name} ${start ? t("bots.startedToast") : t("bots.pausedToast")}`,
@@ -162,7 +195,9 @@ export function BotsPage() {
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
-              <span className="ic ico-green">●</span>
+              <span className="ic ico-green">
+                <MetricIcon kind="active" />
+              </span>
               {t("bots.kpiActive")}
             </div>
             <div className="m-v">
@@ -171,11 +206,13 @@ export function BotsPage() {
                 /3
               </span>
             </div>
-            <div className="m-d">2 Dry-run · 0 Live</div>
+            <div className="m-d">{t("bots.dryLiveSummary")}</div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
-              <span className="ic ico-brand">$</span>
+              <span className="ic ico-brand">
+                <MetricIcon kind="wallet" />
+              </span>
               {t("bots.kpiTodayPnl")}
             </div>
             <div className="m-v pos">
@@ -187,7 +224,9 @@ export function BotsPage() {
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
-              <span className="ic ico-blue">◎</span>
+              <span className="ic ico-blue">
+                <MetricIcon kind="exposure" />
+              </span>
               {t("bots.kpiOpenTrades")}
             </div>
             <div className="m-v">
@@ -205,7 +244,7 @@ export function BotsPage() {
               {t("bots.kpiRiskStatus")}
             </div>
             <div className="m-v" style={{ color: "var(--success)", fontSize: 22 }}>
-              Normal
+              {t("status.normal")}
             </div>
             <div className="m-d">{t("bots.allNormal")}</div>
           </div>
