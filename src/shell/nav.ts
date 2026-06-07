@@ -2,7 +2,6 @@
 
 export interface NavItem {
   key: string;
-  label: string;
   to: string;
   badge?: string;
   /** 仅管理员可见（引擎管理 / 审计日志）。 */
@@ -12,47 +11,42 @@ export interface NavItem {
 export interface NavGroup {
   /** 语义 key（i18n：nav.group.<key>）。 */
   key: string;
-  heading: string;
   items: NavItem[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
   {
     key: "overview",
-    heading: "概览",
     items: [
-      { key: "dashboard", label: "仪表盘", to: "/dashboard" },
-      { key: "market", label: "行情", to: "/market" },
+      { key: "dashboard", to: "/dashboard" },
+      { key: "market", to: "/market" },
     ],
   },
   {
     key: "research",
-    heading: "投研与策略",
     items: [
-      { key: "ai", label: "AI 投研", to: "/ai-research" },
-      { key: "signals", label: "信号中心", to: "/signals", badge: "3" },
-      { key: "strategies", label: "策略", to: "/strategy" },
-      { key: "backtests", label: "回测", to: "/backtest" },
+      { key: "ai", to: "/ai-research" },
+      { key: "signals", to: "/signals", badge: "3" },
+      { key: "strategies", to: "/strategy" },
+      { key: "backtests", to: "/backtest" },
     ],
   },
   {
     key: "trading",
-    heading: "交易",
     items: [
-      { key: "bots", label: "机器人", to: "/bots", badge: "2" },
-      { key: "trades", label: "交易记录", to: "/trades" },
-      { key: "risk", label: "风控中心", to: "/risk" },
+      { key: "bots", to: "/bots", badge: "2" },
+      { key: "trades", to: "/trades" },
+      { key: "risk", to: "/risk" },
     ],
   },
   {
     key: "system",
-    heading: "系统",
     items: [
-      { key: "exchanges", label: "交易所账户", to: "/exchanges" },
-      { key: "engines", label: "引擎管理", to: "/engines", adminOnly: true },
-      { key: "audit", label: "审计日志", to: "/audit", adminOnly: true },
-      { key: "notifications", label: "通知", to: "/notifications", badge: "5" },
-      { key: "settings", label: "设置", to: "/settings" },
+      { key: "exchanges", to: "/exchanges" },
+      { key: "engines", to: "/engines", adminOnly: true },
+      { key: "audit", to: "/audit", adminOnly: true },
+      { key: "notifications", to: "/notifications", badge: "5" },
+      { key: "settings", to: "/settings" },
     ],
   },
 ];

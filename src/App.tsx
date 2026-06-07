@@ -61,7 +61,7 @@ export function App() {
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/user" element={<UserCenterPage />} />
-          <Route path="*" element={<Placeholder title="未找到 Not Found" />} />
+          <Route path="*" element={<Placeholder titleKey="placeholder.notFound" />} />
         </Route>
       </Routes>
     </Suspense>

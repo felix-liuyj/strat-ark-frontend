@@ -29,7 +29,7 @@ export function Sidebar({ mobileOpen, onToggleCollapse }: { mobileOpen: boolean;
   return (
     <aside className={`side ${mobileOpen ? "open" : ""}`} id="appSide">
       <div className="side-head">
-        <Link className="side-brand" to="/" title="StratArk 策舟">
+        <Link className="side-brand" to="/" title={t("brand.title")}>
           <img src="/mark.svg" alt="StratArk" className="mark" />
           <span className="wordmark">
             <span className="wm-en">

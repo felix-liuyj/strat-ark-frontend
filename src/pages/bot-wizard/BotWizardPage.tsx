@@ -139,9 +139,9 @@ export function BotWizardPage() {
                 </div>
                 <div className="fg">
                   <label>{t("botWizard.exchangeAccount")}</label>
-                  <select defaultValue="Binance Futures · 默认">
-                    <option>{t("botWizard.binanceDefault")}</option>
-                    <option>Bybit Spot</option>
+                  <select defaultValue="binance-futures">
+                    <option value="binance-futures">{t("botWizard.binanceDefault")}</option>
+                    <option value="bybit-spot">Bybit Spot</option>
                   </select>
                 </div>
               </div>

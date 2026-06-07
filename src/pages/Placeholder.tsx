@@ -23,21 +23,33 @@ function EmptyCard({ title }: { title: string }) {
 }
 
 /** 通用占位页。standalone=true 时不含侧栏/顶栏（用于 /login 登出落地）。 */
-export function Placeholder({ title, subtitle, standalone }: { title: string; subtitle?: string; standalone?: boolean }) {
+export function Placeholder({
+  title,
+  titleKey,
+  subtitle,
+  standalone,
+}: {
+  title?: string;
+  titleKey?: string;
+  subtitle?: string;
+  standalone?: boolean;
+}) {
+  const t = useT();
+  const displayTitle = titleKey ? t(titleKey) : (title ?? "");
   if (standalone) {
     return (
       <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24 }}>
         <div style={{ width: "100%", maxWidth: 460 }}>
-          <EmptyCard title={title} />
+          <EmptyCard title={displayTitle} />
         </div>
       </div>
     );
   }
   return (
     <>
-      <Topbar title={title} subtitle={subtitle} />
+      <Topbar title={displayTitle} subtitle={subtitle} />
       <div className="content">
-        <EmptyCard title={title} />
+        <EmptyCard title={displayTitle} />
       </div>
     </>
   );

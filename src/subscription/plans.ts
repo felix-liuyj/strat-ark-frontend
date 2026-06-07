@@ -32,7 +32,7 @@ export const PLANS: PlanDef[] = [
       "subscription.feat.free.ai",
       "subscription.feat.free.dryrun",
     ],
-    limits: { bots: "1", strategies: "3", aiAnalysis: "20", backtests: "10 / 月" },
+    limits: { bots: "1", strategies: "3", aiAnalysis: "20", backtests: "subscription.limit.10Monthly" },
   },
   {
     id: "pro",
@@ -47,7 +47,7 @@ export const PLANS: PlanDef[] = [
       "subscription.feat.pro.live",
     ],
     highlight: true,
-    limits: { bots: "10", strategies: "20", aiAnalysis: "300", backtests: "无限制" },
+    limits: { bots: "10", strategies: "20", aiAnalysis: "300", backtests: "subscription.limit.unlimited" },
   },
   {
     id: "team",
@@ -61,7 +61,12 @@ export const PLANS: PlanDef[] = [
       "subscription.feat.team.ai",
       "subscription.feat.team.live",
     ],
-    limits: { bots: "无限", strategies: "无限", aiAnalysis: "2000", backtests: "无限制" },
+    limits: {
+      bots: "subscription.limit.unlimited",
+      strategies: "subscription.limit.unlimited",
+      aiAnalysis: "2000",
+      backtests: "subscription.limit.unlimited",
+    },
   },
 ];
 

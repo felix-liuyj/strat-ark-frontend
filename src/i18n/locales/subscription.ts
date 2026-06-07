@@ -44,6 +44,9 @@ export const dict = {
     "subscription.usageValue.team.bots": "12 / 无限",
     "subscription.usageValue.team.strategies": "28 / 无限",
     "subscription.usageValue.team.ai": "640 / 2000",
+    /* 套餐额度展示 */
+    "subscription.limit.10Monthly": "10 / 月",
+    "subscription.limit.unlimited": "无限制",
     /* 升级 / 降级 / 切换（pricing / user 共用） */
     "subscription.upgrade": "升级",
     "subscription.downgrade": "降级",
@@ -91,6 +94,8 @@ export const dict = {
     "subscription.usageValue.team.bots": "12 / Unlimited",
     "subscription.usageValue.team.strategies": "28 / Unlimited",
     "subscription.usageValue.team.ai": "640 / 2000",
+    "subscription.limit.10Monthly": "10 / mo",
+    "subscription.limit.unlimited": "Unlimited",
     "subscription.upgrade": "Upgrade",
     "subscription.downgrade": "Downgrade",
     "subscription.switchPlan": "Switch plan",

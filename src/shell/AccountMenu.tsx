@@ -11,8 +11,8 @@ const THEME_OPTS: { value: ThemePref; label: string }[] = [
 ];
 
 const LANG_OPTS: { value: Lang; label: string }[] = [
-  { value: "zh", label: "中文" },
-  { value: "en", label: "EN" },
+  { value: "zh", label: "account.lang.zh" },
+  { value: "en", label: "account.lang.en" },
 ];
 
 export function AccountMenu({ active = false }: { active?: boolean }) {
@@ -93,7 +93,7 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
                   setLang(opt.value);
                 }}
               >
-                {opt.label}
+                {t(opt.label)}
               </button>
             ))}
           </div>
