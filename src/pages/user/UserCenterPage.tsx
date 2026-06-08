@@ -6,7 +6,6 @@ import { useApi } from "@/hooks/useApi";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import { accountTagline, useAuth } from "@/auth/auth";
-import { planById } from "@/subscription/plans";
 import { useSubscription } from "@/subscription/useSubscription";
 import {
   createApiKey,
@@ -22,7 +21,7 @@ import {
   updateTwoFactor,
 } from "@/api/user";
 import { updateProfile } from "@/api/auth";
-import { getSubscription, getUsage, listInvoices } from "@/api/subscription";
+import { getSubscription, getUsage, listInvoices, listPlans } from "@/api/subscription";
 import type {
   ApiKey,
   ApiKeyCreatePayload,
@@ -32,7 +31,7 @@ import type {
   TwoFactor,
   UserSession,
 } from "@/types/user";
-import type { CurrentSubscription, Invoice, UsageBar } from "@/types/subscription";
+import type { CurrentSubscription, Invoice, Plan, UsageBar } from "@/types/subscription";
 import { Badge } from "@/components/Badge";
 import { Meter } from "@/components/Meter";
 import { Switch } from "@/components/Switch";
@@ -657,12 +656,14 @@ function PlanPanel() {
   const sub = useApi<CurrentSubscription>(() => getSubscription(), []);
   const usage = useApi<UsageBar[]>(() => getUsage(), []);
   const invoices = useApi<Invoice[]>(() => listInvoices(), []);
+  const plans = useApi<Plan[]>(() => listPlans(), []);
   if (!user) return null;
 
   const planCode = sub.data?.planCode ?? user.plan;
-  const plan = planById(planCode);
+  // 套餐元数据（名称 / 特性 / 价格）取自后端 /plans，前端不再维护本地副本。
+  const plan = plans.data?.find((p) => p.id === planCode) ?? null;
   const isFree = planCode === "free";
-  const unitPrice = sub.data?.unitPrice ?? plan.priceMonthly;
+  const unitPrice = sub.data?.unitPrice ?? plan?.priceMonthly ?? 0;
   const renewalLabel = formatWhen(sub.data?.currentPeriodEnd ?? null, "");
 
   return (
@@ -677,7 +678,7 @@ function PlanPanel() {
         >
           <div className="card-head">
             <h3>
-              {t("user.currentPlanLabel")} · {t(plan.name)}
+              {t("user.currentPlanLabel")} · {t(`subscription.plan.${planCode}`)}
             </h3>
             <Badge variant={isFree ? "neutral" : "run"} height={24} dot={!isFree}>
               {isFree ? t("subscription.plan.free") : t("status.valid")}
@@ -693,7 +694,7 @@ function PlanPanel() {
                 : `/ ${t("pricing.perMonth")}${renewalLabel ? ` · ${t("user.nextRenewal")} ${renewalLabel}` : ""}`}
             </span>
           </div>
-          {plan.features.map((f) => (
+          {(plan?.features ?? []).map((f) => (
             <div className="plan-feat" key={f}>
               <CheckIcon />
               {t(f)}
