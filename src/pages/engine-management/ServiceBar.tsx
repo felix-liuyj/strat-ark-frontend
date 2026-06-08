@@ -1,11 +1,11 @@
 import { Badge } from "@/components/Badge";
 import { useT } from "@/i18n/i18n";
 
-/** 集群概览条（设计稿 .cluster-bar，data-rise order 0）。 */
-export function ClusterBar() {
+/** 服务连接概览条。 */
+export function ServiceBar() {
   const t = useT();
   return (
-    <div className="panel cluster-bar" data-rise data-order={0}>
+    <div className="panel service-bar" data-rise data-order={0}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span className="ic ico-blue" style={{ width: 30, height: 30, borderRadius: 9, display: "grid", placeItems: "center" }}>
           <svg width="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
@@ -16,26 +16,26 @@ export function ClusterBar() {
         </span>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700 }}>
-            Kubernetes · <span className="mono">stratark-prod</span>
+            {t("engine.serviceScope")} · <span className="mono">stratark-prod</span>
           </div>
-          <div className="tiny muted">{t("engine.clusterRegion")}</div>
+          <div className="tiny muted">{t("engine.serviceSummary")}</div>
         </div>
       </div>
       <div style={{ width: 1, height: 30, background: "var(--line)" }} />
-      <div className="cb-svc">
+      <div className="sb-svc">
         <Badge variant="run" height={22}>
           {t("engine.status.healthy")}
         </Badge>
-        <span className="mono">freqtrade-orchestrator</span> <span className="muted">3/3</span>
+        <span className="mono">freqtrade-orchestrator</span> <span className="muted">84ms</span>
       </div>
-      <div className="cb-svc">
+      <div className="sb-svc">
         <Badge variant="run" height={22}>
           {t("engine.status.healthy")}
         </Badge>
-        <span className="mono">tradingagents-api</span> <span className="muted">4/4</span>
+        <span className="mono">tradingagents-api</span> <span className="muted">142ms</span>
       </div>
       <div style={{ flex: 1 }} />
-      <span className="tiny muted mono">{t("engine.clusterLastSync")}</span>
+      <span className="tiny muted mono">{t("engine.serviceLastCheck")}</span>
     </div>
   );
 }

@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/Badge";
-import { FG, SelectField, TextField } from "@/components/Field";
+import { SelectField, TextField } from "@/components/Field";
 import { Seg } from "@/components/Seg";
-import { Stepper } from "@/components/Stepper";
 import { Switch } from "@/components/Switch";
 import { useFlash } from "@/components/Flash";
 import { useT } from "@/i18n/i18n";
@@ -34,7 +33,7 @@ export function FreqtradeConnect() {
           {t("engine.ftConnDesc")}
         </p>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.serviceUrl")} value="http://freqtrade-orchestrator.stratark-prod.svc.cluster.local:8080" />
+          <TextField full label={t("engine.serviceUrl")} value="https://engines.internal.stratark.local/freqtrade" />
           <TextField label={t("engine.healthPath")} value="/api/v1/ping" />
           <TextField password label={t("engine.restApiToken")} value="" />
           <TextField label={t("engine.timeout")} value="30" />
@@ -104,19 +103,16 @@ export function FreqtradeConfig() {
     <>
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("engine.deployment")}</h3>
-          <span className="tiny muted">{t("engine.rollingRestartHint")}</span>
+          <h3>{t("engine.serviceRuntime")}</h3>
+          <span className="tiny muted">{t("engine.configReloadHint")}</span>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.image")} value="stratark/freqtrade-orchestrator:2026.4.2" />
-          <FG label={t("engine.replicasDesired")}>
-            <Stepper defaultValue={3} />
-          </FG>
+          <TextField full label={t("engine.serviceVersion")} value="freqtrade-orchestrator 2026.4.2" />
+          <TextField label={t("engine.serviceProfile")} value="prod" />
           <TextField label={t("engine.schedulerConc")} value="8" />
-          <TextField label={t("engine.cpuLimit")} value="1" />
-          <TextField label={t("engine.memLimit")} value="1.5Gi" />
-          <TextField label={t("engine.dataVolume")} value="50Gi" />
           <TextField label={t("engine.maxBacktestConc")} value="4" />
+          <TextField label={t("engine.timeout")} value="30" />
+          <TextField label={t("engine.dataDirectory")} value="/var/lib/stratark/freqtrade" />
           <SelectField label={t("engine.logLevel")} options={["DEBUG", "INFO", "WARNING", "ERROR"]} selected={1} />
           <SelectField label={t("engine.restartPolicy")} options={["Always", "OnFailure"]} selected={0} />
         </div>
@@ -151,13 +147,12 @@ export function FreqtradeConfig() {
 
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("engine.autoscaling")}</h3>
-          <Switch defaultOn />
+          <h3>{t("engine.serviceLimits")}</h3>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-          <TextField label={t("engine.minReplicas")} value="3" />
-          <TextField label={t("engine.maxReplicas")} value="6" />
-          <TextField label={t("engine.targetCpu")} value="70" />
+          <TextField label={t("engine.maxBotSessions")} value="12" />
+          <TextField label={t("engine.maxRestPerMin")} value="1500" />
+          <TextField label={t("engine.healthFailThreshold")} value="3" />
         </div>
       </div>
 

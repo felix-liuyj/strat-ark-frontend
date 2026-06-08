@@ -3,7 +3,7 @@ import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
-import { ClusterBar } from "@/pages/engine-management/ClusterBar";
+import { ServiceBar } from "@/pages/engine-management/ServiceBar";
 import { FreqtradeEngine, TradingAgentsEngine } from "@/pages/engine-management/engines";
 import type { EngineKey } from "@/pages/engine-management/data";
 import "@/pages/engine-management/engine.css";
@@ -15,7 +15,7 @@ function TopbarActions() {
     <>
       <span className="mode-pill mode-ok">
         <span className="dot" style={{ width: 7, height: 7, borderRadius: "50%" }} />
-        {t("engine.clusterName")}
+        {t("engine.serviceName")}
       </span>
       <button className="icon-btn" aria-label={t("a11y.refresh")} onClick={() => ui.toast(t("engine.refreshedToast"), "ok")}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
@@ -40,7 +40,7 @@ export function EngineManagementPage() {
         right={<TopbarActions />}
       />
       <div className="content" ref={contentRef}>
-        <ClusterBar />
+        <ServiceBar />
 
         <div className="ptabs" data-rise data-order={1} style={{ marginTop: 18 }}>
           <button className={`ptab ${tab === "freqtrade" ? "on" : ""}`} onClick={() => setTab("freqtrade")}>

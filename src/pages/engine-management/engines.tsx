@@ -35,11 +35,11 @@ export function FreqtradeEngine() {
       <EngineHeader
         logo={{ background: "rgba(59,130,246,.12)", color: "var(--blue-soft)", icon: FreqtradeLogo }}
         name="Freqtrade Orchestrator"
-        sub="stratark-prod / deploy/freqtrade-orchestrator · freqtrade-orchestrator:2026.4.2"
+        sub="engines.internal/freqtrade · freqtrade-orchestrator 2026.4.2"
         statusText="engine.status.runningHealthy"
         statusTiny="engine.ftStatusTiny"
         facts={[
-          { k: "engine.fact.replicas", v: "3 / 3" },
+          { k: "engine.fact.bots", v: "12" },
           { k: "engine.fact.uptime", v: "6d 04h" },
           { k: "engine.fact.version", v: "2026.4.2" },
           { k: "engine.fact.rest", v: "200 OK", pos: true },
@@ -68,11 +68,11 @@ export function TradingAgentsEngine() {
       <EngineHeader
         logo={{ background: "rgba(94,234,212,.12)", color: "var(--brand)", icon: TradingAgentsLogo }}
         name="TradingAgents API"
-        sub="stratark-prod / svc/tradingagents-api · tradingagents-api:2026.4.0"
+        sub="engines.internal/tradingagents · tradingagents-api 2026.4.0"
         statusText="engine.status.runningHealthy"
         statusTiny="engine.taStatusTiny"
         facts={[
-          { k: "engine.fact.replicas", v: "4 / 4" },
+          { k: "engine.fact.agents", v: "8" },
           { k: "engine.fact.uptime", v: "3d 02h" },
           { k: "engine.fact.version", v: "2026.4.0" },
           { k: "engine.fact.gateway", v: t("status.connected"), pos: true },

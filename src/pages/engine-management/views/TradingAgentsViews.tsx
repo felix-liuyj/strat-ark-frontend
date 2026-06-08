@@ -1,8 +1,6 @@
 import { Badge } from "@/components/Badge";
 import { Chips } from "@/components/Chips";
-import { FG, SelectField, TextField } from "@/components/Field";
-import { Stepper } from "@/components/Stepper";
-import { Switch } from "@/components/Switch";
+import { SelectField, TextField } from "@/components/Field";
 import { useFlash } from "@/components/Flash";
 import { useT } from "@/i18n/i18n";
 import { SaveButton, TestButton } from "@/pages/engine-management/parts/ActionButtons";
@@ -33,10 +31,10 @@ export function TradingAgentsConnect() {
           </Badge>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.serviceUrl")} value="http://tradingagents-api.stratark-prod.svc.cluster.local:8100" />
-          <TextField label={t("engine.redisUrl")} value="redis://redis.stratark-prod.svc:6379/2" />
-          <TextField label={t("engine.vectorStore")} value="postgres://pgvector.stratark-prod:5432/agents" />
-          <TextField label={t("engine.marketFeed")} value="wss://market-feed.stratark-prod.svc:7000" />
+          <TextField full label={t("engine.serviceUrl")} value="https://engines.internal.stratark.local/tradingagents" />
+          <TextField label={t("engine.redisUrl")} value="redis://stratark-redis.internal:6379/2" />
+          <TextField label={t("engine.vectorStore")} value="postgres://pgvector.internal:5432/agents" />
+          <TextField label={t("engine.marketFeed")} value="wss://market-feed.internal:7000" />
           <TextField label={t("engine.timeout")} value="60" />
         </div>
         <div className="op-actions" style={{ marginTop: 16 }}>
@@ -80,17 +78,14 @@ export function TradingAgentsConfig() {
     <>
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("engine.deployment")}</h3>
-          <span className="tiny muted">{t("engine.rollingRestartHint")}</span>
+          <h3>{t("engine.serviceRuntime")}</h3>
+          <span className="tiny muted">{t("engine.configReloadHint")}</span>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.image")} value="stratark/tradingagents-api:2026.4.0" />
-          <FG label={t("engine.replicasDesired")}>
-            <Stepper defaultValue={4} />
-          </FG>
-          <TextField label={t("engine.concPerApiInstance")} value="8" />
-          <TextField label={t("engine.cpuLimit")} value="1.5" />
-          <TextField label={t("engine.memLimit")} value="3Gi" />
+          <TextField full label={t("engine.serviceVersion")} value="tradingagents-api 2026.4.0" />
+          <TextField label={t("engine.serviceProfile")} value="prod" />
+          <TextField label={t("engine.concPerService")} value="8" />
+          <TextField label={t("engine.timeout")} value="60" />
           <SelectField label={t("engine.logLevel")} options={["DEBUG", "INFO", "WARNING", "ERROR"]} selected={1} />
           <TextField label={t("engine.retries")} value="2" />
         </div>
@@ -120,13 +115,12 @@ export function TradingAgentsConfig() {
 
       <div className="panel card" style={{ marginBottom: 16 }}>
         <div className="card-head">
-          <h3>{t("engine.autoscaling")}</h3>
-          <Switch defaultOn />
+          <h3>{t("engine.queueGuards")}</h3>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-          <TextField label={t("engine.minReplicas")} value="2" />
-          <TextField label={t("engine.maxReplicas")} value="6" />
-          <TextField label={t("engine.targetQueueDepth")} value="20" />
+          <TextField label={t("engine.maxQueueDepth")} value="20" />
+          <TextField label={t("engine.rejectPolicy")} value="delay-new-requests" />
+          <TextField label={t("engine.degradeThreshold")} value="200ms" />
         </div>
       </div>
 

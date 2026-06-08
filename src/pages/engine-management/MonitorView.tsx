@@ -16,9 +16,9 @@ import type {
   LogLine,
   MetricCardData,
   MonitorData,
-  PodRow,
   ResourceRow,
   Roster,
+  ServiceComponentRow,
 } from "@/pages/engine-management/data";
 
 const LEVEL_LABEL: Record<LogLevel, string> = { info: "INFO", ok: "INFO", warn: "WARN", err: "ERROR", dbg: "DEBUG" };
@@ -89,7 +89,7 @@ function MetricCard({ m }: { m: MetricCardData }) {
   );
 }
 
-function PodsTable({ title, pods }: { title: string; pods: PodRow[] }) {
+function ComponentsTable({ title, components }: { title: string; components: ServiceComponentRow[] }) {
   const t = useT();
   return (
     <div className="panel card">
@@ -102,32 +102,30 @@ function PodsTable({ title, pods }: { title: string; pods: PodRow[] }) {
       <table className="tbl">
         <thead>
           <tr>
-            <th>{t("engine.thPod")}</th>
-            <th>{t("engine.thNode")}</th>
+            <th>{t("engine.thComponent")}</th>
+            <th>{t("engine.thEndpoint")}</th>
             <th>{t("th.status")}</th>
-            <th className="mono">{t("engine.resCpu")}</th>
-            <th className="mono">{t("engine.thMem")}</th>
-            <th className="mono">{t("engine.thRestarts")}</th>
+            <th className="mono">{t("engine.thLatency")}</th>
+            <th className="mono">{t("engine.thVersion")}</th>
+            <th className="mono">{t("engine.thLastCheck")}</th>
             <th>{t("engine.thUptime")}</th>
           </tr>
         </thead>
         <tbody>
-          {pods.map((p) => (
-            <tr className="row-hover" key={p.name}>
-              <td className="mono tiny">{p.name}</td>
-              <td className="tiny muted">{p.node}</td>
+          {components.map((component) => (
+            <tr className="row-hover" key={component.name}>
+              <td className="mono tiny">{component.name}</td>
+              <td className="tiny muted">{component.endpoint}</td>
               <td>
-                <span className="pod-st">
-                  <span className="dot" style={{ background: p.status.color }} />
-                  {t(p.status.label)}
+                <span className="component-st">
+                  <span className="dot" style={{ background: component.status.color }} />
+                  {t(component.status.label)}
                 </span>
               </td>
-              <td className="mono tiny">{p.cpu}</td>
-              <td className="mono tiny">{p.mem}</td>
-              <td className="mono tiny" style={p.restartWarn ? { color: "var(--warn)" } : undefined}>
-                {p.restarts}
-              </td>
-              <td className="tiny muted">{p.uptime}</td>
+              <td className="mono tiny">{component.latency}</td>
+              <td className="mono tiny">{component.version}</td>
+              <td className="mono tiny">{component.lastCheck}</td>
+              <td className="tiny muted">{component.uptime}</td>
             </tr>
           ))}
         </tbody>
@@ -234,7 +232,7 @@ function RosterBots({ roster }: { roster: Extract<Roster, { kind: "bots" }> }) {
           </span>
           <div style={{ flex: 1 }}>
             <div className="mcn">{b.name}</div>
-            <div className="mcd">{b.sub}</div>
+            <div className="mcd">{t(b.sub)}</div>
           </div>
           <Badge variant={b.badge.variant} height={22} dot={b.badge.dot}>
             {t(b.badge.label)}
@@ -303,7 +301,7 @@ export function MonitorView({ data }: { data: MonitorData }) {
         ))}
       </div>
       <div className="grid" style={{ gridTemplateColumns: "1.5fr 1fr", marginBottom: 16 }}>
-        <PodsTable title={data.podsTitle} pods={data.pods} />
+        <ComponentsTable title={data.componentsTitle} components={data.components} />
         <ResourcePanel resources={data.resources} deps={data.deps} />
       </div>
       {data.roster.kind === "bots" ? <RosterBots roster={data.roster} /> : <RosterAgents roster={data.roster} />}

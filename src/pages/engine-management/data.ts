@@ -18,15 +18,14 @@ export interface MetricCardData {
   detail: { posText?: string; text: string };
 }
 
-/* ---------------- Pods ---------------- */
-export interface PodRow {
+/* ---------------- Service components ---------------- */
+export interface ServiceComponentRow {
   name: string;
-  node: string;
+  endpoint: string;
   status: { label: string; color: string };
-  cpu: string;
-  mem: string;
-  restarts: string;
-  restartWarn?: boolean;
+  latency: string;
+  version: string;
+  lastCheck: string;
   uptime: string;
 }
 
@@ -79,8 +78,8 @@ export interface LogLine {
 /* ---------------- Monitor ---------------- */
 export interface MonitorData {
   metrics: MetricCardData[];
-  podsTitle: string;
-  pods: PodRow[];
+  componentsTitle: string;
+  components: ServiceComponentRow[];
   resources: ResourceRow[];
   deps: DepRow[];
   roster: Roster;
@@ -95,8 +94,6 @@ export interface OperationRow {
   /** data-op 文案去掉勾选/警示前缀后的提示语。 */
   opMsg: string;
   danger?: boolean;
-  /** 该行带副本步进器时的初始值（扩缩容行）。 */
-  stepper?: number;
 }
 
 /* =========================================================================
@@ -106,14 +103,14 @@ export const FREQTRADE_MONITOR: MonitorData = {
   metrics: [
     { k: "engine.mManagedBots", value: { kind: "count", value: 12 }, detail: { posText: "engine.mBotsRunning", text: "engine.mBotsStopped" } },
     { k: "engine.mRestPerMin", value: { kind: "count", value: 1240, comma: true }, detail: { text: "engine.mP95" } },
-    { k: "engine.mSchedQueue", value: { kind: "count", value: 3 }, detail: { text: "engine.mBacktestSync" } },
+    { k: "engine.mServiceQueue", value: { kind: "count", value: 3 }, detail: { text: "engine.mBacktestSync" } },
     { k: "engine.mErrorRate", value: { kind: "static", text: "0.02%", pos: true }, detail: { text: "engine.mLast1hHealthy" } },
   ],
-  podsTitle: "engine.podsTitle3",
-  pods: [
-    { name: "freqtrade-orch-7c9d-abc12", node: "node-sg-1", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.42", mem: "612Mi", restarts: "0", uptime: "6d 4h" },
-    { name: "freqtrade-orch-7c9d-de345", node: "node-sg-2", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.38", mem: "588Mi", restarts: "0", uptime: "6d 4h" },
-    { name: "freqtrade-orch-7c9d-fg678", node: "node-sg-3", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.51", mem: "634Mi", restarts: "1", restartWarn: true, uptime: "2d 1h" },
+  componentsTitle: "engine.componentsTitleFreqtrade",
+  components: [
+    { name: "freqtrade-controller", endpoint: "engines.internal/freqtrade", status: { label: "engine.status.running", color: "var(--success)" }, latency: "84ms", version: "2026.4.2", lastCheck: "10:41:08", uptime: "6d 4h" },
+    { name: "bot-session-service", endpoint: "engines.internal/freqtrade/bots", status: { label: "engine.status.running", color: "var(--success)" }, latency: "71ms", version: "2026.4.2", lastCheck: "10:41:06", uptime: "6d 4h" },
+    { name: "backtest-worker", endpoint: "engines.internal/freqtrade/backtest", status: { label: "engine.status.running", color: "var(--success)" }, latency: "96ms", version: "2026.4.2", lastCheck: "10:40:58", uptime: "2d 1h" },
   ],
   resources: [
     { label: "engine.resCpu", width: "44%", color: "var(--brand)", value: "1.31 / 3.0" },
@@ -131,9 +128,9 @@ export const FREQTRADE_MONITOR: MonitorData = {
     title: "engine.rosterBots",
     linkTo: "/bots",
     items: [
-      { icon: "btc", name: "BTC Trend Bot", sub: "ft-bot-btc-01 · node-sg-1", badge: { variant: "run", label: "engine.status.running" } },
-      { icon: "eth", symStyle: { background: "rgba(94,234,212,.12)", color: "var(--brand)" }, name: "ETH Mean Rev", sub: "ft-bot-eth-02 · node-sg-2", badge: { variant: "dry", label: "engine.status.dryRun" } },
-      { icon: "sol", symStyle: { background: "rgba(148,163,184,.1)", color: "var(--text-dim)" }, name: "SOL Breakout", sub: "ft-bot-sol-03 · node-sg-3", badge: { variant: "neutral", label: "engine.status.stopped", dot: false }, dim: true },
+      { icon: "btc", name: "BTC Trend Bot", sub: "engine.botSubBtc", badge: { variant: "run", label: "engine.status.running" } },
+      { icon: "eth", symStyle: { background: "rgba(94,234,212,.12)", color: "var(--brand)" }, name: "ETH Mean Rev", sub: "engine.botSubEth", badge: { variant: "dry", label: "engine.status.dryRun" } },
+      { icon: "sol", symStyle: { background: "rgba(148,163,184,.1)", color: "var(--text-dim)" }, name: "SOL Breakout", sub: "engine.botSubSol", badge: { variant: "neutral", label: "engine.status.stopped", dot: false }, dim: true },
     ],
   },
   logs: [
@@ -149,17 +146,17 @@ export const FREQTRADE_MONITOR: MonitorData = {
 };
 
 export const FREQTRADE_OPERATIONS: OperationRow[] = [
-  { title: "engine.opScaleTitle", desc: "engine.opScaleFtDesc", buttonLabel: "engine.opApply", opMsg: "engine.opScaleMsg", stepper: 3 },
-  { title: "engine.opRestartTitle", desc: "engine.opRestartFtDesc", buttonLabel: "engine.opRestart", opMsg: "engine.opRestartMsg" },
+  { title: "engine.opReconnectServiceTitle", desc: "engine.opReconnectFreqtradeDesc", buttonLabel: "engine.opReconnect", opMsg: "engine.opReconnectServiceMsg" },
+  { title: "engine.opRestartServiceTitle", desc: "engine.opRestartFtDesc", buttonLabel: "engine.opRestart", opMsg: "engine.opRestartServiceMsg" },
   { title: "engine.opReloadTitle", desc: "engine.opReloadDesc", buttonLabel: "engine.opReload", opMsg: "engine.opReloadMsg" },
-  { title: "engine.opDrainTitle", desc: "engine.opDrainDesc", buttonLabel: "engine.opDrain", opMsg: "engine.opDrainMsg" },
   { title: "engine.opClearTitle", desc: "engine.opClearFtDesc", buttonLabel: "engine.opClear", opMsg: "engine.opClearMsg" },
-  { title: "engine.opRedeployTitle", desc: "engine.opRedeployDesc", buttonLabel: "engine.opRebuild", opMsg: "engine.opRedeployMsg" },
+  { title: "engine.opRotateTokenTitle", desc: "engine.opRotateFreqtradeDesc", buttonLabel: "engine.opRotateToken", opMsg: "engine.opRotateTokenMsg" },
+  { title: "engine.opSyncConfigTitle", desc: "engine.opSyncFreqtradeDesc", buttonLabel: "engine.opSyncConfig", opMsg: "engine.opSyncConfigMsg" },
 ];
 
 export const FREQTRADE_DANGER: OperationRow[] = [
   { title: "engine.opEstopTitle", desc: "engine.opEstopFtDesc", buttonLabel: "engine.estopBtn", opMsg: "engine.opEstopMsg", danger: true },
-  { title: "engine.opTearDownTitle", desc: "engine.opTearDownFtDesc", buttonLabel: "engine.opTearDown", opMsg: "engine.opTearDownMsg", danger: true },
+  { title: "engine.opDisableConnectionTitle", desc: "engine.opDisableFreqtradeDesc", buttonLabel: "engine.opDisableConnection", opMsg: "engine.opDisableConnectionMsg", danger: true },
 ];
 
 /* =========================================================================
@@ -168,16 +165,16 @@ export const FREQTRADE_DANGER: OperationRow[] = [
 export const TRADINGAGENTS_MONITOR: MonitorData = {
   metrics: [
     { k: "engine.mActiveAgents", value: { kind: "count", value: 8 }, detail: { text: "engine.mAllOnline" } },
-    { k: "engine.mAnalysisQueue", value: { kind: "count", value: 6 }, detail: { text: "engine.mHpaTriggered" } },
+    { k: "engine.mAnalysisQueue", value: { kind: "count", value: 6 }, detail: { text: "engine.mQueueThreshold" } },
     { k: "engine.mTokensPerMin", value: { kind: "count", value: 24.8, dec: 1, suffix: "K" }, detail: { text: "engine.mTokensMonth" } },
     { k: "engine.mAvgAnalysis", value: { kind: "static", text: "9.2", unit: "s" }, detail: { text: "engine.mP95_14_6" } },
   ],
-  podsTitle: "engine.podsTitle4",
-  pods: [
-    { name: "tradingagents-api-5f2a-aa01", node: "node-sg-2", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.12", mem: "1.8Gi", restarts: "0", uptime: "3d 2h" },
-    { name: "tradingagents-api-5f2a-bb02", node: "node-sg-4", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "0.98", mem: "1.6Gi", restarts: "0", uptime: "3d 2h" },
-    { name: "tradingagents-api-5f2a-cc03", node: "node-sg-1", status: { label: "engine.status.running", color: "var(--success)" }, cpu: "1.04", mem: "1.7Gi", restarts: "0", uptime: "11h" },
-    { name: "tradingagents-api-5f2a-dd04", node: "node-sg-3", status: { label: "engine.status.scaling", color: "var(--warn)" }, cpu: "0.61", mem: "1.1Gi", restarts: "0", uptime: "2m" },
+  componentsTitle: "engine.componentsTitleTradingAgents",
+  components: [
+    { name: "analysis-api", endpoint: "engines.internal/tradingagents", status: { label: "engine.status.running", color: "var(--success)" }, latency: "142ms", version: "2026.4.0", lastCheck: "10:41:08", uptime: "3d 2h" },
+    { name: "model-gateway-bridge", endpoint: "gateway.internal/llm", status: { label: "engine.status.running", color: "var(--success)" }, latency: "188ms", version: "2026.4.0", lastCheck: "10:41:05", uptime: "3d 2h" },
+    { name: "market-feed-client", endpoint: "market-feed.internal/ws", status: { label: "engine.status.running", color: "var(--success)" }, latency: "46ms", version: "2026.4.0", lastCheck: "10:40:59", uptime: "11h" },
+    { name: "analysis-queue-worker", endpoint: "redis.internal/agents", status: { label: "engine.status.syncing", color: "var(--warn)" }, latency: "210ms", version: "2026.4.0", lastCheck: "10:40:52", uptime: "2m" },
   ],
   resources: [
     { label: "engine.resCpu", width: "62%", color: "var(--brand)", value: "3.75 / 6.0" },
@@ -208,7 +205,7 @@ export const TRADINGAGENTS_MONITOR: MonitorData = {
   logs: [
     { time: "10:41:05", level: "ok", msg: "[api-cc03] analysis complete BTC/USDT 1h · conf=0.72 · 9.4s" },
     { time: "10:40:51", level: "info", msg: "[gateway] anthropic claude-sonnet · 18,420 tokens · 200 OK" },
-    { time: "10:40:12", level: "warn", msg: "[hpa] queue depth 22 > 20 · scaling 3 -> 4 replicas" },
+    { time: "10:40:12", level: "warn", msg: "[queue] depth 22 > 20 · throttling new analysis requests" },
     { time: "10:39:48", level: "info", msg: "[api] dispatch market-analysis ETH/USDT to api-aa01" },
     { time: "10:38:30", level: "dbg", msg: "[risk-agent] signal review SOL/USDT · risk_level=high · block" },
     { time: "10:35:02", level: "info", msg: "[api-bb02] backtest review bt_7741 · 3 agents · 11.2s" },
@@ -218,15 +215,15 @@ export const TRADINGAGENTS_MONITOR: MonitorData = {
 };
 
 export const TRADINGAGENTS_OPERATIONS: OperationRow[] = [
-  { title: "engine.opScaleTitle", desc: "engine.opScaleTaDesc", buttonLabel: "engine.opApply", opMsg: "engine.opScaleMsg", stepper: 4 },
-  { title: "engine.opRestartTitle", desc: "engine.opRestartTaDesc", buttonLabel: "engine.opRestart", opMsg: "engine.opRestartMsg" },
+  { title: "engine.opReconnectServiceTitle", desc: "engine.opReconnectTradingAgentsDesc", buttonLabel: "engine.opReconnect", opMsg: "engine.opReconnectServiceMsg" },
+  { title: "engine.opRestartServiceTitle", desc: "engine.opRestartTaDesc", buttonLabel: "engine.opRestart", opMsg: "engine.opRestartServiceMsg" },
   { title: "engine.opClearAnalysisTitle", desc: "engine.opClearTaDesc", buttonLabel: "engine.opClear", opMsg: "engine.opClearMsg" },
   { title: "engine.opReconnectTitle", desc: "engine.opReconnectDesc", buttonLabel: "engine.opReconnect", opMsg: "engine.opReconnectMsg" },
   { title: "engine.opReloadPromptsTitle", desc: "engine.opReloadPromptsDesc", buttonLabel: "engine.opReload", opMsg: "engine.opReloadPromptsMsg" },
-  { title: "engine.opDrainTitle", desc: "engine.opDrainDesc", buttonLabel: "engine.opDrain", opMsg: "engine.opDrainMsg" },
+  { title: "engine.opSyncConfigTitle", desc: "engine.opSyncTradingAgentsDesc", buttonLabel: "engine.opSyncConfig", opMsg: "engine.opSyncConfigMsg" },
 ];
 
 export const TRADINGAGENTS_DANGER: OperationRow[] = [
   { title: "engine.opEstopTitle", desc: "engine.opEstopTaDesc", buttonLabel: "engine.estopBtn", opMsg: "engine.opEstopMsg", danger: true },
-  { title: "engine.opTearDownTitle", desc: "engine.opTearDownTaDesc", buttonLabel: "engine.opTearDown", opMsg: "engine.opTearDownMsg", danger: true },
+  { title: "engine.opDisableConnectionTitle", desc: "engine.opDisableTradingAgentsDesc", buttonLabel: "engine.opDisableConnection", opMsg: "engine.opDisableConnectionMsg", danger: true },
 ];

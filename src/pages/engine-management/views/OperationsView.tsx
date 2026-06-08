@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { Stepper } from "@/components/Stepper";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import type { OperationRow } from "@/pages/engine-management/data";
@@ -7,18 +5,15 @@ import type { OperationRow } from "@/pages/engine-management/data";
 function OperationRowView({ row, engineLabel }: { row: OperationRow; engineLabel: string }) {
   const ui = useUI();
   const t = useT();
-  const [replicas, setReplicas] = useState(row.stepper ?? 0);
 
   const onClick = () => {
-    const toastMsg =
-      row.stepper !== undefined ? `${t(row.opMsg)} · ${t("engine.opTarget")} ${replicas} ${t("engine.opReplicas")}` : t(row.opMsg);
     ui.confirm({
       title: `${t(row.title)}？`,
       subtitle: t(engineLabel),
       body: t(row.desc),
       okText: t(row.buttonLabel),
       danger: row.danger,
-      toast: toastMsg,
+      toast: t(row.opMsg),
     });
   };
 
@@ -29,7 +24,6 @@ function OperationRowView({ row, engineLabel }: { row: OperationRow; engineLabel
         <div className="sr-d">{t(row.desc)}</div>
       </div>
       <div className="op-actions">
-        {row.stepper !== undefined && <Stepper defaultValue={row.stepper} onChange={setReplicas} />}
         <button className={`btn btn-sm ${row.danger ? "btn-danger" : "btn-ghost"}`} onClick={onClick}>
           {t(row.buttonLabel)}
         </button>
