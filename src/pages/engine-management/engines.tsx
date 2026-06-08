@@ -27,10 +27,15 @@ const TradingAgentsLogo = (
   </svg>
 );
 
-/** 监控快照 → 引擎头关键指标（副本就绪 / 队列深度 / 错误率）。 */
-function snapshotFacts(monitor: EngineMonitor): EngineFact[] {
+/** 监控快照 → 引擎头关键指标（连接 / 队列深度 / 错误率 / 同步时间）。 */
+function snapshotFacts(monitor: EngineMonitor, t: (key: string) => string): EngineFact[] {
+  const connectionValue = monitor.connected
+    ? monitor.latencyMs != null
+      ? `${t("engine.connected")} · ${monitor.latencyMs}ms`
+      : t("engine.connected")
+    : t("engine.disconnected");
   return [
-    { k: "engine.fact.replicas", v: `${monitor.replicasReady} / ${monitor.replicasDesired}` },
+    { k: "engine.fact.connection", v: connectionValue, pos: monitor.connected },
     { k: "engine.fact.queue", v: String(monitor.queueDepth) },
     { k: "engine.fact.errorRate", v: monitor.errorRate, pos: monitor.errorRate.startsWith("0") },
     { k: "engine.fact.synced", v: monitor.syncedAt.slice(11, 19) },
@@ -88,10 +93,10 @@ export function EnginePanel({ engine }: { engine: Engine }) {
         kind={engine.engineKind}
         logo={view.logo}
         name={engine.name}
-        sub={`${engine.namespace} · ${engine.deploymentName}`}
+        sub={data.serviceUrl || engine.name}
         runtimeStatus={data.runtimeStatus}
         statusTiny={view.statusTiny}
-        facts={snapshotFacts(data)}
+        facts={snapshotFacts(data, t)}
         engineLabel={view.engineLabel}
         connectView={view.connectView(refetch)}
         configView={view.configView(refetch)}

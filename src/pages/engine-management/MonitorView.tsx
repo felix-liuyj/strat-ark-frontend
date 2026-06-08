@@ -1,13 +1,6 @@
 import { Badge, type BadgeVariant } from "@/components/Badge";
-import { Meter } from "@/components/Meter";
 import { useT } from "@/i18n/i18n";
-import type {
-  EngineDependency,
-  EngineLog,
-  EngineMonitor,
-  EnginePod,
-  EngineResourceUsage,
-} from "@/types/engine";
+import type { EngineDependency, EngineLog, EngineMonitor } from "@/types/engine";
 
 /* 后端日志级别 → 展示标签 + 颜色 class（对齐 .logc .lv.*）。 */
 const LOG_LEVEL_LABEL: Record<string, string> = { info: "INFO", ok: "INFO", warn: "WARN", err: "ERROR", error: "ERROR", dbg: "DEBUG", debug: "DEBUG" };
@@ -19,14 +12,6 @@ function depBadge(status: string): { variant: BadgeVariant; key: string } {
   if (s === "healthy") return { variant: "run", key: "engine.status.healthy" };
   if (s === "degraded") return { variant: "warn", key: "engine.status.degraded" };
   return { variant: "neutral", key: "engine.status.stopped" };
-}
-
-/* Pod 状态 → 状态点颜色。 */
-function podDotColor(status: string): string {
-  const s = status.toLowerCase();
-  if (s === "running") return "var(--success)";
-  if (s === "scaling" || s === "pending") return "var(--warn)";
-  return "var(--text-mut)";
 }
 
 /* 依赖类型 → 内嵌 SVG 图标。 */
@@ -71,13 +56,6 @@ function DepIconNode({ kind }: { kind: string }) {
   );
 }
 
-/* 资源百分比 → 进度条配色（高占用偏暖色）。 */
-function resourceColor(percent: number): string {
-  if (percent >= 80) return "var(--warn)";
-  if (percent >= 50) return "var(--brand)";
-  return "var(--blue-soft)";
-}
-
 function MetricCard({ metric }: { metric: Record<string, string> }) {
   return (
     <div className="panel metric">
@@ -88,75 +66,48 @@ function MetricCard({ metric }: { metric: Record<string, string> }) {
   );
 }
 
-function PodsTable({ pods }: { pods: EnginePod[] }) {
-  const t = useT();
+/* 键值行（连接面板用，避免依赖额外 CSS 类）。 */
+function KvRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
-    <div className="panel card">
-      <div className="card-head">
-        <h3>{t("engine.podsTitle")}</h3>
-        <Badge variant="run" height={22}>
-          {t("engine.allReady")}
-        </Badge>
-      </div>
-      <table className="tbl">
-        <thead>
-          <tr>
-            <th>{t("engine.thPod")}</th>
-            <th>{t("engine.thNode")}</th>
-            <th>{t("th.status")}</th>
-            <th className="mono">{t("engine.thCpu")}</th>
-            <th className="mono">{t("engine.thMem")}</th>
-            <th className="mono">{t("engine.thRestarts")}</th>
-            <th>{t("engine.thUptime")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pods.length === 0 && (
-            <tr>
-              <td colSpan={7} className="muted" style={{ textAlign: "center", padding: "20px 0" }}>
-                {t("common.empty")}
-              </td>
-            </tr>
-          )}
-          {pods.map((pod) => (
-            <tr className="row-hover" key={pod.name}>
-              <td className="mono tiny">{pod.name}</td>
-              <td className="tiny muted">{pod.node}</td>
-              <td>
-                <span className="component-st">
-                  <span className="dot" style={{ background: podDotColor(pod.status) }} />
-                  {pod.status}
-                </span>
-              </td>
-              <td className="mono tiny">{pod.cpu}</td>
-              <td className="mono tiny">{pod.mem}</td>
-              <td className="mono tiny">{pod.restarts}</td>
-              <td className="tiny muted">{pod.uptime}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "7px 0", borderTop: "1px solid var(--line)" }}>
+      <span className="tiny muted">{label}</span>
+      <span className={mono ? "mono tiny" : "tiny"} style={{ textAlign: "right", wordBreak: "break-all" }}>
+        {value}
+      </span>
     </div>
   );
 }
 
-function ResourcePanel({ resources, dependencies }: { resources: EngineResourceUsage[]; dependencies: EngineDependency[] }) {
+/* 服务连接面板：连接状态 / 服务地址 / 延迟 / 运行状态 / 队列 / 错误率 / 同步时间。 */
+function ConnectionPanel({ data }: { data: EngineMonitor }) {
   const t = useT();
   return (
     <div className="panel card">
       <div className="card-head">
-        <h3>{t("engine.resources")}</h3>
+        <h3>{t("engine.connection")}</h3>
+        <Badge variant={data.connected ? "run" : "neutral"} height={22} dot={data.connected}>
+          {data.connected ? t("engine.connected") : t("engine.disconnected")}
+        </Badge>
       </div>
-      {resources.map((res) => (
-        <div className="risk-row" key={res.label}>
-          <span className="rl">{res.label}</span>
-          <Meter width={`${res.percent}%`} color={resourceColor(res.percent)} />
-          <span className="rv">{res.value}</span>
-        </div>
-      ))}
-      <div className="card-head" style={{ margin: "18px 0 4px" }}>
+      <KvRow label={t("engine.serviceUrl")} value={data.serviceUrl || "—"} mono />
+      <KvRow label={t("engine.latency")} value={data.latencyMs != null ? `${data.latencyMs}ms` : "—"} mono />
+      <KvRow label={t("th.status")} value={data.runtimeStatus} mono />
+      <KvRow label={t("engine.fact.queue")} value={String(data.queueDepth)} mono />
+      <KvRow label={t("engine.fact.errorRate")} value={data.errorRate} mono />
+      <KvRow label={t("engine.fact.synced")} value={data.syncedAt.slice(11, 19)} mono />
+    </div>
+  );
+}
+
+/* 外部依赖健康度面板。 */
+function DependencyPanel({ dependencies }: { dependencies: EngineDependency[] }) {
+  const t = useT();
+  return (
+    <div className="panel card">
+      <div className="card-head">
         <h3>{t("engine.dependencies")}</h3>
       </div>
+      {dependencies.length === 0 && <div className="tiny muted">{t("common.empty")}</div>}
       {dependencies.map((dep) => {
         const badge = depBadge(dep.status);
         return (
@@ -224,7 +175,7 @@ function ServiceLogs({ logs, logLevel, onLevelChange }: { logs: EngineLog[]; log
   );
 }
 
-/** 引擎监控视图：指标卡 + Pods + 资源 / 依赖 + 日志（数据来自 getEngineMonitor）。 */
+/** 引擎监控视图（纯服务连接）：指标卡 + 连接 / 依赖 + 日志（数据来自 getEngineMonitor）。 */
 export function MonitorView({
   data,
   logLevel,
@@ -241,9 +192,9 @@ export function MonitorView({
           <MetricCard key={index} metric={metric} />
         ))}
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "1.5fr 1fr", marginBottom: 16 }}>
-        <PodsTable pods={data.pods} />
-        <ResourcePanel resources={data.resources} dependencies={data.dependencies} />
+      <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", marginBottom: 16 }}>
+        <ConnectionPanel data={data} />
+        <DependencyPanel dependencies={data.dependencies} />
       </div>
       <ServiceLogs logs={data.logs} logLevel={logLevel} onLevelChange={onLevelChange} />
     </>

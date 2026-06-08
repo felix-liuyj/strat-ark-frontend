@@ -24,22 +24,6 @@ export interface Engine {
   replicasDesired: number;
 }
 
-export interface EnginePod {
-  name: string;
-  node: string;
-  status: string;
-  cpu: string;
-  mem: string;
-  restarts: number;
-  uptime: string;
-}
-
-export interface EngineResourceUsage {
-  label: string;
-  percent: number;
-  value: string;
-}
-
 export interface EngineDependency {
   name: string;
   kind: string;
@@ -56,14 +40,13 @@ export interface EngineLog {
 export interface EngineMonitor {
   engineKind: EngineKind;
   runtimeStatus: string;
-  replicasReady: number;
-  replicasDesired: number;
+  connected: boolean;
+  serviceUrl: string;
+  latencyMs: number | null;
   queueDepth: number;
   errorRate: string;
   syncedAt: string;
   metrics: Record<string, string>[];
-  pods: EnginePod[];
-  resources: EngineResourceUsage[];
   dependencies: EngineDependency[];
   logs: EngineLog[];
 }

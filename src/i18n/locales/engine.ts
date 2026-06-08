@@ -209,6 +209,10 @@ export const dict = {
     "engine.serviceEndpoint": "服务连接端点",
     "engine.ftConnDesc": "后端通过内网 REST API 管理该引擎。凭证加密存储且不明文回显，修改后请先测试再保存。",
     "engine.serviceUrl": "内网服务地址",
+    "engine.connection": "服务连接",
+    "engine.connected": "在线",
+    "engine.disconnected": "离线",
+    "engine.latency": "延迟",
     "engine.healthPath": "健康检查路径",
     "engine.restApiToken": "REST API 令牌",
     "engine.timeout": "请求超时（秒）",
@@ -301,18 +305,10 @@ export const dict = {
     "engine.exStatusTh": "状态",
 
     /* ---- 接入真实 API 新增：引擎头关键指标 ---- */
-    "engine.fact.replicas": "副本就绪",
+    "engine.fact.connection": "连接",
     "engine.fact.queue": "队列深度",
     "engine.fact.errorRate": "错误率",
     "engine.fact.synced": "同步时间",
-
-    /* ---- Monitor：Pods 表 ---- */
-    "engine.podsTitle": "容器组列表",
-    "engine.thPod": "容器组",
-    "engine.thNode": "节点",
-    "engine.thCpu": "CPU",
-    "engine.thMem": "内存",
-    "engine.thRestarts": "重启",
 
     /* ---- 连接 / 部署配置字段 ---- */
     "engine.keepUnchanged": "留空则保持不变",
@@ -554,6 +550,10 @@ export const dict = {
     "engine.ftConnDesc":
       "The backend manages this engine over an internal REST API. Credentials are stored encrypted and never echoed in plain text, test before saving after any change.",
     "engine.serviceUrl": "Service URL",
+    "engine.connection": "Service Connection",
+    "engine.connected": "Online",
+    "engine.disconnected": "Offline",
+    "engine.latency": "Latency",
     "engine.healthPath": "Health Path",
     "engine.restApiToken": "REST API Token",
     "engine.timeout": "Timeout (s)",
@@ -649,18 +649,10 @@ export const dict = {
     "engine.exStatusTh": "Status",
 
     /* ---- Real API integration: engine header facts ---- */
-    "engine.fact.replicas": "Replicas ready",
+    "engine.fact.connection": "Connection",
     "engine.fact.queue": "Queue depth",
     "engine.fact.errorRate": "Error rate",
     "engine.fact.synced": "Synced at",
-
-    /* ---- Monitor: Pods table ---- */
-    "engine.podsTitle": "Pods",
-    "engine.thPod": "Pod",
-    "engine.thNode": "Node",
-    "engine.thCpu": "CPU",
-    "engine.thMem": "Memory",
-    "engine.thRestarts": "Restarts",
 
     /* ---- Connection / deployment config fields ---- */
     "engine.keepUnchanged": "Leave blank to keep unchanged",
