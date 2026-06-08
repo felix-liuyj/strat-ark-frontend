@@ -283,39 +283,16 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
         ))}
       </div>
 
-      {/* ---- 主网格：权益曲线（装饰，dashboard overview 不含序列）+ AI 概要 ---- */}
+      {/* ---- 主网格：权益曲线（overview 不含权益序列，诚实空态）+ AI 概要 ---- */}
       <div className="grid" style={{ gridTemplateColumns: "1.7fr 1fr", marginBottom: 18 }}>
         <div className="panel card" data-rise data-order={3}>
           <div className="card-head">
             <h3>{t("dashboard.equityCurve")}</h3>
             <Seg options={["1D", "7D", "30D", "90D", "1Y"]} defaultIndex={2} />
           </div>
-          <svg viewBox="0 0 720 240" preserveAspectRatio="none" style={{ width: "100%", height: 230 }}>
-            <defs>
-              <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#5EEAD4" stopOpacity=".26" />
-                <stop offset="1" stopColor="#5EEAD4" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <g stroke="rgba(148,163,184,.09)" strokeWidth={1}>
-              <line x1="0" y1="40" x2="720" y2="40" />
-              <line x1="0" y1="100" x2="720" y2="100" />
-              <line x1="0" y1="160" x2="720" y2="160" />
-              <line x1="0" y1="220" x2="720" y2="220" />
-            </g>
-            <path
-              d="M0,190 L60,180 L120,196 L180,150 L240,166 L300,120 L360,134 L420,86 L480,104 L540,60 L600,74 L660,40 L720,28 L720,240 L0,240 Z"
-              fill="url(#eqFill)"
-            />
-            <path
-              d="M0,190 L60,180 L120,196 L180,150 L240,166 L300,120 L360,134 L420,86 L480,104 L540,60 L600,74 L660,40 L720,28"
-              fill="none"
-              stroke="#5EEAD4"
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <div className="tiny muted" style={{ height: 230, display: "grid", placeItems: "center" }}>
+            {t("common.empty")}
+          </div>
         </div>
 
         {/* AI 市场概要 */}

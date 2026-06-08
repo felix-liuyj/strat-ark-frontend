@@ -3,15 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
-import { getHeatmap, getMarketOverview, getTopMovers, listTickers } from "@/api/market";
+import { getHeatmap, getMarketDetail, getMarketOverview, getTopMovers, listTickers } from "@/api/market";
 import { useT } from "@/i18n/i18n";
 import { Badge } from "@/components/Badge";
 import { Seg } from "@/components/Seg";
-import type { HeatmapCell, MarketOverview, MarketTicker, TopMovers } from "@/types/market";
+import type { Candle, HeatmapCell, MarketOverview, MarketTicker, TopMovers } from "@/types/market";
 import {
-  CANDLES,
+  buildCandleGeoms,
   CANDLE_H,
   CANDLE_W,
+  type CandleGeom,
   formatPct,
   formatPrice,
   formatVolume,
@@ -24,22 +25,27 @@ import {
 } from "@/pages/market/data";
 import "@/pages/market/market.css";
 
-/** Market 行情页一次拉取的聚合数据（KPI / 涨跌榜 / 行情列表 / 热力图）。 */
+/** 主图默认标的（K 线取自 /market/tickers/{symbol}）。 */
+const CHART_SYMBOL = "BTC/USDT";
+
+/** Market 行情页一次拉取的聚合数据（KPI / 涨跌榜 / 行情列表 / 热力图 / 主图 K 线）。 */
 interface MarketPageData {
   overview: MarketOverview;
   movers: TopMovers;
   tickers: MarketTicker[];
   heatmap: HeatmapCell[];
+  candles: Candle[];
 }
 
 async function loadMarketPage(): Promise<MarketPageData> {
-  const [overview, movers, tickers, heatmap] = await Promise.all([
+  const [overview, movers, tickers, heatmap, detail] = await Promise.all([
     getMarketOverview(),
     getTopMovers(3),
     listTickers(),
     getHeatmap(),
+    getMarketDetail(CHART_SYMBOL),
   ]);
-  return { overview, movers, tickers, heatmap };
+  return { overview, movers, tickers, heatmap, candles: detail.candles };
 }
 
 /** 自选行情过滤分类（对应 Watchlist 的 chips 单选；label 为 i18n key，渲染处过 t）。 */
@@ -86,8 +92,8 @@ function TopbarRight() {
   );
 }
 
-/** 蜡烛图（确定性数据静态渲染，对应源 #candles；overview 不含 K 线序列，保留为装饰）。 */
-function Candles() {
+/** 蜡烛图：把后端 OHLC 序列按 min/max 归一投影成 SVG 渲染（数据取自 /market/tickers/{symbol}）。 */
+function Candles({ geoms }: { geoms: CandleGeom[] }) {
   return (
     <svg viewBox={`0 0 ${CANDLE_W} ${CANDLE_H}`} preserveAspectRatio="none" style={{ width: "100%", height: 280 }}>
       <g stroke="rgba(148,163,184,.08)">
@@ -95,7 +101,7 @@ function Candles() {
         <line x1="0" y1="140" x2="760" y2="140" />
         <line x1="0" y1="210" x2="760" y2="210" />
       </g>
-      {CANDLES.map((c, i) => (
+      {geoms.map((c, i) => (
         <g key={i}>
           <line x1={c.x} y1={c.hy} x2={c.x} y2={c.ly} stroke={c.col} strokeWidth={1.4} />
           <rect x={c.bx} y={c.by} width={c.bw} height={c.bh} rx={1} fill={c.col} />
@@ -194,6 +200,7 @@ function MarketBody({ data }: { data: MarketPageData }) {
     () => data.tickers.filter((row) => filter === "all" || row.marketType === filter),
     [data.tickers, filter],
   );
+  const candleGeoms = useMemo(() => buildCandleGeoms(data.candles), [data.candles]);
   const { gainers, losers } = data.movers;
   const o = data.overview;
 
@@ -239,7 +246,11 @@ function MarketBody({ data }: { data: MarketPageData }) {
             <div className="spacer" />
             <Seg options={["15m", "1H", "4H", "1D"]} defaultIndex={1} />
           </div>
-          <Candles />
+          {candleGeoms.length === 0 ? (
+            <div className="tiny muted" style={{ height: 280, display: "grid", placeItems: "center" }}>{t("common.empty")}</div>
+          ) : (
+            <Candles geoms={candleGeoms} />
+          )}
         </div>
 
         <div className="panel card" data-rise data-order={3}>

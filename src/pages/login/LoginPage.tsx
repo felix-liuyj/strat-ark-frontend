@@ -10,14 +10,6 @@ import { useT } from "@/i18n/i18n";
 import type { OAuthProvider } from "@/types/auth";
 import "@/pages/login/login.css";
 
-/** 演示账号（与后端 scripts/seed.py 种子一致，密码统一为演示口令）。 */
-const DEMO_PASSWORD = "strategy123";
-const DEMO_LOGINS: { email: string; name: string; taglineKey: string }[] = [
-  { email: "alex@stratark.io", name: "Alex Chen", taglineKey: "account.tagline.admin" },
-  { email: "wei@stratark.io", name: "Wei Zhang", taglineKey: "account.tagline.free" },
-  { email: "lin@stratark.io", name: "Lin Yu", taglineKey: "account.tagline.pro" },
-];
-
 function ArrowLeftIcon() {
   return (
     <svg className="lo-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -74,8 +66,8 @@ export function LoginPage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const curveRef = useRef<SVGPathElement>(null);
   const [showPw, setShowPw] = useState(false);
-  const [email, setEmail] = useState("alex@stratark.io");
-  const [password, setPassword] = useState(DEMO_PASSWORD);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [oauthSubmitting, setOauthSubmitting] = useState<OAuthProvider | null>(null);
   const navigate = useNavigate();
@@ -100,12 +92,6 @@ export function LoginPage() {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     void signIn(email, password);
-  };
-
-  const loginAs = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword(DEMO_PASSWORD);
-    void signIn(demoEmail, DEMO_PASSWORD);
   };
 
   const loginWithOAuth = async (provider: OAuthProvider) => {
@@ -319,21 +305,6 @@ export function LoginPage() {
 
             <div className="lo-foot" data-lf>
               {t("login.noAccount")} <a href="#">{t("login.trial")} <ArrowRightIcon /></a>
-            </div>
-
-            <div className="lo-demo" data-lf>
-              <div className="lo-demo-t">{t("login.demoAccounts")}</div>
-              <div className="lo-demo-grid">
-                {DEMO_LOGINS.map((a) => (
-                  <button key={a.email} type="button" className="lo-demo-btn" disabled={submitting} onClick={() => loginAs(a.email)}>
-                    <span className="lo-demo-av">{a.name.charAt(0)}</span>
-                    <span className="lo-demo-meta">
-                      <b>{a.name}</b>
-                      <small>{t(a.taglineKey)}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="risk-strip lo-risk" data-lf>

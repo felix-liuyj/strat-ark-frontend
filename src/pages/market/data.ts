@@ -1,17 +1,17 @@
 import type { BadgeVariant } from "@/components/Badge";
+import type { Candle as ApiCandle } from "@/types/market";
 
-/* 主图蜡烛为装饰图（market overview 无 K 线序列，K 线属 market detail），
-   以确定性种子 RNG 在模块加载期生成，得到与设计稿一致的静态形态。
-   行情 / 涨跌榜 / 热力图数据均改由 /market 接口提供，本文件仅保留装饰蜡烛
-   与展示层格式化 / 映射辅助（价格、成交额、涨跌幅、信号配色、7D 走势装饰线）。 */
+/* 行情 / 涨跌榜 / 热力图 / 主图 K 线数据均由 /market 接口提供，
+   本文件仅保留主图蜡烛的「OHLC → SVG 几何」换算与展示层格式化 / 映射辅助
+   （价格、成交额、涨跌幅、信号配色、7D 走势装饰线）。 */
 
-/* ---- 蜡烛图（确定性，加载时构建，非 rAF 依赖） ---- */
+/* ---- 蜡烛图几何（真实 OHLC 投影到视口，非 rAF 依赖） ---- */
 export const CANDLE_W = 760;
 export const CANDLE_H = 280;
-const N = 36;
 const PAD = 10;
 
-export interface Candle {
+/** 一根 K 线换算后的 SVG 几何（影线 + 实体），由真实 OHLC 投影到视口。 */
+export interface CandleGeom {
   x: number;
   /** 影线起点 y（最高价） */
   hy: number;
@@ -26,46 +26,31 @@ export interface Candle {
   col: string;
 }
 
-function buildCandles(): Candle[] {
-  let price = 132;
-  let seed = 7;
-  const rnd = () => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
-  };
-  const raw: { o: number; h: number; l: number; c: number }[] = [];
-  for (let i = 0; i < N; i++) {
-    const o = price;
-    const drift = (rnd() - 0.42) * 6;
-    const c = o + drift;
-    const h = Math.max(o, c) + rnd() * 3;
-    const l = Math.min(o, c) - rnd() * 3;
-    raw.push({ o, h, l, c });
-    price = c;
-  }
-  const max = Math.max(...raw.map((d) => d.h));
-  const min = Math.min(...raw.map((d) => d.l));
-  const y = (v: number) => PAD + (CANDLE_H - PAD * 2) * (1 - (v - min) / (max - min));
-  const cw = (CANDLE_W - PAD * 2) / N;
-  return raw.map((d, i) => {
+/** 把后端 OHLC 序列按 min/max 归一投影成视口内的蜡烛几何；空序列返回空数组。 */
+export function buildCandleGeoms(candles: ApiCandle[]): CandleGeom[] {
+  if (candles.length === 0) return [];
+  const max = Math.max(...candles.map((c) => c.high));
+  const min = Math.min(...candles.map((c) => c.low));
+  const span = max - min || 1;
+  const y = (v: number) => PAD + (CANDLE_H - PAD * 2) * (1 - (v - min) / span);
+  const cw = (CANDLE_W - PAD * 2) / candles.length;
+  return candles.map((c, i) => {
     const x = PAD + i * cw + cw / 2;
-    const up = d.c >= d.o;
+    const up = c.close >= c.open;
     const col = up ? "#22C55E" : "#EF4444";
     const bw = Math.max(3, cw * 0.55);
     return {
       x,
-      hy: y(d.h),
-      ly: y(d.l),
+      hy: y(c.high),
+      ly: y(c.low),
       bx: x - bw / 2,
-      by: Math.min(y(d.o), y(d.c)),
+      by: Math.min(y(c.open), y(c.close)),
       bw,
-      bh: Math.max(2, Math.abs(y(d.o) - y(d.c))),
+      bh: Math.max(2, Math.abs(y(c.open) - y(c.close))),
       col,
     };
   });
 }
-
-export const CANDLES: Candle[] = buildCandles();
 
 /* ---- 展示层格式化（后端给数值，前端按场景格式化文案） ---- */
 
