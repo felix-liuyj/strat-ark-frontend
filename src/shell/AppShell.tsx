@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "@/shell/Sidebar";
 import { ShellContext, type ShellApi } from "@/shell/ShellContext";
+import { useAuth } from "@/auth/auth";
 
 const SIDEBAR_KEY = "stratark-sidebar";
 
@@ -18,6 +19,7 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
+  const { isAuthenticated, loading } = useAuth();
 
   // 路由切换后自动收起移动端抽屉
   useEffect(() => {
@@ -37,6 +39,11 @@ export function AppShell() {
   }, []);
 
   const api = useMemo<ShellApi>(() => ({ toggleMobile: () => setMobileOpen((v) => !v) }), []);
+
+  // 鉴权守卫：未登录跳登录页；恢复登录态期间显示占位，避免闪烁。
+  // 所有 hooks 之后再分支，遵守 hooks 规则。
+  if (loading) return <div className="app-boot" aria-busy="true" />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   return (
     <ShellContext.Provider value={api}>

@@ -2,10 +2,20 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
+import { useApi } from "@/hooks/useApi";
 import { useT } from "@/i18n/i18n";
 import { Chips } from "@/components/Chips";
+import { FG } from "@/components/Field";
 import { useUI } from "@/ui/UIProvider";
-import { STRATEGIES, type Strategy, type StrategyRisk, type StrategyStatus } from "@/pages/strategy/data";
+import {
+  createStrategy,
+  getStrategy,
+  importStrategy,
+  listStrategies,
+  submitStrategyBacktest,
+  updateStrategy,
+} from "@/api/strategy";
+import type { StrategyDetail, StrategyListItem, StrategyRisk } from "@/types/strategy";
 import "@/pages/strategy/strategy.css";
 
 function ArrowRightIcon() {
@@ -27,20 +37,7 @@ const CATEGORY_CHIP_KEYS = [
   "strategy.catRisk",
 ];
 
-/** 风险逻辑 token 到风险标签 i18n key。 */
-const RISK_LABEL_KEY: Record<StrategyRisk, string> = {
-  high: "strategy.riskHigh",
-  medium: "strategy.riskMed",
-  low: "strategy.riskLow",
-};
-
-/** 状态逻辑 token 到 i18n key。 */
-const STATUS_KEY: Record<StrategyStatus, string> = {
-  active: "strategy.statusActive",
-  testing: "strategy.statusTesting",
-};
-
-/** 策略类型图标（内嵌 SVG，替换设计稿的 emoji）。 */
+/** 策略类型图标（内嵌 SVG，icon 字段为字符串标识 trend/range/breakout/shield/ai）。 */
 const STRAT_ICON: Record<string, ReactNode> = {
   trend: (
     <>
@@ -74,30 +71,74 @@ function StratIcon({ kind }: { kind: string }) {
 
 const riskColor = (r: StrategyRisk) => (r === "high" ? "live" : r === "medium" ? "warn" : "run");
 
-/** 源码预览里 class 名：去掉非字母字符（复刻原 replace(/[^A-Za-z]/g,'')）。 */
-const className = (name: string) => name.replace(/[^A-Za-z]/g, "");
+/** 收益串以 "+" 开头视为正向（高亮）。 */
+const isPositive = (value: string) => value.trim().startsWith("+");
 
-/** 源码预览里的 stoploss 字面量：复刻原 (params.find(/stop/i)||['','-0.06'])[1].replace('%','').replace('-','-0.0')。 */
-function stoplossLiteral(s: Strategy): string {
-  const found = s.params.find((p) => /stop/i.test(p[0])) ?? ["", "-0.06"];
-  return found[1].replace("%", "").replace("-", "-0.0");
+/** 新建 / 编辑 / 导入表单草稿，挂在调用方闭包，规避 modal content 与提交回调的状态隔离。 */
+interface StrategyFormDraft {
+  name: string;
+  description: string;
+  sourceCode: string;
 }
 
-export function StrategyLabPage() {
-  const contentRef = useRef<HTMLDivElement>(null);
-  useReveal(contentRef);
-  const ui = useUI();
+/** 单个左侧列表卡。展示串（typeLabel/riskLabel/statusLabel/market）多为 i18n key，走 t()。 */
+function StrategyCard({ item, selected, onSelect }: { item: StrategyListItem; selected: boolean; onSelect: (id: number) => void }) {
   const t = useT();
+  return (
+    <div
+      className={`panel list-item sl-card ${selected ? "sel" : ""}`.trim()}
+      style={{ flexDirection: "column", alignItems: "stretch", padding: 15 }}
+      onClick={() => onSelect(item.id)}
+    >
+      <div className="slc-top">
+        <span className={`slc-ic ${item.iconColor}`}>
+          <StratIcon kind={item.icon} />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="slc-n">{item.name}</div>
+          <div className="slc-meta">{t(item.typeLabel)} · {item.timeframe}</div>
+        </div>
+        <span className={`badge badge-${riskColor(item.risk)}`} style={{ height: 22 }}>
+          <span className="dot" />
+          {t(item.riskLabel)}
+        </span>
+      </div>
+      <div className="slc-foot">
+        <div className="slc-kv">
+          <span>{t("strategy.backtestReturn")}</span>
+          <b className={isPositive(item.backtestReturn) ? "pos" : ""}>{item.backtestReturn}</b>
+        </div>
+        <div className="slc-kv">
+          <span>{t("strategy.maxDrawdown")}</span>
+          <b>{item.maxDrawdown}</b>
+        </div>
+        <div className="slc-kv">
+          <span>{t("th.status")}</span>
+          <b style={{ color: item.status === "available" ? "var(--brand)" : "var(--warn)" }}>{t(item.statusLabel)}</b>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-  const [active, setActive] = useState(0);
+interface DetailPanelProps {
+  strategyId: number;
+  /** 详情发生变更（更新 / 回测）后通知父层刷新列表。 */
+  onChanged: () => void;
+}
+
+/** 右侧详情面板：挂载即按 strategyId 拉 getStrategy；切换 / 刷新由 strategyId + refetch 驱动。 */
+function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
+  const t = useT();
+  const ui = useUI();
   const detailRef = useRef<HTMLDivElement>(null);
-  const firstRun = useRef(true);
-  const s = STRATEGIES[active];
+  const firstDraw = useRef(true);
+  const { data, loading, error, refetch } = useApi<StrategyDetail>(() => getStrategy(strategyId), [strategyId]);
 
-  // 选中策略变化时绘制 equity 曲线（复刻原 [data-draw] / [data-area] 动画）。
+  // 详情数据到达 / 切换策略时绘制 equity 曲线（复刻原 [data-draw] / [data-area] 动画）。
   useEffect(() => {
     const el = detailRef.current;
-    if (!el) return;
+    if (!el || !data) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draws = el.querySelectorAll<SVGPathElement>("[data-draw]");
     const areas = el.querySelectorAll<SVGPathElement>("[data-area]");
@@ -111,54 +152,348 @@ export function StrategyLabPage() {
       return;
     }
     // 首屏由 useReveal 控制整体入场，仅切换时给详情整体一个回弹。
-    if (!firstRun.current) {
+    if (!firstDraw.current) {
       gsap.fromTo(el, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3 });
     }
-    firstRun.current = false;
+    firstDraw.current = false;
     draws.forEach((p) => {
       const l = p.getTotalLength();
       gsap.fromTo(p, { strokeDasharray: l, strokeDashoffset: l }, { strokeDashoffset: 0, duration: 1, ease: "power2.out" });
     });
     areas.forEach((a) => gsap.fromTo(a, { opacity: 0 }, { opacity: 1, duration: 0.8 }));
-  }, [active]);
+  }, [data]);
 
-  const onBacktest = () => ui.toast(`${s.name} ${t("strategy.backtestToast")}`, "ok");
-  const onApply = () =>
+  const fail = (err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger");
+
+  /** 提交回测：调接口 → 优先 toast 接口 message → 刷新详情与列表。 */
+  const onBacktest = () => {
+    if (!data) return;
+    submitStrategyBacktest(strategyId)
+      .then((res) => {
+        ui.toast(res.message || `${data.name} ${t("strategy.backtestToast")}`, "ok");
+        refetch();
+        onChanged();
+      })
+      .catch(fail);
+  };
+
+  /** 应用到机器人：暂无对应接口，保留确认 + 提示的前端交互。 */
+  const onApply = () => {
+    if (!data) return;
     ui.confirm({
-      title: `${t("strategy.applyTitle")} ${s.name} ${t("strategy.applyToBotQ")}`,
+      title: `${t("strategy.applyTitle")} ${data.name} ${t("strategy.applyToBotQ")}`,
       body: t("strategy.applyBody"),
       okText: t("strategy.applyTitle"),
-      toast: `${s.name} ${t("strategy.appliedToast")}`,
+      toast: `${data.name} ${t("strategy.appliedToast")}`,
     });
+  };
 
-  const onImport = () =>
+  /** 编辑策略：收集名称 / 描述 → updateStrategy → 刷新详情与列表。 */
+  const onEdit = () => {
+    if (!data) return;
+    const draft: StrategyFormDraft = { name: data.name, description: data.description, sourceCode: "" };
+    ui.modal({
+      title: t("strategy.editTitle"),
+      subtitle: t("strategy.editSubtitle"),
+      tone: "brand",
+      content: (
+        <>
+          <FG label={t("strategy.strategyName")}>
+            <input
+              defaultValue={draft.name}
+              placeholder={t("strategy.nameExample")}
+              onChange={(e) => {
+                draft.name = e.target.value;
+              }}
+            />
+          </FG>
+          <FG label={t("strategy.strategyDesc")}>
+            <input
+              defaultValue={draft.description}
+              placeholder={t("strategy.descPlaceholder")}
+              onChange={(e) => {
+                draft.description = e.target.value;
+              }}
+            />
+          </FG>
+        </>
+      ),
+      buttons: [
+        { label: t("common.cancel") },
+        {
+          label: t("common.saveChanges"),
+          primary: true,
+          onClick: () => {
+            if (!draft.name.trim()) {
+              ui.toast(t("strategy.nameRequired"), "warn");
+              return false;
+            }
+            updateStrategy(strategyId, { name: draft.name, description: draft.description || null })
+              .then(() => {
+                ui.toast(t("strategy.savedToast"), "ok");
+                refetch();
+                onChanged();
+              })
+              .catch(fail);
+          },
+        },
+      ],
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="panel card" data-rise data-order={3} ref={detailRef}>
+        <div className="muted" style={{ padding: "26px 0", textAlign: "center" }}>{t("common.loading")}</div>
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="panel card" data-rise data-order={3} ref={detailRef}>
+        <div className="neg" style={{ padding: "26px 0", textAlign: "center" }}>{error}</div>
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="panel card" data-rise data-order={3} ref={detailRef}>
+        <div className="muted" style={{ padding: "26px 0", textAlign: "center" }}>{t("common.empty")}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="panel card" data-rise data-order={3} ref={detailRef}>
+      <div className="card-head" style={{ alignItems: "flex-start" }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <span className={`slc-ic ${data.iconColor}`} style={{ width: 44, height: 44 }}>
+            <StratIcon kind={data.icon} />
+          </span>
+          <div>
+            <h3 style={{ fontSize: 19 }}>{data.name}</h3>
+            <div className="tiny muted">{t(data.typeLabel)} · {t("strategy.bestFor")}{t(data.market)} · {t("strategy.timeframe")} {data.timeframe}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="btn btn-ghost btn-sm" onClick={onEdit}>{t("common.edit")}</button>
+          <button className="btn btn-ghost btn-sm" onClick={onBacktest}>{t("strategy.runBacktest")}</button>
+          <button className="btn btn-primary btn-sm" onClick={onApply}>
+            {t("strategy.applyToBot")}
+            <ArrowRightIcon />
+          </button>
+        </div>
+      </div>
+      {data.description && <p className="tiny muted" style={{ margin: "2px 0 8px", lineHeight: 1.6 }}>{data.description}</p>}
+      <div style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>
+        {data.tags.map((tag) => (
+          <span key={tag} className="chip" style={{ height: 30, cursor: "default" }}>{tag}</span>
+        ))}
+      </div>
+      <div className="grid g-4" style={{ gap: 12, marginBottom: 20 }}>
+        <div className="panel metric" style={{ padding: 14 }}>
+          <div className="m-k">{t("strategy.backtestReturn")}</div>
+          <div className={`m-v ${isPositive(data.backtestReturn) ? "pos" : ""}`.trim()} style={{ fontSize: 22 }}>{data.backtestReturn}</div>
+        </div>
+        <div className="panel metric" style={{ padding: 14 }}>
+          <div className="m-k">{t("strategy.maxDrawdown")}</div>
+          <div className="m-v" style={{ fontSize: 22, color: "var(--warn)" }}>{data.maxDrawdown}</div>
+        </div>
+        <div className="panel metric" style={{ padding: 14 }}>
+          <div className="m-k">{t("strategy.winRate")}</div>
+          <div className="m-v" style={{ fontSize: 22 }}>{data.winRate}</div>
+        </div>
+        <div className="panel metric" style={{ padding: 14 }}>
+          <div className="m-k">{t("strategy.sharpe")}</div>
+          <div className="m-v" style={{ fontSize: 22 }}>{data.sharpe}</div>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 20 }}>
+        <div>
+          <h4 style={{ fontSize: 14, marginBottom: 12 }}>{t("strategy.parameters")}</h4>
+          <div className="param-grid">
+            {data.params.map((p) => (
+              <div className="param" key={p[0]}>
+                <div className="pk">{p[0]}</div>
+                <div className="pv">{p[1]}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h4 style={{ fontSize: 14, marginBottom: 12 }}>{t("strategy.equity")}</h4>
+          <svg viewBox="0 0 720 180" preserveAspectRatio="none" style={{ width: "100%", height: 150 }}>
+            <defs>
+              <linearGradient id="slf" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#5EEAD4" stopOpacity=".22" />
+                <stop offset="1" stopColor="#5EEAD4" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path data-area d={`${data.equityCurve} L720,180 L0,180 Z`} fill="url(#slf)" opacity="0" />
+            <path data-draw d={data.equityCurve} fill="none" stroke="#5EEAD4" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 22 }}>
+        <div>
+          <h4 style={{ fontSize: 14, marginBottom: 8 }}>{t("strategy.versions")}</h4>
+          {data.versions.length === 0 && <div className="tiny muted">{t("common.empty")}</div>}
+          {data.versions.map((v) => (
+            <div className="ver" key={v.id}>
+              <span className="vt" style={v.isCurrent ? undefined : { background: "var(--text-mut)" }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{v.isCurrent ? `${v.version} · ${t("strategy.verCurrentTag")}` : v.version}</div>
+                <div className="tiny muted">{v.changelog}</div>
+              </div>
+              <span className="tiny muted">{v.createdAt}</span>
+            </div>
+          ))}
+        </div>
+        <div>
+          <h4 style={{ fontSize: 14, marginBottom: 8 }}>{t("strategy.source")}</h4>
+          <pre className="code">{data.sourceCode}</pre>
+        </div>
+      </div>
+
+      <div className="risk-strip" style={{ marginTop: 22 }}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+          <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+        </svg>
+        <p className="risk-note">
+          {t("strategy.riskNote")}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function StrategyLabPage() {
+  const contentRef = useRef<HTMLDivElement>(null);
+  useReveal(contentRef);
+  const ui = useUI();
+  const t = useT();
+
+  const { data, loading, error, refetch } = useApi<StrategyListItem[]>(() => listStrategies(), []);
+  const list = data ?? [];
+
+  const [activeId, setActiveId] = useState<number | null>(null);
+
+  // 列表到达后，初次或当前选中已不在列表中时，回落到第一项。
+  useEffect(() => {
+    if (!list.length) {
+      if (activeId !== null) setActiveId(null);
+      return;
+    }
+    if (activeId === null || !list.some((item) => item.id === activeId)) {
+      setActiveId(list[0].id);
+    }
+  }, [list, activeId]);
+
+  const fail = (err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger");
+
+  /** 新建策略：收集名称 / 描述 → createStrategy → 刷新列表并选中新项。 */
+  const onNew = () => {
+    const draft: StrategyFormDraft = { name: "", description: "", sourceCode: "" };
+    ui.modal({
+      title: t("strategy.newTitle"),
+      tone: "brand",
+      content: (
+        <>
+          <FG label={t("strategy.strategyName")}>
+            <input
+              placeholder={t("strategy.nameExample")}
+              onChange={(e) => {
+                draft.name = e.target.value;
+              }}
+            />
+          </FG>
+          <FG label={t("strategy.strategyDesc")}>
+            <input
+              placeholder={t("strategy.descPlaceholder")}
+              onChange={(e) => {
+                draft.description = e.target.value;
+              }}
+            />
+          </FG>
+        </>
+      ),
+      buttons: [
+        { label: t("common.cancel") },
+        {
+          label: t("common.create"),
+          primary: true,
+          onClick: () => {
+            if (!draft.name.trim()) {
+              ui.toast(t("strategy.nameRequired"), "warn");
+              return false;
+            }
+            createStrategy({ name: draft.name, description: draft.description || null })
+              .then((created) => {
+                ui.toast(t("strategy.createdToast"), "ok");
+                refetch();
+                setActiveId(created.id);
+              })
+              .catch(fail);
+          },
+        },
+      ],
+    });
+  };
+
+  /** 导入策略：收集名称 + 源码（.py 文本）→ importStrategy → 刷新列表并选中新项。 */
+  const onImport = () => {
+    const draft: StrategyFormDraft = { name: "", description: "", sourceCode: "" };
     ui.modal({
       title: t("strategy.import"),
       subtitle: t("strategy.importSubtitle"),
       tone: "brand",
-      content: (
-        <>
-          <div className="fg"><label>{t("strategy.strategyFile")}</label><input placeholder={t("strategy.choosePy")} /></div>
-          <div className="fg" style={{ marginTop: 12 }}><label>{t("strategy.strategyName")}</label><input placeholder={t("strategy.importNameExample")} /></div>
-        </>
-      ),
-      buttons: [{ label: t("common.cancel") }, { label: t("strategy.import"), primary: true, onClick: () => ui.toast(t("strategy.importedToast"), "ok") }],
-    });
-
-  const onNew = () =>
-    ui.modal({
-      title: t("strategy.newTitle"),
-      tone: "brand",
       size: "lg",
       content: (
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <div className="fg" style={{ gridColumn: "1/-1" }}><label>{t("strategy.strategyName")}</label><input placeholder={t("strategy.nameExample")} /></div>
-          <div className="fg"><label>{t("strategy.typeLabel")}</label><select><option>{t("strategy.typeTrend")}</option><option>{t("strategy.typeMeanRev")}</option><option>{t("strategy.typeBreakout")}</option><option>{t("strategy.typeAi")}</option></select></div>
-          <div className="fg"><label>{t("strategy.timeframe")}</label><select><option>15m</option><option>1h</option><option>4h</option></select></div>
-        </div>
+        <>
+          <FG label={t("strategy.strategyName")}>
+            <input
+              placeholder={t("strategy.importNameExample")}
+              onChange={(e) => {
+                draft.name = e.target.value;
+              }}
+            />
+          </FG>
+          <FG label={t("strategy.sourceCodeLabel")} full>
+            <textarea
+              rows={10}
+              placeholder={t("strategy.sourcePlaceholder")}
+              style={{ width: "100%", fontFamily: "var(--font-mono, monospace)", resize: "vertical" }}
+              onChange={(e) => {
+                draft.sourceCode = e.target.value;
+              }}
+            />
+          </FG>
+        </>
       ),
-      buttons: [{ label: t("common.cancel") }, { label: t("common.create"), primary: true, onClick: () => ui.toast(t("strategy.createdToast"), "ok") }],
+      buttons: [
+        { label: t("common.cancel") },
+        {
+          label: t("strategy.import"),
+          primary: true,
+          onClick: () => {
+            if (!draft.name.trim() || !draft.sourceCode.trim()) {
+              ui.toast(t("strategy.sourceRequired"), "warn");
+              return false;
+            }
+            importStrategy({ name: draft.name, sourceCode: draft.sourceCode })
+              .then((created) => {
+                ui.toast(t("strategy.importedToast"), "ok");
+                refetch();
+                setActiveId(created.id);
+              })
+              .catch(fail);
+          },
+        },
+      ],
     });
+  };
 
   return (
     <>
@@ -184,155 +519,25 @@ export function StrategyLabPage() {
           <Chips items={CATEGORY_CHIP_KEYS.map((k) => t(k))} defaultOn={[t("strategy.catAll")]} />
         </div>
 
-        <div className="sl-layout">
-          {/* ---------- LEFT: list ---------- */}
-          <div className="sl-list" data-rise data-order={2}>
-            {STRATEGIES.map((st) => (
-              <div
-                key={st.id}
-                className={`panel list-item sl-card ${st.id === active ? "sel" : ""}`.trim()}
-                style={{ flexDirection: "column", alignItems: "stretch", padding: 15 }}
-                onClick={() => setActive(st.id)}
-              >
-                <div className="slc-top">
-                  <span className={`slc-ic ${st.col}`}>
-                    <StratIcon kind={st.ico} />
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="slc-n">{st.name}</div>
-                    <div className="slc-meta">{t(st.type)} · {t(st.tf)}</div>
-                  </div>
-                  <span className={`badge badge-${riskColor(st.risk)}`} style={{ height: 22 }}><span className="dot" />{t(RISK_LABEL_KEY[st.risk])}</span>
-                </div>
-                <div className="slc-foot">
-                  <div className="slc-kv"><span>{t("strategy.backtestReturn")}</span><b className={st.ret.startsWith("+") ? "pos" : ""}>{t(st.ret)}</b></div>
-                  <div className="slc-kv"><span>{t("strategy.maxDrawdown")}</span><b>{st.dd}</b></div>
-                  <div className="slc-kv"><span>{t("th.status")}</span><b style={{ color: st.status === "active" ? "var(--brand)" : "var(--warn)" }}>{t(STATUS_KEY[st.status])}</b></div>
-                </div>
-              </div>
-            ))}
-          </div>
+        {loading && <div className="panel panel-pad" data-rise data-order={2}>{t("common.loading")}</div>}
+        {error && !loading && <div className="panel panel-pad neg" data-rise data-order={2}>{error}</div>}
+        {!loading && !error && list.length === 0 && (
+          <div className="panel panel-pad muted" data-rise data-order={2}>{t("common.empty")}</div>
+        )}
 
-          {/* ---------- RIGHT: detail ---------- */}
-          <div className="panel card" data-rise data-order={3} ref={detailRef}>
-            <div className="card-head" style={{ alignItems: "flex-start" }}>
-              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                <span className={`slc-ic ${s.col}`} style={{ width: 44, height: 44 }}>
-                  <StratIcon kind={s.ico} />
-                </span>
-                <div>
-                  <h3 style={{ fontSize: 19 }}>{s.name}</h3>
-                  <div className="tiny muted">{t(s.type)} · {t("strategy.bestFor")}{t(s.market)} · {t("strategy.timeframe")} {t(s.tf)}</div>
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn btn-ghost btn-sm" onClick={onBacktest}>{t("strategy.runBacktest")}</button>
-                <button className="btn btn-primary btn-sm" onClick={onApply}>
-                  {t("strategy.applyToBot")}
-                  <ArrowRightIcon />
-                </button>
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>
-              {s.tags.map((tag) => (
-                <span key={tag} className="chip" style={{ height: 30, cursor: "default" }}>{t(tag)}</span>
+        {!loading && !error && list.length > 0 && (
+          <div className="sl-layout">
+            {/* ---------- LEFT: list ---------- */}
+            <div className="sl-list" data-rise data-order={2}>
+              {list.map((item) => (
+                <StrategyCard key={item.id} item={item} selected={item.id === activeId} onSelect={setActiveId} />
               ))}
             </div>
-            <div className="grid g-4" style={{ gap: 12, marginBottom: 20 }}>
-              <div className="panel metric" style={{ padding: 14 }}>
-                <div className="m-k">{t("strategy.backtestReturn")}</div>
-                <div className={`m-v ${s.ret.startsWith("+") ? "pos" : ""}`.trim()} style={{ fontSize: 22 }}>{t(s.ret)}</div>
-              </div>
-              <div className="panel metric" style={{ padding: 14 }}>
-                <div className="m-k">{t("strategy.maxDrawdown")}</div>
-                <div className="m-v" style={{ fontSize: 22, color: "var(--warn)" }}>{s.dd}</div>
-              </div>
-              <div className="panel metric" style={{ padding: 14 }}>
-                <div className="m-k">{t("strategy.winRate")}</div>
-                <div className="m-v" style={{ fontSize: 22 }}>{s.win}</div>
-              </div>
-              <div className="panel metric" style={{ padding: 14 }}>
-                <div className="m-k">{t("strategy.sharpe")}</div>
-                <div className="m-v" style={{ fontSize: 22 }}>{s.sharpe}</div>
-              </div>
-            </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 20 }}>
-              <div>
-                <h4 style={{ fontSize: 14, marginBottom: 12 }}>{t("strategy.parameters")}</h4>
-                <div className="param-grid">
-                  {s.params.map((p) => (
-                    <div className="param" key={p[0]}>
-                      <div className="pk">{p[0]}</div>
-                      <div className="pv">{t(p[1])}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <h4 style={{ fontSize: 14, marginBottom: 12 }}>{t("strategy.equity")}</h4>
-                <svg viewBox="0 0 720 180" preserveAspectRatio="none" style={{ width: "100%", height: 150 }}>
-                  <defs>
-                    <linearGradient id="slf" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stopColor="#5EEAD4" stopOpacity=".22" />
-                      <stop offset="1" stopColor="#5EEAD4" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <path data-area d={`${s.eq} L720,180 L0,180 Z`} fill="url(#slf)" opacity="0" />
-                  <path data-draw d={s.eq} fill="none" stroke="#5EEAD4" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginTop: 22 }}>
-              <div>
-                <h4 style={{ fontSize: 14, marginBottom: 8 }}>{t("strategy.versions")}</h4>
-                <div className="ver">
-                  <span className="vt" />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{t("strategy.verCurrent")}</div>
-                    <div className="tiny muted">{t("strategy.verNote13")}</div>
-                  </div>
-                  <span className="tiny muted">{t("strategy.ver2d")}</span>
-                </div>
-                <div className="ver">
-                  <span className="vt" style={{ background: "var(--text-mut)" }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>v1.2</div>
-                    <div className="tiny muted">{t("strategy.verNote12")}</div>
-                  </div>
-                  <span className="tiny muted">{t("strategy.ver1w")}</span>
-                </div>
-                <div className="ver">
-                  <span className="vt" style={{ background: "var(--text-mut)" }} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>v1.1</div>
-                    <div className="tiny muted">{t("strategy.verNote11")}</div>
-                  </div>
-                  <span className="tiny muted">{t("strategy.ver3w")}</span>
-                </div>
-              </div>
-              <div>
-                <h4 style={{ fontSize: 14, marginBottom: 8 }}>{t("strategy.source")}</h4>
-                <pre className="code"><span className="cm"># {s.name}</span>{`\n`}<span className="kw">class</span>{" "}<span className="fn">{className(s.name)}</span>{`(IStrategy):
-    timeframe = `}<span className="st">{`'${t(s.tf).split(" ")[0]}'`}</span>{`
-    stoploss = `}<span className="nm">{stoplossLiteral(s)}</span>{`
-    `}<span className="kw">def</span>{" "}<span className="fn">populate_entry_trend</span>{`(self, df):
-        `}<span className="cm">{`# ${t("strategy.sourceComment")}`}</span>{`
-        `}<span className="kw">return</span>{` df`}</pre>
-              </div>
-            </div>
-
-            <div className="risk-strip" style={{ marginTop: 22 }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
-              </svg>
-              <p className="risk-note">
-                {t("strategy.riskNote")}
-              </p>
-            </div>
+            {/* ---------- RIGHT: detail ---------- */}
+            {activeId !== null && <StrategyDetailPanel strategyId={activeId} onChanged={refetch} />}
           </div>
-        </div>
+        )}
       </div>
     </>
   );

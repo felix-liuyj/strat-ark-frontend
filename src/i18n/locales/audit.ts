@@ -144,6 +144,59 @@ export const dict = {
     "audit.mvUserRevoked": "用户主动撤销",
     "audit.mvStreak3": "3 连亏",
     "audit.mvReplicas2To4": "2 到 4",
+
+    /* ---- 后端契约：类别枚举（AuditCategory） ---- */
+    "audit.categoryAuth": "认证",
+    "audit.categoryBot": "机器人",
+    "audit.categoryStrategy": "策略",
+    "audit.categorySignal": "信号",
+    "audit.categoryRisk": "风控",
+    "audit.categoryEngine": "引擎",
+    "audit.categoryExchange": "交易所",
+    "audit.categorySubscription": "订阅",
+    "audit.categorySettings": "设置",
+    "audit.categorySystem": "系统",
+
+    /* ---- 后端契约：结果状态（AuditStatus） ---- */
+    "audit.statusSuccess": "成功",
+    "audit.statusFailed": "失败",
+
+    /* ---- 后端契约：角色筛选（actorType） ---- */
+    "audit.roleAll": "全部角色",
+
+    /* ---- KPI（getAuditKpi） ---- */
+    "audit.kpiTotalEvents": "事件总数",
+    "audit.kpiTotalDesc": "全部审计记录",
+    "audit.kpiBlocked": "失败 / 拦截",
+    "audit.kpiBlockedEvents": "失败状态事件",
+    "audit.kpiAdminEvents": "管理员操作",
+    "audit.kpiAdminDesc": "管理员发起的事件",
+    "audit.kpiSystemEvents": "系统事件",
+    "audit.kpiSystemDesc": "系统 / 自动化发起",
+
+    /* ---- 详情行：元数据字段标签 ---- */
+    "audit.detailEndpoint": "接口",
+    "audit.detailMethod": "方法",
+    "audit.detailUserAgent": "User-Agent",
+    "audit.detailErrorMessage": "错误信息",
+    "audit.detailResource": "资源",
+    "audit.detailResourceId": "资源 ID",
+    "audit.detailActorId": "操作者 ID",
+    "audit.prevSignature": "前序签名",
+    "audit.signature": "本条签名",
+    "audit.noDetails": "无附加元数据",
+
+    /* ---- 验链 / 导出 ---- */
+    "audit.verifyChain": "校验签名链",
+    "audit.verifyValid": "签名链完整，校验通过",
+    "audit.verifyBroken": "签名链校验失败",
+    "audit.exportJson": "导出 JSON",
+    "audit.exportedToast": "审计记录已导出",
+
+    /* ---- 分页 ---- */
+    "audit.pagePrev": "上一页",
+    "audit.pageNext": "下一页",
+    "audit.pageInfo": "页码",
   },
   en: {
     /* ---- Topbar ---- */
@@ -284,5 +337,58 @@ export const dict = {
     "audit.mvUserRevoked": "Revoked by user",
     "audit.mvStreak3": "3-loss streak",
     "audit.mvReplicas2To4": "2 to 4",
+
+    /* ---- 后端契约：类别枚举（AuditCategory） ---- */
+    "audit.categoryAuth": "Auth",
+    "audit.categoryBot": "Bot",
+    "audit.categoryStrategy": "Strategy",
+    "audit.categorySignal": "Signal",
+    "audit.categoryRisk": "Risk",
+    "audit.categoryEngine": "Engine",
+    "audit.categoryExchange": "Exchange",
+    "audit.categorySubscription": "Subscription",
+    "audit.categorySettings": "Settings",
+    "audit.categorySystem": "System",
+
+    /* ---- 后端契约：结果状态（AuditStatus） ---- */
+    "audit.statusSuccess": "Success",
+    "audit.statusFailed": "Failed",
+
+    /* ---- 后端契约：角色筛选（actorType） ---- */
+    "audit.roleAll": "All roles",
+
+    /* ---- KPI（getAuditKpi） ---- */
+    "audit.kpiTotalEvents": "Total Events",
+    "audit.kpiTotalDesc": "All audit records",
+    "audit.kpiBlocked": "Failed / Blocked",
+    "audit.kpiBlockedEvents": "Failed-status events",
+    "audit.kpiAdminEvents": "Admin Actions",
+    "audit.kpiAdminDesc": "Events initiated by admins",
+    "audit.kpiSystemEvents": "System Events",
+    "audit.kpiSystemDesc": "System / automation initiated",
+
+    /* ---- 详情行：元数据字段标签 ---- */
+    "audit.detailEndpoint": "Endpoint",
+    "audit.detailMethod": "Method",
+    "audit.detailUserAgent": "User-Agent",
+    "audit.detailErrorMessage": "Error message",
+    "audit.detailResource": "Resource",
+    "audit.detailResourceId": "Resource ID",
+    "audit.detailActorId": "Actor ID",
+    "audit.prevSignature": "Previous signature",
+    "audit.signature": "Signature",
+    "audit.noDetails": "No additional metadata",
+
+    /* ---- 验链 / 导出 ---- */
+    "audit.verifyChain": "Verify chain",
+    "audit.verifyValid": "Signature chain intact",
+    "audit.verifyBroken": "Signature chain broken",
+    "audit.exportJson": "Export JSON",
+    "audit.exportedToast": "Audit records exported",
+
+    /* ---- 分页 ---- */
+    "audit.pagePrev": "Previous",
+    "audit.pageNext": "Next",
+    "audit.pageInfo": "Page",
   },
 } as const;

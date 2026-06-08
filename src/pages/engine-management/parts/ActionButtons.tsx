@@ -1,28 +1,25 @@
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import type { FlashApi } from "@/components/Flash";
+import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
+import { executeEngineOp } from "@/api/engine";
+import type { EngineKind } from "@/types/engine";
 
-function useTimer() {
-  const ref = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(
-    () => () => {
-      if (ref.current) clearTimeout(ref.current);
-    },
-    [],
-  );
-  return ref;
-}
-
-/** 引擎头部「健康检查」：检查中后显示健康与耗时。 */
-export function HealthCheckButton({ testLabel, flash }: { testLabel: string; flash: FlashApi["flash"] }) {
-  const timer = useTimer();
+/** 引擎头部「健康检查」：调真实 test_connection 运维操作，结果落 flash。 */
+export function HealthCheckButton({ kind, flash }: { kind: EngineKind; flash: FlashApi["flash"] }) {
   const t = useT();
+  const [busy, setBusy] = useState(false);
   return (
     <button
       className="btn btn-ghost btn-sm"
+      disabled={busy}
       onClick={() => {
+        setBusy(true);
         flash(t("engine.checking"), "muted");
-        timer.current = setTimeout(() => flash(`${t("engine.flashHealthy")} · ${t(testLabel)}`, ""), 700);
+        executeEngineOp(kind, { opType: "test_connection" })
+          .then((op) => flash(`${t("engine.flashHealthy")} · ${op.message}`, op.status === "success" ? "" : "muted"))
+          .catch((err: unknown) => flash(err instanceof Error ? err.message : String(err), "muted"))
+          .finally(() => setBusy(false));
       }}
     >
       {t("engine.healthCheck")}
@@ -30,29 +27,24 @@ export function HealthCheckButton({ testLabel, flash }: { testLabel: string; fla
   );
 }
 
-/** 连接面板「测试」：测试中后显示连接正常与耗时。 */
-export function TestButton({ label, testLabel, flash }: { label: string; testLabel: string; flash: FlashApi["flash"] }) {
-  const timer = useTimer();
+/** 连接面板「测试连接」：调真实 test_connection 运维操作，结果落 toast。 */
+export function TestConnectionButton({ kind, labelKey }: { kind: EngineKind; labelKey: string }) {
+  const ui = useUI();
   const t = useT();
+  const [busy, setBusy] = useState(false);
   return (
     <button
       className="btn btn-ghost btn-sm"
+      disabled={busy}
       onClick={() => {
-        flash(t("engine.testing"), "muted");
-        timer.current = setTimeout(() => flash(`${t("engine.flashConnOk")} · ${t(testLabel)}`, ""), 800);
+        setBusy(true);
+        executeEngineOp(kind, { opType: "test_connection" })
+          .then((op) => ui.toast(op.message, op.status === "success" ? "ok" : "danger"))
+          .catch((err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger"))
+          .finally(() => setBusy(false));
       }}
     >
-      {t(label)}
-    </button>
-  );
-}
-
-/** 保存按钮：立即 flash（默认「已保存 · 配置已下发」）。 */
-export function SaveButton({ label, flash, msg = "engine.flashSaved" }: { label: string; flash: FlashApi["flash"]; msg?: string }) {
-  const t = useT();
-  return (
-    <button className="btn btn-primary btn-sm" onClick={() => flash(t(msg), "")}>
-      {t(label)}
+      {t(labelKey)}
     </button>
   );
 }

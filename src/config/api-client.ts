@@ -1,10 +1,13 @@
 import { appEnv } from "@/config/env";
+import { clearSession, getAccessToken, getRefreshToken, setTokens } from "@/auth/session";
 
 type QueryValue = boolean | number | string | null | undefined;
 
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   query?: Record<string, QueryValue>;
+  /** 跳过自动注入 Authorization 与 401 刷新（用于登录 / 注册 / 刷新本身）。 */
+  skipAuth?: boolean;
 }
 
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -17,9 +20,13 @@ function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   return url.toString();
 }
 
-function buildHeaders(headers?: HeadersInit, body?: unknown): Headers {
+function buildHeaders(headers: HeadersInit | undefined, body: unknown, withAuth: boolean): Headers {
   const next = new Headers(headers);
   if (body !== undefined && !next.has("Content-Type")) next.set("Content-Type", "application/json");
+  if (withAuth && !next.has("Authorization")) {
+    const token = getAccessToken();
+    if (token) next.set("Authorization", `Bearer ${token}`);
+  }
   return next;
 }
 
@@ -28,14 +35,69 @@ async function parseJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { body, headers, query, ...init } = options;
-  const response = await fetch(buildUrl(path, query), {
+/** 从错误响应体解出后端 message，失败回退状态码文案。 */
+async function readErrorMessage(response: Response): Promise<string> {
+  try {
+    const payload = (await response.json()) as { message?: string };
+    if (payload?.message) return payload.message;
+  } catch {
+    /* ignore */
+  }
+  return `API request failed: ${response.status}`;
+}
+
+/* ---- 401 静默刷新：并发请求共享同一 inflight Promise，避免 rotation 互相失效 ---- */
+let refreshInflight: Promise<boolean> | null = null;
+
+async function refreshSession(): Promise<boolean> {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return false;
+  const response = await fetch(buildUrl("/auth/refresh"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refreshToken }),
+  });
+  if (!response.ok) return false;
+  const payload = (await response.json()) as { code?: string; data?: { accessToken: string; refreshToken: string } | null };
+  if (payload.code !== "0000" || !payload.data) return false;
+  setTokens(payload.data.accessToken, payload.data.refreshToken);
+  return true;
+}
+
+function ensureRefresh(): Promise<boolean> {
+  if (!refreshInflight) {
+    refreshInflight = refreshSession()
+      .catch(() => false)
+      .finally(() => {
+        refreshInflight = null;
+      });
+  }
+  return refreshInflight;
+}
+
+async function rawFetch(path: string, options: ApiRequestOptions, withAuth: boolean): Promise<Response> {
+  const { body, headers, query, skipAuth: _skip, ...init } = options;
+  return fetch(buildUrl(path, query), {
     ...init,
     body: body === undefined ? undefined : JSON.stringify(body),
-    headers: buildHeaders(headers, body),
+    headers: buildHeaders(headers, body, withAuth),
   });
-  if (!response.ok) throw new Error(`API request failed: ${response.status}`);
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const withAuth = !options.skipAuth;
+  let response = await rawFetch(path, options, withAuth);
+
+  if (response.status === 401 && withAuth && getRefreshToken()) {
+    const refreshed = await ensureRefresh();
+    if (refreshed) {
+      response = await rawFetch(path, options, true);
+    } else {
+      clearSession();
+    }
+  }
+
+  if (!response.ok) throw new Error(await readErrorMessage(response));
   return parseJson<T>(response);
 }
 

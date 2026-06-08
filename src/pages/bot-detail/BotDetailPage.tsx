@@ -1,13 +1,40 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
+import { useApi } from "@/hooks/useApi";
 import { Badge } from "@/components/Badge";
 import { Seg } from "@/components/Seg";
 import { Switch } from "@/components/Switch";
 import { Meter } from "@/components/Meter";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
+import {
+  deleteBot,
+  enableBotLive,
+  getBot,
+  getBotAiSummary,
+  getBotLogs,
+  getBotPositions,
+  getBotRiskStatus,
+  getBotTrades,
+  listBots,
+  restartBot,
+  startBot,
+  stopBot,
+  updateBot,
+  updateBotSettings,
+} from "@/api/bots";
+import type {
+  BotAiSummary,
+  BotDetail,
+  BotLogEntry,
+  BotPosition,
+  BotRiskStatus,
+  BotSettingsPayload,
+  BotTrade,
+  BotUpdatePayload,
+} from "@/types/bots";
 import "@/pages/bot-detail/bot-detail.css";
 
 /** 页内 tab 项（本页自管状态，便于面板内按钮跨 tab 跳转）。 */
@@ -16,8 +43,6 @@ interface TabItem {
   label: ReactNode;
   content: ReactNode;
 }
-
-const NAME = "BTC Trend Bot";
 
 type IconName = "arrowLeft" | "arrowRight" | "pause" | "restart" | "stop" | "btc" | "trendUp";
 
@@ -45,19 +70,44 @@ function InlineIcon({ name }: { name: IconName }) {
   );
 }
 
-/** 顶栏右侧：Dry-run 模拟盘标记。 */
-function TopbarRight() {
+/** 方向字符串（long / short / neutral）映射到 signals.* 文案，未知值原样返回。 */
+function sideLabel(t: (key: string) => string, side: string): string {
+  const key = side.toLowerCase();
+  if (key === "long" || key === "short" || key === "neutral") return t(`signals.side.${key}`);
+  return side;
+}
+
+/** 方向字符串映射到色彩类（多空/中性）。 */
+function sideClass(side: string): string {
+  const key = side.toLowerCase();
+  if (key === "long") return "pos";
+  if (key === "short") return "neg";
+  return "muted";
+}
+
+/** 日志级别映射到 .log 内联色彩类（对应设计稿 t/i/ok/w/e）。 */
+function logLevelClass(level: string): string {
+  const key = level.toUpperCase();
+  if (key === "TRADE") return "ok";
+  if (key === "WARN" || key === "WARNING") return "w";
+  if (key === "ERROR") return "e";
+  return "i";
+}
+
+/** 顶栏右侧：运行模式标记（dry / live）。 */
+function TopbarRight({ bot }: { bot: BotDetail | null }) {
   const t = useT();
+  const live = bot?.runMode === "live";
   return (
-    <span className="mode-pill mode-dry">
+    <span className={`mode-pill ${live ? "mode-live" : "mode-dry"}`}>
       <span className="dot" />
-      <span>{t("botDetail.modeDry")}</span>
+      <span>{bot?.runModeLabel ?? t(live ? "botDetail.modeLive" : "botDetail.modeDry")}</span>
     </span>
   );
 }
 
-/** 顶栏标题块：返回链接 + 标题。 */
-function TopbarTitle() {
+/** 顶栏标题块：返回链接 + 机器人名称。 */
+function TopbarTitle({ bot }: { bot: BotDetail | null }) {
   const t = useT();
   return (
     <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -65,15 +115,31 @@ function TopbarTitle() {
         <InlineIcon name="arrowLeft" />
         {t("botDetail.backToBots")}
       </Link>
-      <span>{t("botDetail.name")}</span>
+      <span>{bot?.name ?? t("botDetail.name")}</span>
     </span>
   );
 }
 
-/** 头部：图标 + 名称 + 状态徽标 + 控制按钮（暂停/重启/紧急停止）。 */
-function BotHeader() {
-  const ui = useUI();
+/** 头部控制操作集合（确认 + 真实接口 + 成功 refetch + 失败 toast）。 */
+interface ControlActions {
+  pause: () => void;
+  restart: () => void;
+  start: () => void;
+  emergencyStop: () => void;
+  switchLive: () => void;
+  saveParams: (payload: BotUpdatePayload) => Promise<boolean>;
+  saveSettings: (payload: BotSettingsPayload) => void;
+  remove: () => void;
+}
+
+/** 头部：图标 + 名称 + 状态徽标 + 控制按钮（暂停 / 重启 / 启动 / 紧急停止）。 */
+function BotHeader({ bot, actions }: { bot: BotDetail; actions: ControlActions }) {
   const t = useT();
+  const running = bot.status === "running";
+  const live = bot.runMode === "live";
+  const meta = [bot.strategyName, bot.exchangeName, bot.timeframe, `${bot.stakeAmount} ${bot.stakeCurrency}`, `≤ ${bot.maxOpenTrades}`]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="bot-header" data-rise data-order={1}>
       <div className="bh-ico">
@@ -81,55 +147,31 @@ function BotHeader() {
       </div>
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <h1 style={{ fontSize: 23 }}>{t("botDetail.name")}</h1>
-          <Badge variant="run">{t("status.running")}</Badge>
-          <Badge variant="dry">{t("botDetail.modeDry")}</Badge>
+          <h1 style={{ fontSize: 23 }}>{bot.name}</h1>
+          <Badge variant={running ? "run" : "neutral"}>{t(running ? "status.running" : "status.stopped")}</Badge>
+          <Badge variant={live ? "live" : "dry"}>{bot.runModeLabel}</Badge>
         </div>
         <div className="tiny muted" style={{ marginTop: 5 }}>
-          {t("botDetail.headerMeta")}
+          {meta}
         </div>
       </div>
       <div className="ctl-btns">
-        <button
-          className="ctl"
-          onClick={() =>
-            ui.confirm({
-              title: `${t("common.pause")} ${NAME}？`,
-              body: t("botDetail.pauseBody"),
-              okText: t("common.pause"),
-              toast: `${NAME} ${t("botDetail.pausedToast")}`,
-            })
-          }
-        >
-          <InlineIcon name="pause" />
-          {t("common.pause")}
-        </button>
-        <button
-          className="ctl"
-          onClick={() =>
-            ui.confirm({
-              title: `${t("botDetail.restart")} ${NAME}？`,
-              body: t("botDetail.restartBody"),
-              okText: t("botDetail.restart"),
-              toast: `${NAME} ${t("botDetail.restartingToast")}`,
-            })
-          }
-        >
+        {running ? (
+          <button className="ctl" onClick={actions.pause}>
+            <InlineIcon name="pause" />
+            {t("common.pause")}
+          </button>
+        ) : (
+          <button className="ctl" onClick={actions.start}>
+            <InlineIcon name="restart" />
+            {t("common.start")}
+          </button>
+        )}
+        <button className="ctl" onClick={actions.restart}>
           <InlineIcon name="restart" />
           {t("botDetail.restart")}
         </button>
-        <button
-          className="estop"
-          onClick={() =>
-            ui.confirm({
-              title: `${t("botDetail.emergencyStop")} ${NAME}？`,
-              body: t("botDetail.emergencyStopBody"),
-              okText: t("botDetail.emergencyStop"),
-              danger: true,
-              toast: `${NAME} ${t("botDetail.emergencyStoppedToast")}`,
-            })
-          }
-        >
+        <button className="estop" onClick={actions.emergencyStop}>
           <InlineIcon name="stop" />
           {t("botDetail.emergencyStopFull")}
         </button>
@@ -138,9 +180,8 @@ function BotHeader() {
   );
 }
 
-/** Dry-run 实盘切换提示横幅。 */
-function LiveBanner() {
-  const ui = useUI();
+/** Dry-run 实盘切换提示横幅（仅模拟盘且未开启实盘时展示）。 */
+function LiveBanner({ actions }: { actions: ControlActions }) {
   const t = useT();
   return (
     <div className="live-banner" data-rise data-order={2} style={{ marginBottom: 18 }}>
@@ -153,18 +194,7 @@ function LiveBanner() {
           {t("botDetail.liveBannerDesc")}
         </div>
       </div>
-      <button
-        className="btn btn-ghost btn-sm"
-        onClick={() =>
-          ui.confirm({
-            title: t("botDetail.switchToLiveTitle"),
-            body: t("botDetail.switchToLiveBody"),
-            okText: t("botDetail.switchToLiveOk"),
-            danger: true,
-            toast: t("botDetail.switchSubmittedToast"),
-          })
-        }
-      >
+      <button className="btn btn-ghost btn-sm" onClick={actions.switchLive}>
         {t("botDetail.switchToLive")}
         <InlineIcon name="arrowRight" />
       </button>
@@ -172,42 +202,53 @@ function LiveBanner() {
   );
 }
 
-/** Overview 面板：指标卡 + 权益曲线 + 最近交易。 */
-function OverviewPanel({ goTrades }: { goTrades: () => void }) {
+/** 面板内统一的 loading / error / empty 占位。 */
+function PanelState({ loading, error, empty }: { loading: boolean; error: string | null; empty?: boolean }) {
   const t = useT();
-  const longSide = t("signals.side.long");
+  return (
+    <div className={`tiny ${error ? "neg" : "muted"}`} style={{ textAlign: "center", padding: "26px 0" }}>
+      {loading ? t("common.loading") : error ? error : empty ? t("common.empty") : null}
+    </div>
+  );
+}
+
+/** Overview 面板：头部权益卡片（取自 BotDetail）+ 权益曲线（装饰）+ 最近交易（取自 trades）。 */
+function OverviewPanel({ bot, botId, goTrades }: { bot: BotDetail; botId: number; goTrades: () => void }) {
+  const t = useT();
+  const { data, loading, error } = useApi<BotTrade[]>(() => getBotTrades(botId), [botId]);
+  const recent = (data ?? []).slice(0, 5);
   return (
     <>
       <div className="grid g-4" style={{ marginBottom: 16 }}>
         <div className="panel metric" style={{ padding: 16 }}>
           <div className="m-k">{t("botDetail.kpi.equity")}</div>
           <div className="m-v" style={{ fontSize: 22 }}>
-            $10,230
+            {bot.stakeAmount.toLocaleString()} {bot.stakeCurrency}
           </div>
           <div className="m-d">
-            <span className="pos">+2.3%</span> {t("botDetail.today")}
+            <span className={bot.pnlPositive ? "pos" : "neg"}>{bot.todayPnlLabel}</span> {t("botDetail.today")}
           </div>
-        </div>
-        <div className="panel metric" style={{ padding: 16 }}>
-          <div className="m-k">{t("botDetail.kpi.totalReturn")}</div>
-          <div className="m-v pos" style={{ fontSize: 22 }}>
-            +18.4%
-          </div>
-          <div className="m-d">{t("botDetail.kpi.since202512")}</div>
-        </div>
-        <div className="panel metric" style={{ padding: 16 }}>
-          <div className="m-k">{t("botDetail.kpi.winRate")}</div>
-          <div className="m-v" style={{ fontSize: 22 }}>
-            57%
-          </div>
-          <div className="m-d">{t("botDetail.kpi.tradeCount")}</div>
         </div>
         <div className="panel metric" style={{ padding: 16 }}>
           <div className="m-k">{t("botDetail.kpi.maxDrawdown")}</div>
           <div className="m-v" style={{ fontSize: 22, color: "var(--warn)" }}>
-            -7.2%
+            {bot.maxDrawdownLimit}
           </div>
-          <div className="m-d">{t("botDetail.kpi.peakEquity")}</div>
+          <div className="m-d">{t("botDetail.param.maxOpenTrades")}: {bot.maxOpenTrades}</div>
+        </div>
+        <div className="panel metric" style={{ padding: 16 }}>
+          <div className="m-k">{t("botDetail.param.maxOpenTrades")}</div>
+          <div className="m-v" style={{ fontSize: 22 }}>
+            {bot.positions}
+          </div>
+          <div className="m-d">/ {bot.maxOpenTrades}</div>
+        </div>
+        <div className="panel metric" style={{ padding: 16 }}>
+          <div className="m-k">{t("botDetail.param.maxPosition")}</div>
+          <div className="m-v" style={{ fontSize: 22 }}>
+            {bot.maxPosition}
+          </div>
+          <div className="m-d">{t("botDetail.param.maxLeverage")}: {bot.maxLeverage}</div>
         </div>
       </div>
       <div className="grid" style={{ gridTemplateColumns: "1.6fr 1fr" }}>
@@ -249,26 +290,20 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
           <div className="card-head">
             <h3>{t("botDetail.recentTrades")}</h3>
           </div>
-          <div className="kv">
-            <span className="k">BTC/USDT {longSide}</span>
-            <span className="v pos">+1.8%</span>
-          </div>
-          <div className="kv">
-            <span className="k">BTC/USDT {longSide}</span>
-            <span className="v pos">+0.9%</span>
-          </div>
-          <div className="kv">
-            <span className="k">BTC/USDT {longSide}</span>
-            <span className="v neg">-1.2%</span>
-          </div>
-          <div className="kv">
-            <span className="k">BTC/USDT {longSide}</span>
-            <span className="v pos">+2.4%</span>
-          </div>
-          <div className="kv">
-            <span className="k">BTC/USDT {longSide}</span>
-            <span className="v pos">+0.6%</span>
-          </div>
+          {(loading || error || recent.length === 0) && <PanelState loading={loading} error={error} empty={recent.length === 0} />}
+          {!loading &&
+            !error &&
+            recent.map((trade, index) => (
+              <div className="kv" key={`${trade.pair}-${trade.closedAt}-${index}`}>
+                <span className="k">
+                  {trade.pair} {sideLabel(t, trade.side)}
+                </span>
+                <span className={`v ${trade.pnlPct >= 0 ? "pos" : "neg"}`}>
+                  {trade.pnlPct >= 0 ? "+" : ""}
+                  {trade.pnlPct}%
+                </span>
+              </div>
+            ))}
           <button className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} onClick={goTrades}>
             {t("botDetail.viewAllTrades")}
             <InlineIcon name="arrowRight" />
@@ -279,15 +314,18 @@ function OverviewPanel({ goTrades }: { goTrades: () => void }) {
   );
 }
 
-/** Trades 面板：交易记录表。 */
-function TradesPanel() {
+/** Trades 面板：交易记录表（取自 getBotTrades）。 */
+function TradesPanel({ botId }: { botId: number }) {
   const t = useT();
-  const longSide = t("signals.side.long");
+  const { data, loading, error } = useApi<BotTrade[]>(() => getBotTrades(botId), [botId]);
+  const trades = data ?? [];
   return (
     <div className="panel card">
       <div className="card-head">
         <h3>{t("botDetail.tradeHistory")}</h3>
-        <span className="tiny muted">{t("botDetail.tradeStats")}</span>
+        <span className="tiny muted">
+          {trades.length} {t("botDetail.tradesUnit")}
+        </span>
       </div>
       <table className="tbl">
         <thead>
@@ -303,71 +341,48 @@ function TradesPanel() {
           </tr>
         </thead>
         <tbody>
-          <tr className="row-hover">
-            <td className="mono tiny">06-06 09:42</td>
-            <td className="sym">BTC/USDT</td>
-            <td className="pos">{longSide}</td>
-            <td className="mono">67,420</td>
-            <td className="mono">68,610</td>
-            <td className="mono">0.18</td>
-            <td className="mono pos">+$214 (+1.8%)</td>
-            <td className="tiny">5h 12m</td>
-          </tr>
-          <tr className="row-hover">
-            <td className="mono tiny">06-06 04:10</td>
-            <td className="sym">BTC/USDT</td>
-            <td className="pos">{longSide}</td>
-            <td className="mono">66,980</td>
-            <td className="mono">67,580</td>
-            <td className="mono">0.20</td>
-            <td className="mono pos">+$120 (+0.9%)</td>
-            <td className="tiny">3h 02m</td>
-          </tr>
-          <tr className="row-hover">
-            <td className="mono tiny">06-05 22:30</td>
-            <td className="sym">BTC/USDT</td>
-            <td className="pos">{longSide}</td>
-            <td className="mono">67,200</td>
-            <td className="mono">66,390</td>
-            <td className="mono">0.19</td>
-            <td className="mono neg">-$154 (-1.2%)</td>
-            <td className="tiny">2h 48m</td>
-          </tr>
-          <tr className="row-hover">
-            <td className="mono tiny">06-05 16:05</td>
-            <td className="sym">BTC/USDT</td>
-            <td className="pos">{longSide}</td>
-            <td className="mono">65,800</td>
-            <td className="mono">67,380</td>
-            <td className="mono">0.21</td>
-            <td className="mono pos">+$332 (+2.4%)</td>
-            <td className="tiny">6h 20m</td>
-          </tr>
-          <tr className="row-hover">
-            <td className="mono tiny">06-05 09:18</td>
-            <td className="sym">BTC/USDT</td>
-            <td className="pos">{longSide}</td>
-            <td className="mono">66,100</td>
-            <td className="mono">66,500</td>
-            <td className="mono">0.20</td>
-            <td className="mono pos">+$80 (+0.6%)</td>
-            <td className="tiny">4h 05m</td>
-          </tr>
+          {(loading || error || trades.length === 0) && (
+            <tr>
+              <td colSpan={8}>
+                <PanelState loading={loading} error={error} empty={trades.length === 0} />
+              </td>
+            </tr>
+          )}
+          {!loading &&
+            !error &&
+            trades.map((trade, index) => (
+              <tr className="row-hover" key={`${trade.pair}-${trade.closedAt}-${index}`}>
+                <td className="mono tiny">{trade.closedAt || trade.openedAt}</td>
+                <td className="sym">{trade.pair}</td>
+                <td className={sideClass(trade.side)}>{sideLabel(t, trade.side)}</td>
+                <td className="mono">{trade.openPrice.toLocaleString()}</td>
+                <td className="mono">{trade.closePrice.toLocaleString()}</td>
+                <td className="mono">{trade.amount}</td>
+                <td className={`mono ${trade.pnlAmount >= 0 ? "pos" : "neg"}`}>
+                  {trade.pnlAmount >= 0 ? "+" : ""}${trade.pnlAmount} ({trade.pnlPct >= 0 ? "+" : ""}
+                  {trade.pnlPct}%)
+                </td>
+                <td className="tiny">{trade.duration}</td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>
   );
 }
 
-/** Positions 面板：当前持仓表。 */
-function PositionsPanel() {
+/** Positions 面板：当前持仓表（取自 getBotPositions）。 */
+function PositionsPanel({ botId }: { botId: number }) {
   const t = useT();
-  const longSide = t("signals.side.long");
+  const { data, loading, error } = useApi<BotPosition[]>(() => getBotPositions(botId), [botId]);
+  const positions = data ?? [];
   return (
     <div className="panel card">
       <div className="card-head">
         <h3>{t("botDetail.openPositions")}</h3>
-        <span className="tiny muted">{t("botDetail.positionStats")}</span>
+        <span className="tiny muted">
+          {positions.length} {t("botDetail.positionsUnit")}
+        </span>
       </div>
       <table className="tbl">
         <thead>
@@ -383,37 +398,48 @@ function PositionsPanel() {
           </tr>
         </thead>
         <tbody>
-          <tr className="row-hover">
-            <td className="sym">BTC/USDT</td>
-            <td className="pos">{longSide}</td>
-            <td className="mono">67,420</td>
-            <td className="mono">68,610</td>
-            <td className="mono">0.32</td>
-            <td className="mono">$21,955</td>
-            <td className="mono pos">+$380 (+1.8%)</td>
-            <td className="mono tiny">63,375</td>
-          </tr>
-          <tr className="row-hover">
-            <td className="sym">BTC/USDT</td>
-            <td className="pos">{longSide}</td>
-            <td className="mono">68,050</td>
-            <td className="mono">68,610</td>
-            <td className="mono">0.13</td>
-            <td className="mono">$8,919</td>
-            <td className="mono pos">+$73 (+0.8%)</td>
-            <td className="mono tiny">63,967</td>
-          </tr>
+          {(loading || error || positions.length === 0) && (
+            <tr>
+              <td colSpan={8}>
+                <PanelState loading={loading} error={error} empty={positions.length === 0} />
+              </td>
+            </tr>
+          )}
+          {!loading &&
+            !error &&
+            positions.map((pos, index) => (
+              <tr className="row-hover" key={`${pos.pair}-${index}`}>
+                <td className="sym">{pos.pair}</td>
+                <td className={sideClass(pos.side)}>{sideLabel(t, pos.side)}</td>
+                <td className="mono">{pos.openPrice.toLocaleString()}</td>
+                <td className="mono">{pos.currentPrice.toLocaleString()}</td>
+                <td className="mono">{pos.amount}</td>
+                <td className="mono">${pos.valueUsdt.toLocaleString()}</td>
+                <td className={`mono ${pos.unrealizedPnlAmount >= 0 ? "pos" : "neg"}`}>
+                  {pos.unrealizedPnlAmount >= 0 ? "+" : ""}${pos.unrealizedPnlAmount} ({pos.unrealizedPnlPct >= 0 ? "+" : ""}
+                  {pos.unrealizedPnlPct}%)
+                </td>
+                <td className="mono tiny">{pos.stopLossPrice.toLocaleString()}</td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>
   );
 }
 
-/** Strategy Config 面板：参数网格 + 编辑/高级设置。 */
-function ConfigPanel({ goSettings }: { goSettings: () => void }) {
+/** Strategy Config 面板：参数网格（取自 BotDetail）+ 编辑参数（updateBot）/ 高级设置。 */
+function ConfigPanel({ bot, actions, goSettings }: { bot: BotDetail; actions: ControlActions; goSettings: () => void }) {
   const ui = useUI();
   const t = useT();
-  const openEdit = () =>
+
+  const openEdit = () => {
+    let stakeAmount = String(bot.stakeAmount);
+    let maxOpenTrades = String(bot.maxOpenTrades);
+    let stoploss = bot.stoploss;
+    let trailingStop = bot.trailingStop;
+    let timeframe = bot.timeframe;
+    let tradeMode = bot.tradeMode;
     ui.modal({
       title: t("botDetail.editParamsTitle"),
       subtitle: t("botDetail.editParamsSubtitle"),
@@ -423,39 +449,60 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <div className="fg">
             <label>{t("botDetail.param.stakeAmount")}</label>
-            <input defaultValue="1000" />
+            <input defaultValue={stakeAmount} onChange={(e) => (stakeAmount = e.target.value)} />
           </div>
           <div className="fg">
             <label>{t("botDetail.param.maxOpenTrades")}</label>
-            <input defaultValue="3" />
+            <input defaultValue={maxOpenTrades} onChange={(e) => (maxOpenTrades = e.target.value)} />
           </div>
           <div className="fg">
             <label>{t("botDetail.param.stoplossPct")}</label>
-            <input defaultValue="-6" />
+            <input defaultValue={stoploss} onChange={(e) => (stoploss = e.target.value)} />
           </div>
           <div className="fg">
             <label>{t("botDetail.param.trailingStopPct")}</label>
-            <input defaultValue="1.5" />
+            <input defaultValue={trailingStop} onChange={(e) => (trailingStop = e.target.value)} />
           </div>
           <div className="fg">
             <label>{t("botDetail.param.timeframe")}</label>
-            <select defaultValue="15m">
-              <option>15m</option>
-              <option>5m</option>
-              <option>1h</option>
+            <select defaultValue={timeframe} onChange={(e) => (timeframe = e.target.value)}>
+              <option value="15m">15m</option>
+              <option value="5m">5m</option>
+              <option value="1h">1h</option>
             </select>
           </div>
           <div className="fg">
             <label>{t("botDetail.param.tradeMode")}</label>
-            <select defaultValue="Futures">
-              <option value="Futures">{t("botDetail.mode.futures")}</option>
-              <option value="Spot">{t("botDetail.mode.spot")}</option>
+            <select defaultValue={tradeMode} onChange={(e) => (tradeMode = e.target.value as BotDetail["tradeMode"])}>
+              <option value="futures">{t("botDetail.mode.futures")}</option>
+              <option value="spot">{t("botDetail.mode.spot")}</option>
             </select>
           </div>
         </div>
       ),
-      buttons: [{ label: t("common.cancel") }, { label: t("botDetail.saveParams"), primary: true, onClick: () => ui.toast(t("botDetail.paramsUpdatedToast"), "ok") }],
+      buttons: [
+        { label: t("common.cancel") },
+        {
+          label: t("botDetail.saveParams"),
+          primary: true,
+          onClick: () => {
+            const amountNum = Number(stakeAmount);
+            const maxNum = Number(maxOpenTrades);
+            void actions.saveParams({
+              stakeAmount: Number.isFinite(amountNum) ? amountNum : null,
+              maxOpenTrades: Number.isFinite(maxNum) ? maxNum : null,
+              stoploss,
+              trailingStop,
+              timeframe,
+              tradeMode,
+            });
+          },
+        },
+      ],
     });
+  };
+
+  const riskEntries = Object.entries(bot.riskConfig ?? {});
 
   return (
     <div className="panel card">
@@ -469,45 +516,47 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
         <div className="param">
           <div className="pk">{t("botDetail.param.strategy")}</div>
           <div className="pv" style={{ fontSize: 13 }}>
-            TrendV1
+            {bot.strategyName}
           </div>
         </div>
         <div className="param">
           <div className="pk">{t("botDetail.param.timeframe")}</div>
-          <div className="pv">15m</div>
+          <div className="pv">{bot.timeframe}</div>
         </div>
         <div className="param">
           <div className="pk">{t("botDetail.param.stakeCurrency")}</div>
-          <div className="pv">USDT</div>
+          <div className="pv">{bot.stakeCurrency}</div>
         </div>
         <div className="param">
           <div className="pk">{t("botDetail.param.stakeAmount")}</div>
-          <div className="pv">1,000</div>
+          <div className="pv">{bot.stakeAmount.toLocaleString()}</div>
         </div>
         <div className="param">
           <div className="pk">{t("botDetail.param.maxOpenTrades")}</div>
-          <div className="pv">3</div>
+          <div className="pv">{bot.maxOpenTrades}</div>
         </div>
         <div className="param">
           <div className="pk">{t("botDetail.param.tradeMode")}</div>
           <div className="pv" style={{ fontSize: 13 }}>
-            {t("botDetail.mode.futures")}
+            {t(bot.tradeMode === "spot" ? "botDetail.mode.spot" : "botDetail.mode.futures")}
           </div>
         </div>
         <div className="param">
           <div className="pk">{t("botDetail.param.stoploss")}</div>
-          <div className="pv">-6%</div>
+          <div className="pv">{bot.stoploss}</div>
         </div>
         <div className="param">
           <div className="pk">{t("botDetail.param.trailingStop")}</div>
-          <div className="pv">1.5%</div>
+          <div className="pv">{bot.trailingStop}</div>
         </div>
-        <div className="param">
-          <div className="pk">{t("botDetail.param.protection")}</div>
-          <div className="pv" style={{ fontSize: 13 }}>
-            {t("botDetail.protectionVal")}
+        {riskEntries.map(([key, enabled]) => (
+          <div className="param" key={key}>
+            <div className="pk">{key}</div>
+            <div className="pv" style={{ fontSize: 13 }}>
+              {t(enabled ? "botDetail.on" : "botDetail.off")}
+            </div>
           </div>
-        </div>
+        ))}
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
         <button className="btn btn-ghost btn-sm" onClick={openEdit}>
@@ -522,10 +571,18 @@ function ConfigPanel({ goSettings }: { goSettings: () => void }) {
   );
 }
 
-/** AI Insights 面板：投研摘要 + 信号一致性。 */
-function AiPanel() {
+/** AI Insights 面板：投研摘要 + 信号一致性（取自 getBotAiSummary）。 */
+function AiPanel({ botId }: { botId: number }) {
   const t = useT();
-  const longSide = t("signals.side.long");
+  const { data, loading, error } = useApi<BotAiSummary>(() => getBotAiSummary(botId), [botId]);
+  if (loading || error || !data) {
+    return (
+      <div className="panel card">
+        <PanelState loading={loading} error={error} empty={!data} />
+      </div>
+    );
+  }
+  const a = data.alignment;
   return (
     <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
       <div className="panel card">
@@ -537,14 +594,12 @@ function AiPanel() {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "6px 0 14px", borderBottom: "1px solid var(--line)" }}>
           <div className="trend-label">
-            {t("botDetail.trendUp")}
+            {data.trend}
             <InlineIcon name="trendUp" />
           </div>
-          <div className="tiny muted">{t("botDetail.aiAligned")}</div>
+          <div className="tiny muted">{data.headline}</div>
         </div>
-        <p style={{ fontSize: 13.5, color: "var(--text-dim)", lineHeight: 1.7, marginTop: 12 }}>
-          {t("botDetail.aiBody")}
-        </p>
+        <p style={{ fontSize: 13.5, color: "var(--text-dim)", lineHeight: 1.7, marginTop: 12 }}>{data.narrative}</p>
         <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} to="/ai-research">
           {t("botDetail.openFullReport")}
           <InlineIcon name="arrowRight" />
@@ -557,101 +612,109 @@ function AiPanel() {
         <div className="kv">
           <span className="k">{t("botDetail.aiRecommendation")}</span>
           <span className="v" style={{ color: "var(--brand)" }}>
-            {t("status.watch")} · 72%
+            {a.aiRecommendation} · {a.aiConfidence}%
           </span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.strategySignal")}</span>
-          <span className="v pos">{longSide}</span>
+          <span className={`v ${sideClass(a.strategySignal)}`}>{sideLabel(t, a.strategySignal)}</span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.botCurrentSide")}</span>
-          <span className="v pos">
-            {longSide} · {t("botDetail.aligned")}
+          <span className={`v ${sideClass(a.botDirection)}`}>
+            {sideLabel(t, a.botDirection)} · {t(a.aligned ? "botDetail.aligned" : "botDetail.suggestedAction")}
           </span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.riskLevel")}</span>
           <span className="v" style={{ color: "var(--warn)" }}>
-            {t("strategy.riskMed")}
+            {a.riskLevel}
           </span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.suggestedAction")}</span>
-          <span className="v">{t("botDetail.holdWatch")}</span>
+          <span className="v">{a.suggestedAction}</span>
         </div>
       </div>
     </div>
   );
 }
 
-/** Risk 面板：机器人风控各项限额条。 */
-function RiskPanel() {
+/** Risk 面板：机器人风控各项限额条（取自 getBotRiskStatus）。 */
+function RiskPanel({ botId }: { botId: number }) {
   const t = useT();
+  const { data, loading, error } = useApi<BotRiskStatus>(() => getBotRiskStatus(botId), [botId]);
+  if (loading || error || !data) {
+    return (
+      <div className="panel card">
+        <PanelState loading={loading} error={error} empty={!data} />
+      </div>
+    );
+  }
   return (
     <div className="panel card">
       <div className="card-head">
         <h3>{t("botDetail.botRisk")}</h3>
         <Badge variant="run" height={22}>
-          {t("status.normal")}
+          {data.overall}
         </Badge>
       </div>
-      <div className="risk-row">
-        <span className="rl">{t("botDetail.dailyLoss")}</span>
-        <Meter width="40%" color="var(--success)" />
-        <span className="rv">1.2% / 3%</span>
-      </div>
-      <div className="risk-row">
-        <span className="rl">{t("botDetail.maxDrawdown")}</span>
-        <Meter width="62%" color="var(--warn)" />
-        <span className="rv">6.2% / 10%</span>
-      </div>
-      <div className="risk-row">
-        <span className="rl">{t("botDetail.singleExposure")}</span>
-        <Meter width="82%" color="var(--warn)" />
-        <span className="rv">4.1% / 5%</span>
-      </div>
-      <div className="risk-row">
-        <span className="rl">{t("botDetail.losingStreak")}</span>
-        <Meter width="33%" color="var(--success)" />
-        <span className="rv">1 / 3</span>
-      </div>
-      <div className="risk-row">
-        <span className="rl">{t("botDetail.leverage")}</span>
-        <Meter width="33%" color="var(--success)" />
-        <span className="rv">1x / 3x</span>
-      </div>
+      {data.rows.map((row, index) => (
+        <div className="risk-row" key={`${row.label}-${index}`}>
+          <span className="rl">{row.label}</span>
+          <Meter width={`${Math.max(0, Math.min(100, row.valuePct))}%`} color={row.safe ? "var(--success)" : "var(--warn)"} />
+          <span className="rv">{row.valueLabel}</span>
+        </div>
+      ))}
     </div>
   );
 }
 
-/** Logs 面板：Freqtrade 原始日志。 */
-function LogsPanel() {
+/** 日志级别筛选项（展示值 + 传给接口的 level，全部 = undefined）。 */
+const LOG_FILTERS: { labelKey: string; level: string | undefined }[] = [
+  { labelKey: "common.all", level: undefined },
+  { labelKey: "botDetail.logTrade", level: "TRADE" },
+  { labelKey: "botDetail.logError", level: "ERROR" },
+];
+
+/** Logs 面板：Freqtrade 原始日志（取自 getBotLogs，按级别筛选）。 */
+function LogsPanel({ botId }: { botId: number }) {
   const t = useT();
+  const [active, setActive] = useState(0);
+  const level = LOG_FILTERS[active].level;
+  const { data, loading, error } = useApi<BotLogEntry[]>(() => getBotLogs(botId, level), [botId, level]);
+  const logs = data ?? [];
+
   return (
     <div className="panel card">
       <div className="card-head">
         <h3>{t("botDetail.logs")}</h3>
-        <Seg options={[t("common.all"), t("botDetail.logTrade"), t("botDetail.logError")]} />
+        <div className="seg">
+          {LOG_FILTERS.map((f, index) => (
+            <button key={f.labelKey} type="button" className={index === active ? "on" : ""} onClick={() => setActive(index)}>
+              {t(f.labelKey)}
+            </button>
+          ))}
+        </div>
       </div>
-      <pre className="log">
-        <span className="t">2026-06-06 10:30:02</span> <span className="i">INFO</span> Bot heartbeat OK · open_trades=2{"\n"}
-        <span className="t">2026-06-06 10:28:41</span> <span className="ok">TRADE</span> Entry filled BTC/USDT long 0.13 @ 68,050{"\n"}
-        <span className="t">2026-06-06 10:28:40</span> <span className="i">INFO</span> Signal confirmed by risk check · approved{"\n"}
-        <span className="t">2026-06-06 09:42:18</span> <span className="ok">TRADE</span> Exit filled BTC/USDT long 0.18 @ 68,610 (+1.8%){"\n"}
-        <span className="t">2026-06-06 09:30:00</span> <span className="i">INFO</span> Strategy populate_entry_trend · 1 candidate{"\n"}
-        <span className="t">2026-06-06 08:15:33</span> <span className="w">WARN</span> Volatility above threshold · position size reduced{"\n"}
-        <span className="t">2026-06-06 06:10:02</span> <span className="ok">TRADE</span> Entry filled BTC/USDT long 0.20 @ 66,980{"\n"}
-        <span className="t">2026-06-06 02:00:00</span> <span className="i">INFO</span> Daily report generated · PnL +0.9%{"\n"}
-        <span className="t">2026-06-05 23:48:11</span> <span className="i">INFO</span> Trailing stop updated - 63,375
-      </pre>
+      {(loading || error || logs.length === 0) && <PanelState loading={loading} error={error} empty={logs.length === 0} />}
+      {!loading && !error && logs.length > 0 && (
+        <pre className="log">
+          {logs.map((entry, index) => (
+            <span key={index}>
+              <span className="t">{entry.timestamp}</span> <span className={logLevelClass(entry.level)}>{entry.level}</span>{" "}
+              {entry.message}
+              {index < logs.length - 1 ? "\n" : ""}
+            </span>
+          ))}
+        </pre>
+      )}
     </div>
   );
 }
 
-/** Settings 面板：开关设置 + 危险操作。 */
-function SettingsPanel() {
-  const ui = useUI();
+/** Settings 面板：开关设置（updateBotSettings）+ 危险操作（deleteBot）。 */
+function SettingsPanel({ bot, actions }: { bot: BotDetail; actions: ControlActions }) {
   const t = useT();
   return (
     <>
@@ -664,28 +727,28 @@ function SettingsPanel() {
             <div className="sr-t">{t("botDetail.telegramNotify")}</div>
             <div className="sr-d">{t("botDetail.telegramDesc")}</div>
           </div>
-          <Switch defaultOn />
+          <Switch checked={bot.telegramNotify} onChange={(on) => actions.saveSettings({ telegramNotify: on })} />
         </div>
         <div className="set-row">
           <div className="sr-main">
             <div className="sr-t">{t("botDetail.autoHalt")}</div>
             <div className="sr-d">{t("botDetail.autoHaltDesc")}</div>
           </div>
-          <Switch defaultOn />
+          <Switch checked={bot.autoStopOnError} onChange={(on) => actions.saveSettings({ autoStopOnError: on })} />
         </div>
         <div className="set-row">
           <div className="sr-main">
             <div className="sr-t">{t("botDetail.aiSignalFilter")}</div>
             <div className="sr-d">{t("botDetail.aiSignalFilterDesc")}</div>
           </div>
-          <Switch defaultOn />
+          <Switch checked={bot.aiSignalFilter} onChange={(on) => actions.saveSettings({ aiSignalFilter: on })} />
         </div>
         <div className="set-row">
           <div className="sr-main">
             <div className="sr-t">{t("botDetail.allowLive")}</div>
             <div className="sr-d">{t("botDetail.allowLiveDesc")}</div>
           </div>
-          <Switch />
+          <Switch checked={bot.liveEnabled} onChange={() => actions.switchLive()} />
         </div>
       </div>
       <div className="panel card" style={{ borderColor: "rgba(239,68,68,.25)" }}>
@@ -697,18 +760,7 @@ function SettingsPanel() {
             <div className="sr-t">{t("botDetail.deleteBot")}</div>
             <div className="sr-d">{t("botDetail.deleteBotDesc")}</div>
           </div>
-          <button
-            className="btn btn-danger btn-sm"
-            onClick={() =>
-              ui.confirm({
-                title: `${t("common.delete")} ${NAME}？`,
-                body: t("botDetail.deleteBotDesc"),
-                okText: t("common.delete"),
-                danger: true,
-                toast: `${NAME} ${t("botDetail.deletedToast")}`,
-              })
-            }
-          >
+          <button className="btn btn-danger btn-sm" onClick={actions.remove}>
             {t("botDetail.deleteBot")}
           </button>
         </div>
@@ -717,61 +769,201 @@ function SettingsPanel() {
   );
 }
 
-export function BotDetailPage() {
+/** 详情主体：拿到 botId 后拉取 getBot，编排控制操作与各 tab。 */
+function BotDetailBody({ botId }: { botId: number }) {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
+  const ui = useUI();
   const t = useT();
 
-  // 页内 tab 状态自管：面板内按钮可直接 setTab 跳转。
+  const { data: bot, loading, error, refetch } = useApi<BotDetail>(() => getBot(botId), [botId]);
   const [tab, setTab] = useState("overview");
 
-  const items: TabItem[] = [
-    { key: "overview", label: t("botDetail.tab.overview"), content: <OverviewPanel goTrades={() => setTab("trades")} /> },
-    { key: "trades", label: t("botDetail.tab.trades"), content: <TradesPanel /> },
-    {
-      key: "positions",
-      label: (
-        <>
-          {t("botDetail.tab.positions")} <span className="pt-badge">2</span>
-        </>
-      ),
-      content: <PositionsPanel />,
-    },
-    { key: "config", label: t("botDetail.tab.config"), content: <ConfigPanel goSettings={() => setTab("settings")} /> },
-    { key: "ai", label: t("botDetail.tab.ai"), content: <AiPanel /> },
-    { key: "risk", label: t("botDetail.tab.risk"), content: <RiskPanel /> },
-    { key: "logs", label: t("botDetail.tab.logs"), content: <LogsPanel /> },
-    { key: "settings", label: t("botDetail.tab.settings"), content: <SettingsPanel /> },
-  ];
+  // 通用：执行写操作 → 成功 toast + refetch；失败 toast danger。
+  const run = async (fn: () => Promise<unknown>, okToast: string): Promise<boolean> => {
+    try {
+      await fn();
+      ui.toast(okToast, "ok");
+      refetch();
+      return true;
+    } catch (err: unknown) {
+      ui.toast(err instanceof Error ? err.message : String(err), "danger");
+      return false;
+    }
+  };
+
+  const name = bot?.name ?? "";
+
+  const actions: ControlActions = {
+    pause: () =>
+      ui.confirm({
+        title: `${t("common.pause")} ${name}`,
+        body: t("botDetail.pauseBody"),
+        okText: t("common.pause"),
+        onConfirm: () => void run(() => stopBot(botId), `${name} ${t("botDetail.pausedToast")}`),
+      }),
+    start: () =>
+      ui.confirm({
+        title: `${t("common.start")} ${name}`,
+        body: t("botDetail.restartBody"),
+        okText: t("common.start"),
+        onConfirm: () => void run(() => startBot(botId), `${name} ${t("botDetail.restartingToast")}`),
+      }),
+    restart: () =>
+      ui.confirm({
+        title: `${t("botDetail.restart")} ${name}`,
+        body: t("botDetail.restartBody"),
+        okText: t("botDetail.restart"),
+        onConfirm: () => void run(() => restartBot(botId), `${name} ${t("botDetail.restartingToast")}`),
+      }),
+    emergencyStop: () =>
+      ui.confirm({
+        title: `${t("botDetail.emergencyStop")} ${name}`,
+        body: t("botDetail.emergencyStopBody"),
+        okText: t("botDetail.emergencyStop"),
+        danger: true,
+        onConfirm: () => void run(() => stopBot(botId), `${name} ${t("botDetail.emergencyStoppedToast")}`),
+      }),
+    switchLive: () =>
+      ui.confirm({
+        title: t("botDetail.switchToLiveTitle"),
+        body: t("botDetail.switchToLiveBody"),
+        okText: t("botDetail.switchToLiveOk"),
+        danger: true,
+        onConfirm: () => void run(() => enableBotLive(botId), t("botDetail.switchSubmittedToast")),
+      }),
+    saveParams: (payload) => run(() => updateBot(botId, payload), t("botDetail.paramsUpdatedToast")),
+    saveSettings: (payload) => void run(() => updateBotSettings(botId, payload), t("botDetail.paramsUpdatedToast")),
+    remove: () =>
+      ui.confirm({
+        title: `${t("common.delete")} ${name}`,
+        body: t("botDetail.deleteBotDesc"),
+        okText: t("common.delete"),
+        danger: true,
+        onConfirm: () => void run(() => deleteBot(botId), `${name} ${t("botDetail.deletedToast")}`),
+      }),
+  };
+
+  const subtitle = bot
+    ? `${t("botDetail.botIdPrefix")}: ${bot.id} · ${t(bot.status === "running" ? "botDetail.containerRunning" : "botDetail.containerStopped")}`
+    : t("botDetail.subtitle");
+
+  const showLiveBanner = bot != null && bot.runMode === "dry_run";
+
+  const items: TabItem[] = bot
+    ? [
+        { key: "overview", label: t("botDetail.tab.overview"), content: <OverviewPanel bot={bot} botId={botId} goTrades={() => setTab("trades")} /> },
+        { key: "trades", label: t("botDetail.tab.trades"), content: <TradesPanel botId={botId} /> },
+        {
+          key: "positions",
+          label: (
+            <>
+              {t("botDetail.tab.positions")} <span className="pt-badge">{bot.positions}</span>
+            </>
+          ),
+          content: <PositionsPanel botId={botId} />,
+        },
+        { key: "config", label: t("botDetail.tab.config"), content: <ConfigPanel bot={bot} actions={actions} goSettings={() => setTab("settings")} /> },
+        { key: "ai", label: t("botDetail.tab.ai"), content: <AiPanel botId={botId} /> },
+        { key: "risk", label: t("botDetail.tab.risk"), content: <RiskPanel botId={botId} /> },
+        { key: "logs", label: t("botDetail.tab.logs"), content: <LogsPanel botId={botId} /> },
+        { key: "settings", label: t("botDetail.tab.settings"), content: <SettingsPanel bot={bot} actions={actions} /> },
+      ]
+    : [];
 
   return (
     <>
-      <Topbar title={<TopbarTitle />} subtitle={t("botDetail.subtitle")} right={<TopbarRight />} />
+      <Topbar title={<TopbarTitle bot={bot} />} subtitle={subtitle} right={<TopbarRight bot={bot} />} />
       <div className="content pg-bot-detail" ref={contentRef}>
-        <BotHeader />
-        <LiveBanner />
+        {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
+        {error && !loading && <div className="panel panel-pad neg">{error}</div>}
+        {!loading && !error && bot && (
+          <>
+            <BotHeader bot={bot} actions={actions} />
+            {showLiveBanner && <LiveBanner actions={actions} />}
 
-        <div className="ptabs" data-rise data-order={3}>
-          {items.map((it) => (
-            <button
-              key={it.key}
-              type="button"
-              className={`ptab ${tab === it.key ? "on" : ""}`}
-              onClick={() => setTab(it.key)}
-            >
-              {it.label}
-            </button>
-          ))}
-        </div>
-
-        <div data-rise data-order={4}>
-          {items.map((it) => (
-            <div key={it.key} className={`ptab-panel ${tab === it.key ? "on" : ""}`}>
-              {it.content}
+            <div className="ptabs" data-rise data-order={3}>
+              {items.map((it) => (
+                <button key={it.key} type="button" className={`ptab ${tab === it.key ? "on" : ""}`} onClick={() => setTab(it.key)}>
+                  {it.label}
+                </button>
+              ))}
             </div>
-          ))}
-        </div>
+
+            <div data-rise data-order={4}>
+              {items.map((it) => (
+                <div key={it.key} className={`ptab-panel ${tab === it.key ? "on" : ""}`}>
+                  {it.content}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </>
   );
+}
+
+/** Bot Detail 机器人详情页：从 ?id= 解析 botId，缺省时取列表首个机器人兜底。 */
+export function BotDetailPage() {
+  const t = useT();
+  const [searchParams] = useSearchParams();
+  const idParam = searchParams.get("id");
+  const parsedId = idParam != null && idParam !== "" ? Number(idParam) : null;
+  const queryId = parsedId != null && Number.isFinite(parsedId) ? parsedId : null;
+
+  const [fallbackId, setFallbackId] = useState<number | null>(null);
+  const [fallbackError, setFallbackError] = useState<string | null>(null);
+  const [resolving, setResolving] = useState<boolean>(queryId == null);
+
+  // 无 ?id= 时拉取列表取首个机器人 id 兜底。
+  useEffect(() => {
+    if (queryId != null) {
+      setResolving(false);
+      return;
+    }
+    let alive = true;
+    setResolving(true);
+    setFallbackError(null);
+    listBots()
+      .then((bots) => {
+        if (!alive) return;
+        setFallbackId(bots.length > 0 ? bots[0].id : null);
+      })
+      .catch((err: unknown) => {
+        if (alive) setFallbackError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        if (alive) setResolving(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [queryId]);
+
+  const botId = queryId ?? fallbackId;
+
+  if (resolving) {
+    return (
+      <>
+        <Topbar title={t("botDetail.name")} subtitle={t("botDetail.subtitle")} right={<TopbarRight bot={null} />} />
+        <div className="content pg-bot-detail">
+          <div className="panel panel-pad">{t("common.loading")}</div>
+        </div>
+      </>
+    );
+  }
+
+  if (botId == null) {
+    return (
+      <>
+        <Topbar title={t("botDetail.name")} subtitle={t("botDetail.subtitle")} right={<TopbarRight bot={null} />} />
+        <div className="content pg-bot-detail">
+          <div className={`panel panel-pad ${fallbackError ? "neg" : "muted"}`}>{fallbackError ?? t("botDetail.noBot")}</div>
+        </div>
+      </>
+    );
+  }
+
+  return <BotDetailBody key={botId} botId={botId} />;
 }

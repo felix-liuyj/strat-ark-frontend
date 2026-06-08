@@ -1,0 +1,68 @@
+/** 订阅域契约类型，对齐 responses/subscription.py 与 forms/subscription.py。 */
+import type { PlanCode } from "@/types/auth";
+
+export type BillingCycle = "monthly" | "yearly";
+export type SubscriptionStatus = "active" | "canceled" | "expired";
+export type InvoiceStatus = "paid" | "pending" | "refunded";
+export type UsageMetric = "bots" | "strategies" | "ai_analysis" | "backtests";
+
+export interface PlanLimits {
+  bots: number;
+  strategies: number;
+  aiAnalysis: number;
+  backtests: number;
+}
+
+export interface Plan {
+  id: PlanCode;
+  name: string;
+  tagline: string;
+  priceMonthly: number;
+  priceYearlyPerMonth: number;
+  highlight: boolean;
+  features: string[];
+  limits: PlanLimits;
+}
+
+export interface UsageBar {
+  metric: UsageMetric;
+  label: string;
+  used: number;
+  limit: number;
+  value: string;
+  width: string;
+}
+
+export interface CurrentSubscription {
+  planCode: PlanCode;
+  status: SubscriptionStatus;
+  billingCycle: BillingCycle;
+  unitPrice: number;
+  startedAt: string | null;
+  currentPeriodEnd: string | null;
+  canceledAt: string | null;
+}
+
+export interface Invoice {
+  id: number;
+  invoiceNo: string;
+  planCode: PlanCode;
+  item: string;
+  amount: number;
+  currency: string;
+  status: InvoiceStatus;
+  issuedAt: string | null;
+}
+
+export interface InvoiceDownload {
+  invoiceNo: string;
+  filename: string;
+  contentType: string;
+  contentBase64: string;
+  sizeBytes: number;
+}
+
+export interface ChangePlanPayload {
+  targetPlan: PlanCode;
+  billingCycle: BillingCycle;
+}

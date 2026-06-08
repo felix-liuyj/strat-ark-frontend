@@ -1,328 +1,101 @@
 import type { BadgeVariant } from "@/components/Badge";
+import type { AuditActorType, AuditCategory, AuditStatus } from "@/types/audit";
 
-/** 类别 / 结果对应的标签与徽标变体。 */
-export type CatKey = "live" | "risk" | "trade" | "bot" | "strategy" | "security" | "system" | "auth";
-export type ResKey = "ok" | "blocked" | "fail" | "pending";
-export type RoleKey = "admin" | "system" | "user";
-
-interface BadgeDef {
-  label: string;
-  variant: BadgeVariant;
-}
-
-/** category -> { label, badge variant } */
-export const CAT: Record<CatKey, BadgeDef> = {
-  live: { label: "audit.catLive", variant: "live" },
-  risk: { label: "audit.catRisk", variant: "warn" },
-  trade: { label: "audit.catTrade", variant: "dry" },
-  bot: { label: "audit.catBot", variant: "run" },
-  strategy: { label: "audit.catStrategy", variant: "neutral" },
-  security: { label: "audit.catSecurity", variant: "warn" },
-  system: { label: "audit.catSystem", variant: "neutral" },
-  auth: { label: "audit.catAuth", variant: "dry" },
+/** 类别枚举 → { i18n label key, 徽标变体 }（对齐后端 AuditCategory）。 */
+export const CAT: Record<AuditCategory, { label: string; variant: BadgeVariant }> = {
+  auth: { label: "audit.categoryAuth", variant: "dry" },
+  bot: { label: "audit.categoryBot", variant: "run" },
+  strategy: { label: "audit.categoryStrategy", variant: "neutral" },
+  signal: { label: "audit.categorySignal", variant: "dry" },
+  risk: { label: "audit.categoryRisk", variant: "warn" },
+  engine: { label: "audit.categoryEngine", variant: "neutral" },
+  exchange: { label: "audit.categoryExchange", variant: "dry" },
+  subscription: { label: "audit.categorySubscription", variant: "neutral" },
+  settings: { label: "audit.categorySettings", variant: "neutral" },
+  system: { label: "audit.categorySystem", variant: "neutral" },
 };
 
-/** result -> { label, badge variant } */
-export const RES: Record<ResKey, BadgeDef> = {
-  ok: { label: "audit.resOk", variant: "run" },
-  blocked: { label: "audit.resBlocked", variant: "live" },
-  fail: { label: "audit.resFail", variant: "live" },
-  pending: { label: "audit.resPending", variant: "warn" },
+/** 结果状态 → { i18n label key, 徽标变体 }（对齐后端 AuditStatus）。 */
+export const STATUS: Record<AuditStatus, { label: string; variant: BadgeVariant }> = {
+  success: { label: "audit.statusSuccess", variant: "run" },
+  failed: { label: "audit.statusFailed", variant: "live" },
 };
 
-/** actor -> [头像字符, 头像样式后缀] */
-export const AV: Record<string, [string, string]> = {
-  "Alex Chen": ["A", ""],
-  "Wei Zhang": ["W", ""],
-  "Mei Lin": ["M", ""],
-  system: ["S", "sys"],
-  "risk-engine": ["R", "sys"],
-  "api-bot": ["API", "api"],
+/** 角色（actorType）→ i18n label key。 */
+export const ROLE_LABELS: Record<AuditActorType, string> = {
+  admin: "audit.roleAdmin",
+  system: "audit.roleSystem",
+  user: "audit.roleUser",
 };
 
-/** meta 字段标签映射（值为 i18n key；代码值和原始审计值由渲染处原样展示）。 */
-export const META_LABELS: Record<string, string> = {
-  reason: "audit.metaReason",
-  rule: "audit.metaRule",
-  before: "audit.metaBefore",
-  after: "audit.metaAfter",
-  "2fa": "2FA",
-  request: "audit.metaRequestId",
-  action: "audit.metaAction",
-  bot: "audit.metaBot",
-  mode: "audit.metaMode",
-  strategy: "audit.metaStrategy",
-  exchange: "audit.metaExchange",
-  timeframe: "audit.metaTimeframe",
-  report: "audit.metaReport",
-  confidence: "audit.metaConfidence",
-  decision: "audit.metaDecision",
-  tokens: "audit.metaTokens",
-  latency: "audit.metaLatency",
-  size: "audit.metaSize",
-  pnl: "audit.metaPnl",
-  price: "audit.metaPrice",
-  field: "audit.metaField",
-  approval: "audit.metaApproval",
-  key: "audit.metaApiKey",
-  scope: "audit.metaScope",
-  provider: "audit.metaProvider",
-  device: "audit.metaDevice",
-  session: "audit.metaSession",
-  email: "audit.metaEmail",
-  service: "audit.metaService",
-  namespace: "audit.metaNamespace",
-  replicas: "audit.metaReplicas",
-  image: "audit.metaImage",
-  streak: "audit.metaStreak",
-  cooldown: "audit.metaCooldown",
-  equity: "audit.metaEquity",
-  bots: "audit.metaBot",
-  method: "audit.metaMethod",
-  attempts: "audit.metaAttempts",
-  stopped: "audit.metaStopped",
-  trigger: "audit.metaTrigger",
-  version: "audit.metaVersion",
-};
-
-export interface AuditEntry {
-  time: string;
-  actor: string;
-  role: RoleKey;
-  cat: CatKey;
-  action: string;
-  target: string;
-  result: ResKey;
-  ip: string;
-  meta: Record<string, string>;
-}
-
-/** [time, actor, role, cat, action, target, result, ip, meta{}] */
-export const ENTRIES: AuditEntry[] = [
-  {
-    time: "06-06 10:41:02",
-    actor: "Alex Chen",
-    role: "admin",
-    cat: "live",
-    action: "audit.actLiveMode",
-    target: "BTC Trend Bot",
-    result: "blocked",
-    ip: "103.86.21.7",
-    meta: { reason: "audit.mvUnrealizedOverLimit", rule: "daily_loss_limit", before: "dry_run", after: "live", "2fa": "verified", request: "req_9af31c2e" },
-  },
-  {
-    time: "06-06 10:38:55",
-    actor: "risk-engine",
-    role: "system",
-    cat: "risk",
-    action: "audit.actAutoBlockOrder",
-    target: "audit.tgtEthLong31",
-    result: "blocked",
-    ip: "10.0.4.12",
-    meta: { reason: "audit.mvExposureOverThreshold", rule: "max_position_size", action: "block_order", bot: "ETH Mean Rev", request: "req_71b0d4a9" },
-  },
-  {
-    time: "06-06 10:30:14",
-    actor: "Alex Chen",
-    role: "admin",
-    cat: "bot",
-    action: "audit.actStartBot",
-    target: "ETH Mean Rev",
-    result: "ok",
-    ip: "103.86.21.7",
-    meta: { mode: "dry_run", strategy: "RSI-BB v3", exchange: "Binance", timeframe: "5m", request: "req_44c1e8b0" },
-  },
-  {
-    time: "06-06 10:25:48",
-    actor: "system",
-    role: "system",
-    cat: "system",
-    action: "audit.actTaAnalysisDone",
-    target: "BTC/USDT · 1h",
-    result: "ok",
-    ip: "10.0.6.3",
-    meta: { report: "agent_rpt_5521", confidence: "0.72", decision: "watch", tokens: "18,420", latency: "9.4s" },
-  },
-  {
-    time: "06-06 10:12:03",
-    actor: "Wei Zhang",
-    role: "user",
-    cat: "trade",
-    action: "audit.actManualClose",
-    target: "audit.tgtSolShort",
-    result: "ok",
-    ip: "58.246.0.94",
-    meta: { size: "42 SOL", pnl: "+$184", price: "168.20", bot: "SOL Breakout", request: "req_22da90f1" },
-  },
-  {
-    time: "06-06 09:58:31",
-    actor: "Alex Chen",
-    role: "admin",
-    cat: "strategy",
-    action: "audit.actEditStrategyParams",
-    target: "TrendV1",
-    result: "pending",
-    ip: "103.86.21.7",
-    meta: { field: "stoploss", before: "-0.08", after: "-0.05", approval: "audit.mvNeedsReview", request: "req_8c0a17de" },
-  },
-  {
-    time: "06-06 09:42:10",
-    actor: "api-bot",
-    role: "user",
-    cat: "trade",
-    action: "audit.actApiPlaceOrder",
-    target: "audit.tgtBtcLong",
-    result: "ok",
-    ip: "203.0.113.45",
-    meta: { key: "sk_live_····a91f", size: "0.18 BTC", price: "67,420", scope: "read/write", request: "req_5fe2b813" },
-  },
-  {
-    time: "06-06 09:21:54",
-    actor: "Mei Lin",
-    role: "user",
-    cat: "auth",
-    action: "audit.actLoginGoogle",
-    target: "mei.lin@gmail.com",
-    result: "ok",
-    ip: "120.85.44.2",
-    meta: { provider: "Google", "2fa": "not_required", device: "macOS · Chrome", session: "sess_0b91" },
-  },
-  {
-    time: "06-06 09:05:22",
-    actor: "Alex Chen",
-    role: "admin",
-    cat: "security",
-    action: "audit.actBindThirdParty",
-    target: "GitHub @alexchen",
-    result: "ok",
-    ip: "103.86.21.7",
-    meta: { provider: "GitHub", scope: "identity", email: "alex.chen@gmail.com", request: "req_3a7c0992" },
-  },
-  {
-    time: "06-06 08:47:09",
-    actor: "Alex Chen",
-    role: "admin",
-    cat: "system",
-    action: "audit.actRestartService",
-    target: "freqtrade-orchestrator",
-    result: "ok",
-    ip: "10.0.0.2",
-    meta: { service: "freqtrade-orchestrator", namespace: "stratark-prod", replicas: "3/3", image: "2026.4.2", request: "req_ee14b7c0" },
-  },
-  {
-    time: "06-06 08:30:41",
-    actor: "risk-engine",
-    role: "system",
-    cat: "risk",
-    action: "audit.actStreakCooldown",
-    target: "SOL Breakout",
-    result: "ok",
-    ip: "10.0.4.12",
-    meta: { rule: "cooldown_period", streak: "audit.mvStreak3", cooldown: "6h", action: "pause_bot" },
-  },
-  {
-    time: "06-06 08:11:17",
-    actor: "Wei Zhang",
-    role: "user",
-    cat: "security",
-    action: "audit.actRevokeApiKey",
-    target: "Old Script",
-    result: "ok",
-    ip: "58.246.0.94",
-    meta: { key: "sk_live_····0b22", reason: "audit.mvUserRevoked", request: "req_9d22a4ff" },
-  },
-  {
-    time: "06-06 07:55:03",
-    actor: "Alex Chen",
-    role: "admin",
-    cat: "system",
-    action: "audit.actUpdateRiskRule",
-    target: "max_drawdown_limit",
-    result: "ok",
-    ip: "103.86.21.7",
-    meta: { field: "max_drawdown", before: "12%", after: "10%", scope: "account", request: "req_71aa0c34" },
-  },
-  {
-    time: "06-05 23:40:58",
-    actor: "system",
-    role: "system",
-    cat: "system",
-    action: "audit.actGenDailyReport",
-    target: "audit.tgtDailyReport",
-    result: "ok",
-    ip: "10.0.6.3",
-    meta: { report: "daily_2026_06_05", equity: "$248,512", pnl: "+2.84%", bots: "2 active" },
-  },
-  {
-    time: "06-05 22:18:30",
-    actor: "Mei Lin",
-    role: "user",
-    cat: "auth",
-    action: "audit.act2faFailed",
-    target: "mei.lin@gmail.com",
-    result: "fail",
-    ip: "120.85.44.2",
-    meta: { method: "TOTP", attempts: "2 / 5", device: "iPhone · App", session: "-" },
-  },
-  {
-    time: "06-05 21:02:14",
-    actor: "Alex Chen",
-    role: "admin",
-    cat: "bot",
-    action: "audit.actEmergencyStopAll",
-    target: "audit.tgtAllRunningBots",
-    result: "ok",
-    ip: "103.86.21.7",
-    meta: { scope: "all_bots", stopped: "3", trigger: "manual", request: "req_emg_0041" },
-  },
-  {
-    time: "06-05 19:33:47",
-    actor: "system",
-    role: "system",
-    cat: "system",
-    action: "audit.actTaApiScale",
-    target: "tradingagents-api",
-    result: "ok",
-    ip: "10.0.0.2",
-    meta: { service: "tradingagents-api", replicas: "audit.mvReplicas2To4", trigger: "queue_depth > 20", request: "auto_hpa" },
-  },
-  {
-    time: "06-05 18:05:09",
-    actor: "Wei Zhang",
-    role: "user",
-    cat: "strategy",
-    action: "audit.actApplyStrategy",
-    target: "audit.tgtRsiToEthMeanRev",
-    result: "ok",
-    ip: "58.246.0.94",
-    meta: { version: "v3", bot: "ETH Mean Rev", request: "req_2c80aa1b" },
-  },
-];
-
-/** 类别筛选 chip（与原型 #catChips 顺序一致；label 为 i18n key）。 */
-export const CAT_FILTERS: { key: string; label: string }[] = [
+/** 类别筛选 chip：第一项「全部」复用 common.all，其余对应 AuditCategory。 */
+export const CAT_FILTERS: { key: AuditCategory | "all"; label: string }[] = [
   { key: "all", label: "common.all" },
-  { key: "live", label: "audit.catLive" },
-  { key: "risk", label: "audit.catRisk" },
-  { key: "trade", label: "audit.catTrade" },
-  { key: "bot", label: "audit.catBot" },
-  { key: "strategy", label: "audit.catStrategy" },
-  { key: "security", label: "audit.filterSecurity" },
-  { key: "system", label: "audit.catSystem" },
-  { key: "auth", label: "audit.catAuth" },
+  { key: "auth", label: "audit.categoryAuth" },
+  { key: "bot", label: "audit.categoryBot" },
+  { key: "strategy", label: "audit.categoryStrategy" },
+  { key: "signal", label: "audit.categorySignal" },
+  { key: "risk", label: "audit.categoryRisk" },
+  { key: "engine", label: "audit.categoryEngine" },
+  { key: "exchange", label: "audit.categoryExchange" },
+  { key: "subscription", label: "audit.categorySubscription" },
+  { key: "settings", label: "audit.categorySettings" },
+  { key: "system", label: "audit.categorySystem" },
 ];
 
-/** 角色标签 i18n key（与原型三元判断一致；渲染处 t() 解析）。 */
-export function roleLabel(role: RoleKey): string {
-  return role === "admin" ? "audit.roleAdmin" : role === "system" ? "audit.roleSystem" : "audit.roleUser";
+/** 角色 Seg 选项：全部 / 管理员 / 系统 / 用户。value=null 表示不过滤。 */
+export const ROLE_FILTERS: { key: AuditActorType | null; label: string }[] = [
+  { key: null, label: "audit.roleAll" },
+  { key: "admin", label: "audit.roleAdmin" },
+  { key: "system", label: "audit.roleSystem" },
+  { key: "user", label: "audit.roleUser" },
+];
+
+/** 类别徽标变体（未知类别回退 neutral）。 */
+export function categoryBadge(category: string): { label: string; variant: BadgeVariant } {
+  return CAT[category as AuditCategory] ?? { label: category, variant: "neutral" };
 }
 
-/** 事件 ID（与原型 eid 推导一致）。 */
-export function eventId(i: number): string {
-  return "evt_" + (8421 - i).toString(16) + "f" + (i + 3);
+/** 结果徽标变体（未知状态回退 neutral 并原样展示）。 */
+export function statusBadge(status: string): { label: string; variant: BadgeVariant } {
+  return STATUS[status as AuditStatus] ?? { label: status, variant: "neutral" };
 }
 
-/** 链式签名哈希（与原型 sig 推导一致）。 */
-export function signatureHash(i: number): string {
-  return "sha256:" + (0xa3f0b1 + i * 7919).toString(16) + "…" + (0x9e + i).toString(16);
+/** 角色标签 key（未知角色原样展示）。 */
+export function roleLabel(actorType: string): string {
+  return ROLE_LABELS[actorType as AuditActorType] ?? actorType;
+}
+
+/** actorType → 头像样式后缀（system 走灰、user 走 api 暖色、admin/默认走品牌）。 */
+export function avatarClass(actorType: string): string {
+  if (actorType === "system") return "sys";
+  if (actorType === "user") return "api";
+  return "";
+}
+
+/** 取操作者名首字母（兜底 system 取 S、空名取 ?）。 */
+export function actorInitial(actor: string): string {
+  const trimmed = actor.trim();
+  return trimmed ? trimmed[0]!.toUpperCase() : "?";
+}
+
+/** createdAt ISO → 本地化「月-日 时:分:秒」；解析失败回退原串。 */
+export function auditTime(createdAt: string): string {
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return createdAt;
+  return date.toLocaleString([], {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  });
+}
+
+/** details 值转可展示字符串：对象 / 数组 JSON 化，原始量原样 String。 */
+export function detailValue(value: unknown): string {
+  if (value === null || value === undefined) return "-";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
 }

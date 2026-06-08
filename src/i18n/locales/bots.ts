@@ -35,9 +35,12 @@ export const dict = {
     /* 暂停 / 启动确认 */
     "bots.startBody": "将以模拟盘模式启动该机器人。",
     "bots.pauseBody": "将暂停该机器人，当前持仓保持不变，可随时恢复。",
+    "bots.restartBody": "将重启该机器人容器，当前持仓保持不变。",
     "bots.actionQuestion": "？",
     "bots.startedToast": "已启动 · 模拟盘",
     "bots.pausedToast": "已暂停",
+    "bots.restartedToast": "已重启",
+    "bots.restart": "重启",
     /* 风险声明 */
     "bots.riskNote":
       "每个机器人独立容器与配置，由平台统一编排。切换实盘需完成模拟盘验证、通过风控检查并确认风险声明。紧急停止按钮在机器人详情页固定展示。",
@@ -67,9 +70,12 @@ export const dict = {
     "bots.thPositions": "Positions",
     "bots.startBody": "Starts this bot in Dry-run paper-trading mode.",
     "bots.pauseBody": "Pauses this bot; open positions are unchanged and can resume anytime.",
+    "bots.restartBody": "Restarts this bot's container; open positions are unchanged.",
     "bots.actionQuestion": "?",
     "bots.startedToast": "Started · Dry-run",
     "bots.pausedToast": "Paused",
+    "bots.restartedToast": "Restarted",
+    "bots.restart": "Restart",
     "bots.riskNote":
       "Each bot runs in its own container and config, orchestrated by the platform. Switching to live requires a completed dry-run, passing risk checks and confirming the risk disclosure. The emergency-stop button is pinned on the bot detail page.",
   },

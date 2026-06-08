@@ -1,134 +1,44 @@
-import { Badge } from "@/components/Badge";
-import { Chips } from "@/components/Chips";
-import { SelectField, TextField } from "@/components/Field";
-import { useFlash } from "@/components/Flash";
-import { useT } from "@/i18n/i18n";
-import { SaveButton, TestButton } from "@/pages/engine-management/parts/ActionButtons";
+import { getEngineConnection, getEngineDeployment, updateEngineConnection, updateEngineDeployment } from "@/api/engine";
+import { ConfigForm } from "@/pages/engine-management/parts/ConfigForm";
+import { TestConnectionButton } from "@/pages/engine-management/parts/ActionButtons";
+import { TRADINGAGENTS_CONNECTION_FIELDS, TRADINGAGENTS_DEPLOYMENT_FIELDS } from "@/pages/engine-management/data";
 
-const AGENT_KEYS = [
-  "engine.agentNameMarket",
-  "engine.agentNameTechnical",
-  "engine.agentNameSentiment",
-  "engine.agentNameBull",
-  "engine.agentNameBear",
-  "engine.agentNameTrader",
-  "engine.agentNameRisk",
-  "engine.agentNamePortfolio",
-];
+const KIND = "tradingagents" as const;
 
-/** TradingAgents · 连接设置（设计稿 eng-view[data-view=connect]）。 */
-export function TradingAgentsConnect() {
-  const endpoint = useFlash();
-  const gateway = useFlash();
-  const t = useT();
+/** 部署 config 内若含 replicas，则同步到主记录 replicasDesired。 */
+function deploymentReplicas(config: Record<string, unknown>): number | null {
+  const value = Number(config.replicas);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** TradingAgents · 连接设置（getEngineConnection / updateEngineConnection）。 */
+export function TradingAgentsConnect({ onChanged }: { onChanged?: () => void }) {
   return (
-    <>
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("engine.serviceEndpoint")}</h3>
-          <Badge variant="run" height={22}>
-            {t("status.connected")}
-          </Badge>
-        </div>
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.serviceUrl")} value="https://engines.internal.stratark.local/tradingagents" />
-          <TextField label={t("engine.redisUrl")} value="redis://stratark-redis.internal:6379/2" />
-          <TextField label={t("engine.vectorStore")} value="postgres://pgvector.internal:5432/agents" />
-          <TextField label={t("engine.marketFeed")} value="wss://market-feed.internal:7000" />
-          <TextField label={t("engine.timeout")} value="60" />
-        </div>
-        <div className="op-actions" style={{ marginTop: 16 }}>
-          <TestButton label="engine.testDeps" testLabel="engine.depsAllOk" flash={endpoint.flash} />
-          <SaveButton label="engine.saveConnection" flash={endpoint.flash} />
-          {endpoint.node}
-        </div>
-      </div>
-
-      <div className="panel card">
-        <div className="card-head">
-          <h3>{t("engine.modelGateway")}</h3>
-          <Badge variant="run" height={22}>
-            {t("status.connected")}
-          </Badge>
-        </div>
-        <p className="tiny muted" style={{ marginBottom: 16 }}>
-          {t("engine.taGatewayDesc")}
-        </p>
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <SelectField label={t("engine.provider")} options={["Anthropic", "OpenAI", t("engine.localSelfHosted")]} selected={0} />
-          <SelectField label={t("engine.analysisModel")} options={[t("engine.claudeSonnetRec"), "claude-opus", "gpt-4o"]} selected={0} />
-          <TextField full label={t("engine.gatewayEndpoint")} value="https://api.anthropic.com" />
-          <TextField full password label={t("engine.apiKey")} value="" />
-        </div>
-        <div className="op-actions" style={{ marginTop: 16 }}>
-          <TestButton label="engine.testGateway" testLabel="142ms" flash={gateway.flash} />
-          <SaveButton label="engine.saveGateway" flash={gateway.flash} />
-          {gateway.node}
-        </div>
-      </div>
-    </>
+    <ConfigForm
+      load={() => getEngineConnection(KIND).then((res) => res.config)}
+      save={(config) => updateEngineConnection(KIND, { config })}
+      fields={TRADINGAGENTS_CONNECTION_FIELDS}
+      titleKey="engine.serviceEndpoint"
+      descKey="engine.taGatewayDesc"
+      saveLabelKey="engine.saveConnection"
+      savedToastKey="engine.connSavedToast"
+      onSaved={onChanged}
+      extraActions={<TestConnectionButton kind={KIND} labelKey="engine.testDeps" />}
+    />
   );
 }
 
-/** TradingAgents · 编辑配置（设计稿 eng-view[data-view=config]）。 */
-export function TradingAgentsConfig() {
-  const { flash, node } = useFlash();
-  const t = useT();
+/** TradingAgents · 编辑部署配置（getEngineDeployment / updateEngineDeployment）。 */
+export function TradingAgentsConfig({ onChanged }: { onChanged?: () => void }) {
   return (
-    <>
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("engine.serviceRuntime")}</h3>
-          <span className="tiny muted">{t("engine.configReloadHint")}</span>
-        </div>
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <TextField full label={t("engine.serviceVersion")} value="tradingagents-api 2026.4.0" />
-          <TextField label={t("engine.serviceProfile")} value="prod" />
-          <TextField label={t("engine.concPerService")} value="8" />
-          <TextField label={t("engine.timeout")} value="60" />
-          <SelectField label={t("engine.logLevel")} options={["DEBUG", "INFO", "WARNING", "ERROR"]} selected={1} />
-          <TextField label={t("engine.retries")} value="2" />
-        </div>
-      </div>
-
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("engine.inference")}</h3>
-        </div>
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-          <TextField label={t("engine.temperature")} value="0.3" />
-          <TextField label={t("engine.maxTokens")} value="4096" />
-          <TextField label={t("engine.topP")} value="0.9" />
-          <TextField label={t("engine.monthlyTokenQuota")} value="10M" />
-          <TextField label={t("engine.perAnalysisTimeout")} value="45" />
-          <SelectField label={t("engine.promptTemplate")} options={[t("engine.promptFull"), t("engine.promptTechnical"), t("engine.promptBacktest")]} selected={0} />
-        </div>
-      </div>
-
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("engine.enabledAgents")}</h3>
-          <span className="tiny muted">{t("engine.clickToToggle")}</span>
-        </div>
-        <Chips multi items={AGENT_KEYS.map((key) => t(key))} />
-      </div>
-
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("engine.queueGuards")}</h3>
-        </div>
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
-          <TextField label={t("engine.maxQueueDepth")} value="20" />
-          <TextField label={t("engine.rejectPolicy")} value="delay-new-requests" />
-          <TextField label={t("engine.degradeThreshold")} value="200ms" />
-        </div>
-      </div>
-
-      <div className="op-actions">
-        <SaveButton label="common.saveConfig" flash={flash} />
-        <button className="btn btn-ghost btn-sm">{t("common.reset")}</button>
-        {node}
-      </div>
-    </>
+    <ConfigForm
+      load={() => getEngineDeployment(KIND).then((res) => res.config)}
+      save={(config) => updateEngineDeployment(KIND, { config, replicasDesired: deploymentReplicas(config) })}
+      fields={TRADINGAGENTS_DEPLOYMENT_FIELDS}
+      titleKey="engine.serviceRuntime"
+      saveLabelKey="common.saveConfig"
+      savedToastKey="engine.configSavedToast"
+      onSaved={onChanged}
+    />
   );
 }

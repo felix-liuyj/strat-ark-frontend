@@ -85,6 +85,16 @@ export const dict = {
     "botWizard.riskSummaryVal": "日亏 3% · 回撤 10% · 杠杆 3x",
     "botWizard.ackPrefix": "我已阅读并理解：加密资产交易具有较高风险，本平台不构成投资建议、不保证收益。当前以",
     "botWizard.ackSuffix": "创建，切换实盘需另行通过风控检查与二次确认。",
+    /* 选择项加载 / 空态 / 校验 / 提交反馈 */
+    "botWizard.selectExchangePlaceholder": "选择交易所账户",
+    "botWizard.noExchanges": "暂无交易所账户",
+    "botWizard.noStrategies": "暂无可用策略",
+    "botWizard.errExchangeRequired": "请选择交易所账户",
+    "botWizard.errStrategyRequired": "请选择策略",
+    "botWizard.errPairsRequired": "请至少选择一个交易对",
+    "botWizard.errAckRequired": "请先勾选风险确认",
+    "botWizard.createdToast": "机器人已创建",
+    "botWizard.creating": "创建中…",
   },
   en: {
     "botWizard.title": "Create Bot",
@@ -163,5 +173,14 @@ export const dict = {
       "I have read and understand: crypto trading carries significant risk, and this platform is not investment advice and does not guarantee returns. Currently in ",
     "botWizard.ackSuffix":
       "Created, switching to live still requires passing risk checks and a second confirmation.",
+    "botWizard.selectExchangePlaceholder": "Select exchange account",
+    "botWizard.noExchanges": "No exchange accounts",
+    "botWizard.noStrategies": "No strategies available",
+    "botWizard.errExchangeRequired": "Please select an exchange account",
+    "botWizard.errStrategyRequired": "Please select a strategy",
+    "botWizard.errPairsRequired": "Please select at least one trading pair",
+    "botWizard.errAckRequired": "Please acknowledge the risk first",
+    "botWizard.createdToast": "Bot created",
+    "botWizard.creating": "Creating…",
   },
 } as const;

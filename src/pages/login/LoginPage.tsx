@@ -1,10 +1,19 @@
-import { useRef, useState, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
-import { ACCOUNTS, accountTagline, switchAccount } from "@/auth/auth";
+import { useAuth } from "@/auth/auth";
+import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import "@/pages/login/login.css";
+
+/** 演示账号（与后端 scripts/seed.py 种子一致，密码统一为演示口令）。 */
+const DEMO_PASSWORD = "strategy123";
+const DEMO_LOGINS: { email: string; name: string; taglineKey: string }[] = [
+  { email: "alex@stratark.io", name: "Alex Chen", taglineKey: "account.tagline.admin" },
+  { email: "wei@stratark.io", name: "Wei Zhang", taglineKey: "account.tagline.free" },
+  { email: "lin@stratark.io", name: "Lin Yu", taglineKey: "account.tagline.pro" },
+];
 
 function ArrowLeftIcon() {
   return (
@@ -31,11 +40,36 @@ export function LoginPage() {
   const rootRef = useRef<HTMLDivElement>(null);
   const curveRef = useRef<SVGPathElement>(null);
   const [showPw, setShowPw] = useState(false);
+  const [email, setEmail] = useState("alex@stratark.io");
+  const [password, setPassword] = useState(DEMO_PASSWORD);
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const t = useT();
-  const loginAs = (id: string) => {
-    switchAccount(id);
-    navigate("/dashboard");
+  const ui = useUI();
+  const { login } = useAuth();
+
+  const signIn = async (emailValue: string, passwordValue: string) => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await login({ email: emailValue, password: passwordValue });
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      ui.toast(err instanceof Error ? err.message : t("login.failed"), "danger");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void signIn(email, password);
+  };
+
+  const loginAs = (demoEmail: string) => {
+    setEmail(demoEmail);
+    setPassword(DEMO_PASSWORD);
+    void signIn(demoEmail, DEMO_PASSWORD);
   };
 
   useGSAP(
@@ -186,7 +220,7 @@ export function LoginPage() {
               {t("login.emailLogin")}
             </div>
 
-            <form onSubmit={(e) => e.preventDefault()}>
+            <form onSubmit={onSubmit}>
               <div className="field" data-lf>
                 <label>{t("login.email")}</label>
                 <div className="inp">
@@ -194,7 +228,13 @@ export function LoginPage() {
                     <rect x="3" y="5" width="18" height="14" rx="2" />
                     <path d="m3 7 9 6 9-6" />
                   </svg>
-                  <input type="email" placeholder="you@example.com" defaultValue="alex@stratark.io" />
+                  <input
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                  />
                 </div>
               </div>
               <div className="field" data-lf>
@@ -208,7 +248,9 @@ export function LoginPage() {
                     type={showPw ? "text" : "password"}
                     id="pw"
                     placeholder="••••••••"
-                    defaultValue="strategy123"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                   />
                   <span className="eye" id="eye" aria-label={t("a11y.togglePassword")} onClick={() => setShowPw((v) => !v)}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
@@ -224,10 +266,10 @@ export function LoginPage() {
                 </label>
                 <a href="#">{t("login.forgot")}</a>
               </div>
-              <Link className="btn btn-primary" to="/dashboard" data-lf style={{ width: "100%" }}>
-                {t("login.submit")}
+              <button type="submit" className="btn btn-primary" data-lf style={{ width: "100%" }} disabled={submitting}>
+                {submitting ? t("login.submitting") : t("login.submit")}
                 <ArrowRightIcon />
-              </Link>
+              </button>
             </form>
 
             <div className="lo-foot" data-lf>
@@ -237,12 +279,12 @@ export function LoginPage() {
             <div className="lo-demo" data-lf>
               <div className="lo-demo-t">{t("login.demoAccounts")}</div>
               <div className="lo-demo-grid">
-                {ACCOUNTS.map((a) => (
-                  <button key={a.id} type="button" className="lo-demo-btn" onClick={() => loginAs(a.id)}>
-                    <span className="lo-demo-av">{a.letter}</span>
+                {DEMO_LOGINS.map((a) => (
+                  <button key={a.email} type="button" className="lo-demo-btn" disabled={submitting} onClick={() => loginAs(a.email)}>
+                    <span className="lo-demo-av">{a.name.charAt(0)}</span>
                     <span className="lo-demo-meta">
                       <b>{a.name}</b>
-                      <small>{t(accountTagline(a))}</small>
+                      <small>{t(a.taglineKey)}</small>
                     </span>
                   </button>
                 ))}

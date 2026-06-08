@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/components/Badge";
+import { Badge, type BadgeVariant } from "@/components/Badge";
 import { useFlash } from "@/components/Flash";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import type { Tone } from "@/ui/icons";
+import { executeEngineOp } from "@/api/engine";
 import { HealthCheckButton } from "@/pages/engine-management/parts/ActionButtons";
+import type { EngineKind } from "@/types/engine";
 
 export interface EngineFact {
   k: string;
@@ -12,19 +14,31 @@ export interface EngineFact {
   pos?: boolean;
 }
 
+/* 运行时状态 → Badge 变体 + 状态文案 key。 */
+const RUNTIME_BADGE: Record<string, { variant: BadgeVariant; key: string }> = {
+  running: { variant: "run", key: "engine.status.runningHealthy" },
+  degraded: { variant: "warn", key: "engine.status.degraded" },
+  stopped: { variant: "neutral", key: "engine.status.stopped" },
+  deploying: { variant: "dry", key: "engine.status.syncing" },
+};
+
 export interface EngineHeaderProps {
+  kind: EngineKind;
   logo: { background: string; color: string; icon: ReactNode };
   name: string;
   sub: string;
-  statusText: string;
+  /** 运行时状态（来自监控 runtimeStatus）。 */
+  runtimeStatus: string;
   statusTiny: string;
   facts: EngineFact[];
-  testLabel: string;
   engineLabel: string;
   connectView: ReactNode;
   configView: ReactNode;
   advancedView: ReactNode;
-  estop: { title: string; body: string; okText: string; toast: string };
+  /** 紧急停机弹窗文案。 */
+  estop: { title: string; body: string };
+  /** 运维 / 配置变更后刷新监控。 */
+  onChanged?: () => void;
 }
 
 /** 引擎服务头：logo / 名称 / 状态 / 关键指标 + 操作区（健康检查、连接/配置/高级模态、紧急停机）。 */
@@ -32,6 +46,7 @@ export function EngineHeader(props: EngineHeaderProps) {
   const ui = useUI();
   const t = useT();
   const { flash, node } = useFlash();
+  const badge = RUNTIME_BADGE[props.runtimeStatus] ?? RUNTIME_BADGE.running;
 
   const openModal = (view: ReactNode, title: string, tone: Tone) =>
     ui.modal({
@@ -41,6 +56,24 @@ export function EngineHeader(props: EngineHeaderProps) {
       size: "lg",
       content: <div className="eng-modal">{view}</div>,
       buttons: [{ label: t("common.close"), primary: true }],
+    });
+
+  /** 紧急停机：二次强确认后调真实 emergency_stop 运维操作。 */
+  const onEmergencyStop = () =>
+    ui.confirm({
+      title: t(props.estop.title),
+      subtitle: t(props.engineLabel),
+      body: t(props.estop.body),
+      okText: t("engine.estopBtn"),
+      danger: true,
+      onConfirm: () => {
+        executeEngineOp(props.kind, { opType: "emergency_stop" })
+          .then((op) => {
+            ui.toast(op.message, "danger");
+            props.onChanged?.();
+          })
+          .catch((err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger"));
+      },
     });
 
   return (
@@ -53,8 +86,8 @@ export function EngineHeader(props: EngineHeaderProps) {
           <div className="eng-name">{props.name}</div>
           <div className="eng-sub">{props.sub}</div>
           <div style={{ marginTop: 8 }}>
-            <Badge variant="run" height={24}>
-              {t(props.statusText)}
+            <Badge variant={badge.variant} height={24}>
+              {t(badge.key)}
             </Badge>{" "}
             <span className="tiny muted" style={{ marginLeft: 6 }}>
               {t(props.statusTiny)}
@@ -72,7 +105,7 @@ export function EngineHeader(props: EngineHeaderProps) {
       </div>
 
       <div className="eng-actions">
-        <HealthCheckButton testLabel={props.testLabel} flash={flash} />
+        <HealthCheckButton kind={props.kind} flash={flash} />
         <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.connectView, "engine.modalConnect", "brand")}>
           {t("engine.connectBtn")}
         </button>
@@ -84,18 +117,7 @@ export function EngineHeader(props: EngineHeaderProps) {
         </button>
         {node}
         <div style={{ flex: 1 }} />
-        <button
-          className="btn btn-danger btn-sm"
-          onClick={() =>
-            ui.confirm({
-              title: t(props.estop.title),
-              body: t(props.estop.body),
-              okText: t(props.estop.okText),
-              danger: true,
-              toast: t(props.estop.toast),
-            })
-          }
-        >
+        <button className="btn btn-danger btn-sm" onClick={onEmergencyStop}>
           {t("engine.estopBtn")}
         </button>
       </div>

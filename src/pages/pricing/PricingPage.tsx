@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
+import { useApi } from "@/hooks/useApi";
 import { useT } from "@/i18n/i18n";
 import { useAuth } from "@/auth/auth";
 import { useSubscription } from "@/subscription/useSubscription";
-import { PLANS, PLAN_ORDER, type PlanDef } from "@/subscription/plans";
+import { PLAN_ORDER } from "@/subscription/plans";
+import { listPlans } from "@/api/subscription";
+import type { Plan } from "@/types/subscription";
 import "@/pages/pricing/pricing.css";
 
 type Billing = "monthly" | "yearly";
@@ -25,10 +28,11 @@ function ArrowRightIcon() {
   );
 }
 
-function PriceCard({ plan, billing }: { plan: PlanDef; billing: Billing }) {
+function PriceCard({ plan, billing }: { plan: Plan; billing: Billing }) {
   const t = useT();
   const { user } = useAuth();
   const { changeTo } = useSubscription();
+  if (!user) return null;
   const isCurrent = plan.id === user.plan;
   const isUp = PLAN_ORDER[plan.id] > PLAN_ORDER[user.plan];
   const perMonth = billing === "yearly" ? plan.priceYearlyPerMonth : plan.priceMonthly;
@@ -61,7 +65,7 @@ function PriceCard({ plan, billing }: { plan: PlanDef; billing: Billing }) {
       <button
         className={`btn ${isCurrent ? "btn-ghost" : isUp ? "btn-primary" : "btn-ghost"} pc-cta`}
         disabled={isCurrent}
-        onClick={() => changeTo(plan.id)}
+        onClick={() => changeTo(plan.id, billing)}
       >
         {ctaLabel}
         {!isCurrent && isUp && <span className="arr"><ArrowRightIcon /></span>}
@@ -80,12 +84,14 @@ function PriceCard({ plan, billing }: { plan: PlanDef; billing: Billing }) {
   );
 }
 
-/** 订阅定价页：Free / Pro / Team 三套餐 + 月/年切换 + 升级/降级（模拟）。 */
+/** 订阅定价页：套餐取自 /plans，月/年切换 + 升级/降级（经 useSubscription）。 */
 export function PricingPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
   const [billing, setBilling] = useState<Billing>("monthly");
+  const { data: plans, loading, error } = useApi<Plan[]>(() => listPlans(), []);
+  const orderedPlans = [...(plans ?? [])].sort((a, b) => PLAN_ORDER[a.id] - PLAN_ORDER[b.id]);
 
   return (
     <>
@@ -101,11 +107,23 @@ export function PricingPage() {
             </button>
           </div>
         </div>
-        <div className="pricing-grid" data-rise data-order={1}>
-          {PLANS.map((p) => (
-            <PriceCard key={p.id} plan={p} billing={billing} />
-          ))}
-        </div>
+        {loading && (
+          <div className="panel panel-pad" data-rise data-order={1}>
+            {t("common.loading")}
+          </div>
+        )}
+        {error && !loading && (
+          <div className="panel panel-pad neg" data-rise data-order={1}>
+            {error}
+          </div>
+        )}
+        {plans && !loading && (
+          <div className="pricing-grid" data-rise data-order={1}>
+            {orderedPlans.map((p) => (
+              <PriceCard key={p.id} plan={p} billing={billing} />
+            ))}
+          </div>
+        )}
         <div className="risk-strip pricing-risk" data-rise data-order={2}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
             <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />

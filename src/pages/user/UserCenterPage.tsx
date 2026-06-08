@@ -1,19 +1,47 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
+import { useApi } from "@/hooks/useApi";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import { accountTagline, useAuth } from "@/auth/auth";
-import { planById, usageForPlan } from "@/subscription/plans";
+import { planById } from "@/subscription/plans";
 import { useSubscription } from "@/subscription/useSubscription";
+import {
+  createApiKey,
+  getTwoFactor,
+  listApiKeys,
+  listOAuthBindings,
+  listSessions,
+  bindOAuth,
+  logoutAllSessions,
+  logoutSession,
+  revokeApiKey,
+  unbindOAuth,
+  updateTwoFactor,
+} from "@/api/user";
+import { updateProfile } from "@/api/auth";
+import { getSubscription, getUsage, listInvoices } from "@/api/subscription";
+import type {
+  ApiKey,
+  ApiKeyCreatePayload,
+  ApiKeyPermission,
+  OAuthBinding,
+  OAuthProvider,
+  TwoFactor,
+  UserSession,
+} from "@/types/user";
+import type { CurrentSubscription, Invoice, UsageBar } from "@/types/subscription";
 import { Badge } from "@/components/Badge";
 import { Meter } from "@/components/Meter";
 import { Switch } from "@/components/Switch";
 import { Ptabs } from "@/components/Ptabs";
 import type { PtabItem } from "@/components/Ptabs";
-import { API_KEYS, OAUTH_PROVIDERS, SESSIONS, type ApiKeyRow } from "@/pages/user/data";
+import { PROVIDER_ICONS, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_UNBOUND_KEY, SessionIcon } from "@/pages/user/data";
 import "@/pages/user/user.css";
+
+type Translate = (key: string) => string;
 
 const CheckIcon = () => (
   <svg width="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
@@ -21,27 +49,49 @@ const CheckIcon = () => (
   </svg>
 );
 
-/** 会话设备图标（内嵌 SVG，替换设计稿 emoji）。 */
-const SessIcon = ({ kind }: { kind: string }) => (
-  <svg width="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-    {kind === "mobile" ? (
-      <>
-        <rect x="7" y="2" width="10" height="20" rx="2" />
-        <path d="M11 18h2" />
-      </>
-    ) : (
-      <>
-        <rect x="2" y="3" width="20" height="14" rx="2" />
-        <path d="M8 21h8M12 17v4" />
-      </>
-    )}
-  </svg>
-);
+/** ISO 时间转紧凑展示（YYYY-MM-DD HH:mm）；空值返回回退文案。 */
+function formatWhen(value: string | null, fallback: string): string {
+  if (!value) return fallback;
+  const compact = value.slice(0, 16).replace("T", " ");
+  return compact || value;
+}
+
+/** 金额格式化（订阅 / 账单复用），保留两位小数并带货币符号。 */
+function formatAmount(amount: number, currency: string): string {
+  const sign = currency === "USD" || currency === "usd" ? "$" : `${currency} `;
+  return `${sign}${amount.toFixed(2)}`;
+}
+
+const fail = (ui: ReturnType<typeof useUI>, err: unknown) =>
+  ui.toast(err instanceof Error ? err.message : String(err), "danger");
+
+/* ============================ Profile ============================ */
+
+interface ProfileDraft {
+  displayName: string;
+  avatarUrl: string;
+}
 
 function ProfilePanel() {
   const ui = useUI();
   const t = useT();
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
+  if (!user) return null;
+  const draft: ProfileDraft = { displayName: user.name, avatarUrl: user.avatarUrl ?? "" };
+
+  const save = () => {
+    if (!draft.displayName.trim()) {
+      ui.toast(t("user.displayNameRequired"), "warn");
+      return;
+    }
+    updateProfile({ displayName: draft.displayName.trim(), avatarUrl: draft.avatarUrl.trim() || null })
+      .then(async () => {
+        await refreshProfile();
+        ui.toast(t("user.profileSaved"), "ok");
+      })
+      .catch((err) => fail(ui, err));
+  };
+
   return (
     <div className="panel card" key={user.id}>
       <div className="card-head">
@@ -49,28 +99,32 @@ function ProfilePanel() {
       </div>
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <div className="fg">
-          <label>{t("user.username")}</label>
-          <input defaultValue={user.name} />
-        </div>
-        <div className="fg">
           <label>{t("user.displayName")}</label>
-          <input defaultValue={user.name.split(" ")[0].toLowerCase()} />
+          <input
+            defaultValue={draft.displayName}
+            placeholder={t("user.displayNamePlaceholder")}
+            onChange={(e) => {
+              draft.displayName = e.target.value;
+            }}
+          />
         </div>
         <div className="fg">
           <label>{t("user.email")}</label>
-          <input defaultValue={user.email} />
-        </div>
-        <div className="fg">
-          <label>{t("user.phone")}</label>
-          <input defaultValue="+86 ····8821" />
+          <input defaultValue={user.email} disabled />
         </div>
         <div className="fg" style={{ gridColumn: "1/-1" }}>
-          <label>{t("user.bio")}</label>
-          <input defaultValue={t("user.bioValue")} />
+          <label>{t("user.avatarUrl")}</label>
+          <input
+            defaultValue={draft.avatarUrl}
+            placeholder={t("user.avatarUrlPlaceholder")}
+            onChange={(e) => {
+              draft.avatarUrl = e.target.value;
+            }}
+          />
         </div>
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
-        <button className="btn btn-primary btn-sm" onClick={() => ui.toast(t("user.profileSaved"), "ok")}>
+        <button className="btn btn-primary btn-sm" onClick={save}>
           {t("common.save")}
         </button>
         <button className="btn btn-ghost btn-sm">{t("common.cancel")}</button>
@@ -79,71 +133,162 @@ function ProfilePanel() {
   );
 }
 
-/** 第三方账号绑定行（对应设计稿 .oa-row）。绑定/解绑切换，解绑前二次确认。 */
-function OAuthRow({ index }: { index: number }) {
+/* ============================ 两步验证 ============================ */
+
+function TwoFactorCard() {
   const ui = useUI();
   const t = useT();
-  const base = OAUTH_PROVIDERS[index];
-  const [bound, setBound] = useState(base.bound);
-  const [justBound, setJustBound] = useState(false);
+  const { data, loading, error, refetch } = useApi<TwoFactor>(() => getTwoFactor(), []);
+
+  const apply = (patch: Partial<TwoFactor>) => {
+    if (!data) return;
+    const next = { totpEnabled: data.totpEnabled, requireForLiveActions: data.requireForLiveActions, ...patch };
+    updateTwoFactor(next)
+      .then(() => {
+        ui.toast(t("user.twoFactorUpdated"), "ok");
+        refetch();
+      })
+      .catch((err) => fail(ui, err));
+  };
+
+  return (
+    <div className="panel card" style={{ marginBottom: 16 }}>
+      <div className="card-head">
+        <h3>{t("user.twoFactorSection")} · 2FA</h3>
+      </div>
+      {loading && <div className="tiny muted">{t("common.loading")}</div>}
+      {error && !loading && <div className="tiny neg">{error}</div>}
+      {data && !loading && (
+        <>
+          <div className="set-row">
+            <div className="sr-main">
+              <div className="sr-t">{t("user.totp")}</div>
+              <div className="sr-d">{t("user.totpDesc")}</div>
+            </div>
+            <Switch
+              aria-label={t("user.totp")}
+              checked={data.totpEnabled}
+              onChange={(on) => apply({ totpEnabled: on })}
+            />
+          </div>
+          <div className="set-row">
+            <div className="sr-main">
+              <div className="sr-t">{t("user.require2fa")}</div>
+              <div className="sr-d">{t("user.require2faDesc")}</div>
+            </div>
+            <Switch
+              aria-label={t("user.require2fa")}
+              checked={data.requireForLiveActions}
+              onChange={(on) => apply({ requireForLiveActions: on })}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ============================ 第三方账号绑定 ============================ */
+
+function OAuthRow({ binding, onChanged }: { binding: OAuthBinding; onChanged: () => void }) {
+  const ui = useUI();
+  const t = useT();
+  const provider = binding.provider as OAuthProvider;
+  const label = PROVIDER_LABELS[provider] ?? provider;
 
   const doBind = () => {
-    setBound(true);
-    setJustBound(true);
-    ui.toast(`${base.name} ${t("user.linkedToast")}`, "ok");
-  };
-  const doUnbind = () => {
-    setBound(false);
-    setJustBound(false);
-    ui.toast(`${base.name} ${t("user.unlinkedToast")}`, "danger");
+    bindOAuth({ provider })
+      .then(() => {
+        ui.toast(`${label} ${t("user.linkedToast")}`, "ok");
+        onChanged();
+      })
+      .catch((err) => fail(ui, err));
   };
 
   const onToggle = () => {
-    if (bound) {
+    if (binding.bound) {
       ui.confirm({
-        title: `${t("user.unlink")} ${base.name} ${t("user.accountQ")}`,
-        body: `${t("user.unlinkBodyPre")} ${base.name} ${t("user.unlinkBodySuf")}`,
+        title: `${t("user.unlink")} ${label} ${t("user.accountQ")}`,
+        body: `${t("user.unlinkBodyPre")} ${label} ${t("user.unlinkBodySuf")}`,
         okText: t("user.unlink"),
         danger: true,
-        onConfirm: doUnbind,
+        onConfirm: () => {
+          unbindOAuth(provider)
+            .then(() => {
+              ui.toast(`${label} ${t("user.unlinkedToast")}`, "danger");
+              onChanged();
+            })
+            .catch((err) => fail(ui, err));
+        },
       });
     } else {
       doBind();
     }
   };
 
-  const detailNode = !bound
-    ? t("user.notLinked")
-    : justBound
-      ? `${t("user.justLinkedPre")} ${base.name} ${t("user.oneClickSignIn")}`
-      : (bound ? t(base.detail) : t(base.unboundDetail));
+  const detail = binding.bound
+    ? binding.accountLabel
+      ? `${binding.accountLabel} · ${t("user.linkedOn")} ${formatWhen(binding.linkedAt, "")}`.trim()
+      : t("user.linkedNoLabel")
+    : t(PROVIDER_UNBOUND_KEY[provider] ?? "user.notLinked");
 
   return (
-    <div className="oa-row" data-provider={base.name}>
-      <span className="oa-ic">{base.icon}</span>
+    <div className="oa-row" data-provider={label}>
+      <span className="oa-ic">{PROVIDER_ICONS[provider]}</span>
       <div className="oa-main">
         <div className="oa-t">
-          {base.name}
-          {bound && (
+          {label}
+          {binding.bound && (
             <Badge variant="run" height={20}>
               {t("user.linked")}
             </Badge>
           )}
         </div>
-        <div className="oa-d">{detailNode}</div>
+        <div className="oa-d">{detail}</div>
       </div>
-      <button className={`mini-btn ${bound ? "no" : "ok"} oa-toggle`} onClick={onToggle}>
-        {bound ? t("user.unlink") : t("user.link")}
+      <button className={`mini-btn ${binding.bound ? "no" : "ok"} oa-toggle`} onClick={onToggle}>
+        {binding.bound ? t("user.unlink") : t("user.link")}
       </button>
     </div>
   );
 }
 
-/** 活跃会话面板（含「退出全部」与单会话退出）。 */
+function ConnectedAccountsCard() {
+  const t = useT();
+  const { data, loading, error, refetch } = useApi<OAuthBinding[]>(() => listOAuthBindings(), []);
+  const byProvider = new Map((data ?? []).map((b) => [b.provider, b]));
+  const ordered = PROVIDER_ORDER.map((p) => byProvider.get(p)).filter((b): b is OAuthBinding => !!b);
+
+  return (
+    <div className="panel card" style={{ marginBottom: 16 }}>
+      <div className="card-head">
+        <h3>{t("user.connectedAccountsSection")} · Connected Accounts</h3>
+      </div>
+      <p className="tiny muted" style={{ marginBottom: 8 }}>
+        {t("user.connectedAccountsDesc")}
+      </p>
+      {loading && <div className="tiny muted">{t("common.loading")}</div>}
+      {error && !loading && <div className="tiny neg">{error}</div>}
+      {!loading && !error && (
+        <div id="oauthList">
+          {ordered.length === 0 ? (
+            <div className="tiny muted">{t("common.empty")}</div>
+          ) : (
+            ordered.map((b) => <OAuthRow key={b.provider} binding={b} onChanged={refetch} />)
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================ 活跃会话 ============================ */
+
 function SessionsCard() {
   const ui = useUI();
   const t = useT();
-  const [exited, setExited] = useState<Record<string, boolean>>({});
+  const { data, loading, error, refetch } = useApi<UserSession[]>(() => listSessions(), []);
+  const sessions = data ?? [];
 
   const logoutAll = () => {
     ui.confirm({
@@ -151,19 +296,30 @@ function SessionsCard() {
       body: t("user.signOutAllBody"),
       okText: t("user.signOutAll"),
       danger: true,
-      toast: t("user.signedOutAll"),
+      onConfirm: () => {
+        logoutAllSessions()
+          .then(() => {
+            ui.toast(t("user.signedOutAll"), "danger");
+            refetch();
+          })
+          .catch((err) => fail(ui, err));
+      },
     });
   };
 
-  const logoutOne = (id: string, label: string) => {
+  const logoutOne = (s: UserSession) => {
     ui.confirm({
       title: t("user.signOutOneQ"),
-      body: `${t("user.signOutPre")} “${label}”，${t("user.signOutOneSuf")}`,
+      body: `${t("user.signOutPre")} “${s.device}”，${t("user.signOutOneSuf")}`,
       okText: t("user.signOut"),
       danger: true,
       onConfirm: () => {
-        setExited((m) => ({ ...m, [id]: true }));
-        ui.toast(t("user.signedOutOne"), "ok");
+        logoutSession(s.id)
+          .then(() => {
+            ui.toast(t("user.signedOutOne"), "ok");
+            refetch();
+          })
+          .catch((err) => fail(ui, err));
       },
     });
   };
@@ -172,137 +328,81 @@ function SessionsCard() {
     <div className="panel card">
       <div className="card-head">
         <h3>{t("user.sessionsSection")} · Sessions</h3>
-        <button className="tiny" style={{ color: "var(--danger)", background: "none", border: 0, cursor: "pointer" }} onClick={logoutAll}>
+        <button
+          className="tiny"
+          style={{ color: "var(--danger)", background: "none", border: 0, cursor: "pointer" }}
+          onClick={logoutAll}
+        >
           {t("user.signOutAll")}
         </button>
       </div>
-      {SESSIONS.map((s) => (
-        <div className="sess" key={s.id} style={exited[s.id] ? { opacity: 0.4 } : undefined}>
-          <span className="se-ic">
-            <SessIcon kind={s.icon} />
-          </span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 600, fontSize: 13.5 }}>
-              {s.device}
-              {s.current && (
-                <Badge variant="run" height={20}>
-                  {t("user.current")}
-                </Badge>
-              )}
+      {loading && <div className="tiny muted">{t("common.loading")}</div>}
+      {error && !loading && <div className="tiny neg">{error}</div>}
+      {!loading && !error && sessions.length === 0 && <div className="tiny muted">{t("common.empty")}</div>}
+      {!loading &&
+        !error &&
+        sessions.map((s) => (
+          <div className="sess" key={s.id}>
+            <span className="se-ic">
+              <SessionIcon kind={s.deviceKind} />
+            </span>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600, fontSize: 13.5 }}>
+                {s.device}
+                {s.current && (
+                  <Badge variant="run" height={20}>
+                    {t("user.current")}
+                  </Badge>
+                )}
+              </div>
+              <div className="tiny muted">
+                {[s.location, formatWhen(s.lastActiveAt, "")].filter(Boolean).join(" · ")}
+              </div>
             </div>
-            <div className="tiny muted">{t(s.meta)}</div>
+            {!s.current && (
+              <button className="mini-btn no" onClick={() => logoutOne(s)}>
+                {t("user.signOut")}
+              </button>
+            )}
           </div>
-          {!s.current && !exited[s.id] && (
-            <button className="mini-btn no" onClick={() => logoutOne(s.id, s.device)}>
-              {t("user.signOut")}
-            </button>
-          )}
-        </div>
-      ))}
+        ))}
     </div>
   );
 }
 
+/* ============================ 安全页聚合 ============================ */
+
 function SecurityPanel() {
-  const ui = useUI();
-  const t = useT();
   return (
     <>
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("user.passwordSection")} · Password</h3>
-        </div>
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <div className="fg" style={{ gridColumn: "1/-1" }}>
-            <label>{t("user.currentPassword")}</label>
-            <input type="password" defaultValue="········" />
-          </div>
-          <div className="fg">
-            <label>{t("user.newPassword")}</label>
-            <input type="password" placeholder={t("user.atLeast8")} />
-          </div>
-          <div className="fg">
-            <label>{t("user.confirmPassword")}</label>
-            <input type="password" placeholder={t("user.reenter")} />
-          </div>
-        </div>
-        <button className="btn btn-primary btn-sm" style={{ marginTop: 16 }} onClick={() => ui.toast(t("user.passwordUpdated"), "ok")}>
-          {t("user.updatePassword")}
-        </button>
-      </div>
-
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("user.twoFactorSection")} · 2FA</h3>
-        </div>
-        <div className="set-row">
-          <div className="sr-main">
-            <div className="sr-t">{t("user.totp")}</div>
-            <div className="sr-d">{t("user.totpDesc")}</div>
-          </div>
-          <Badge variant="run" height={24}>
-            {t("status.enabled")}
-          </Badge>
-        </div>
-        <div className="set-row">
-          <div className="sr-main">
-            <div className="sr-t">{t("user.require2fa")}</div>
-            <div className="sr-d">{t("user.require2faDesc")}</div>
-          </div>
-          <Switch defaultOn />
-        </div>
-      </div>
-
-      <div className="panel card" style={{ marginBottom: 16 }}>
-        <div className="card-head">
-          <h3>{t("user.connectedAccountsSection")} · Connected Accounts</h3>
-        </div>
-        <p className="tiny muted" style={{ marginBottom: 8 }}>
-          {t("user.connectedAccountsDesc")}
-        </p>
-        <div id="oauthList">
-          {OAUTH_PROVIDERS.map((_, i) => (
-            <OAuthRow key={OAUTH_PROVIDERS[i].name} index={i} />
-          ))}
-        </div>
-      </div>
-
+      <TwoFactorCard />
+      <ConnectedAccountsCard />
       <SessionsCard />
     </>
   );
 }
 
-/** 单个 API Key 行（撤销后降透明并隐藏按钮）。 */
-function ApiKeyTableRow({ row }: { row: ApiKeyRow }) {
-  const ui = useUI();
+/* ============================ API Key ============================ */
+
+const PERMISSION_LABEL_KEY: Record<ApiKeyPermission, string> = {
+  read: "user.readOnly",
+  read_write: "user.readWrite",
+};
+
+function ApiKeyTableRow({ row, onRevoke }: { row: ApiKey; onRevoke: (row: ApiKey) => void }) {
   const t = useT();
-  const [revoked, setRevoked] = useState(row.revoked ?? false);
-
-  const onRevoke = () => {
-    ui.confirm({
-      title: t("user.revokeKeyQ"),
-      body: `${t("common.revoke")} “${t(row.name)}” ${t("user.revokeKeyBodySuf")}`,
-      okText: t("common.revoke"),
-      danger: true,
-      onConfirm: () => {
-        setRevoked(true);
-        ui.toast(t("user.keyRevokedToast"), "danger");
-      },
-    });
-  };
-
   return (
-    <tr className="row-hover key-row" style={revoked ? { opacity: 0.5 } : undefined}>
-      <td style={{ fontFamily: "var(--font-sans)" }}>{t(row.name)}</td>
-      <td className="tiny muted">{row.key}</td>
+    <tr className="row-hover key-row" style={row.revoked ? { opacity: 0.5 } : undefined}>
+      <td style={{ fontFamily: "var(--font-sans)" }}>{row.name}</td>
+      <td className="tiny muted">{row.keyPrefix}</td>
       <td>
         <Badge variant="neutral" height={22}>
-          {t(row.permission)}
+          {t(PERMISSION_LABEL_KEY[row.permission] ?? "user.readOnly")}
         </Badge>
       </td>
-      <td className="tiny">{t(row.lastUsed)}</td>
+      <td className="tiny">{formatWhen(row.lastUsedAt, t("user.lastUsedNever"))}</td>
       <td>
-        {revoked ? (
+        {row.revoked || !row.active ? (
           <Badge variant="neutral" height={22}>
             {t("status.disabled")}
           </Badge>
@@ -313,8 +413,8 @@ function ApiKeyTableRow({ row }: { row: ApiKeyRow }) {
         )}
       </td>
       <td>
-        {!revoked && (
-          <button className="mini-btn no" onClick={onRevoke}>
+        {!row.revoked && (
+          <button className="mini-btn no" onClick={() => onRevoke(row)}>
             {t("common.revoke")}
           </button>
         )}
@@ -323,11 +423,69 @@ function ApiKeyTableRow({ row }: { row: ApiKeyRow }) {
   );
 }
 
+interface KeyDraft {
+  name: string;
+  permission: ApiKeyPermission;
+  expiry: string;
+}
+
+const EXPIRY_DAYS: Record<string, number | null> = { never: null, "90": 90, "365": 365 };
+
+/** 创建成功后的明文密钥展示弹窗（仅此一次）。 */
+function showPlaintextKey(ui: ReturnType<typeof useUI>, t: Translate, name: string, plaintextKey: string) {
+  ui.modal({
+    title: t("user.keyCreatedTitle"),
+    subtitle: t("user.keyCreatedSubtitle"),
+    tone: "ok",
+    content: (
+      <div>
+        <p className="tiny muted" style={{ marginBottom: 10 }}>
+          {name}
+        </p>
+        <code
+          style={{
+            display: "block",
+            padding: "12px 14px",
+            borderRadius: 10,
+            border: "1px solid var(--line)",
+            background: "var(--tint-solid, rgba(148,163,184,.08))",
+            fontFamily: "var(--font-mono)",
+            fontSize: 13,
+            wordBreak: "break-all",
+            userSelect: "all",
+          }}
+        >
+          {plaintextKey}
+        </code>
+        <p className="tiny" style={{ color: "var(--warn)", marginTop: 10 }}>
+          {t("user.keyCreatedWarn")}
+        </p>
+      </div>
+    ),
+    buttons: [
+      {
+        label: t("user.copyKey"),
+        onClick: () => {
+          void navigator.clipboard?.writeText(plaintextKey).then(
+            () => ui.toast(t("user.keyCopied"), "ok"),
+            () => ui.toast(t("user.keyCopyFailed"), "warn"),
+          );
+          return false;
+        },
+      },
+      { label: t("common.close"), primary: true },
+    ],
+  });
+}
+
 function ApiKeyPanel() {
   const ui = useUI();
   const t = useT();
+  const { data, loading, error, refetch } = useApi<ApiKey[]>(() => listApiKeys(), []);
+  const keys = data ?? [];
 
   const onCreate = () => {
+    const draft: KeyDraft = { name: "", permission: "read", expiry: "never" };
     ui.modal({
       title: t("user.createKeyTitle"),
       subtitle: t("user.createKeySubtitle"),
@@ -336,21 +494,36 @@ function ApiKeyPanel() {
         <div className="form-grid">
           <div className="fg">
             <label>{t("th.name")}</label>
-            <input placeholder={t("user.keyNamePlaceholder")} />
+            <input
+              placeholder={t("user.keyNamePlaceholder")}
+              onChange={(e) => {
+                draft.name = e.target.value;
+              }}
+            />
           </div>
           <div className="fg">
             <label>{t("th.permission")}</label>
-            <select>
-              <option>{t("user.readOnly")}</option>
-              <option>{t("user.readWrite")}</option>
+            <select
+              defaultValue="read"
+              onChange={(e) => {
+                draft.permission = e.target.value as ApiKeyPermission;
+              }}
+            >
+              <option value="read">{t("user.readOnly")}</option>
+              <option value="read_write">{t("user.readWrite")}</option>
             </select>
           </div>
           <div className="fg">
             <label>{t("user.expiry")}</label>
-            <select>
-              <option>{t("user.never")}</option>
-              <option>{t("user.days90")}</option>
-              <option>{t("user.year1")}</option>
+            <select
+              defaultValue="never"
+              onChange={(e) => {
+                draft.expiry = e.target.value;
+              }}
+            >
+              <option value="never">{t("user.never")}</option>
+              <option value="90">{t("user.days90")}</option>
+              <option value="365">{t("user.year1")}</option>
             </select>
           </div>
         </div>
@@ -361,10 +534,41 @@ function ApiKeyPanel() {
           label: t("common.create"),
           primary: true,
           onClick: () => {
-            ui.toast(t("user.keyCreatedToast"), "ok");
+            if (!draft.name.trim()) {
+              ui.toast(t("user.keyNameRequired"), "warn");
+              return false;
+            }
+            const payload: ApiKeyCreatePayload = {
+              name: draft.name.trim(),
+              permission: draft.permission,
+              expiryDays: EXPIRY_DAYS[draft.expiry] ?? null,
+            };
+            createApiKey(payload)
+              .then((created) => {
+                refetch();
+                showPlaintextKey(ui, t, created.name, created.plaintextKey);
+              })
+              .catch((err) => fail(ui, err));
           },
         },
       ],
+    });
+  };
+
+  const onRevoke = (row: ApiKey) => {
+    ui.confirm({
+      title: t("user.revokeKeyQ"),
+      body: `${t("common.revoke")} “${row.name}” ${t("user.revokeKeyBodySuf")}`,
+      okText: t("common.revoke"),
+      danger: true,
+      onConfirm: () => {
+        revokeApiKey(row.id)
+          .then(() => {
+            ui.toast(t("user.keyRevokedToast"), "danger");
+            refetch();
+          })
+          .catch((err) => fail(ui, err));
+      },
     });
   };
 
@@ -372,7 +576,9 @@ function ApiKeyPanel() {
     <>
       <div className="panel card">
         <div className="card-head">
-          <h3>{t("user.apiKeySection")} · {t("user.apiKeyAccess")}</h3>
+          <h3>
+            {t("user.apiKeySection")} · {t("user.apiKeyAccess")}
+          </h3>
           <button className="btn btn-primary btn-sm" id="createKeyBtn" onClick={onCreate}>
             {t("user.createKeyBtn")}
           </button>
@@ -380,23 +586,33 @@ function ApiKeyPanel() {
         <p className="tiny muted" style={{ marginBottom: 14 }}>
           {t("user.apiKeyDesc")}
         </p>
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>{t("th.name")}</th>
-              <th>{t("user.keyCol")}</th>
-              <th>{t("th.permission")}</th>
-              <th>{t("user.lastUsedCol")}</th>
-              <th>{t("th.status")}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {API_KEYS.map((row) => (
-              <ApiKeyTableRow key={row.id} row={row} />
-            ))}
-          </tbody>
-        </table>
+        {loading && <div className="tiny muted">{t("common.loading")}</div>}
+        {error && !loading && <div className="tiny neg">{error}</div>}
+        {!loading && !error && (
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>{t("th.name")}</th>
+                <th>{t("user.keyCol")}</th>
+                <th>{t("th.permission")}</th>
+                <th>{t("user.lastUsedCol")}</th>
+                <th>{t("th.status")}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {keys.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="tiny muted" style={{ textAlign: "center", padding: "14px 0" }}>
+                    {t("common.empty")}
+                  </td>
+                </tr>
+              ) : (
+                keys.map((row) => <ApiKeyTableRow key={row.id} row={row} onRevoke={onRevoke} />)
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
       <div className="risk-strip" style={{ marginTop: 16 }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
@@ -408,23 +624,46 @@ function ApiKeyPanel() {
   );
 }
 
+/* ============================ 套餐与用量 ============================ */
+
+function UsageBars({ bars }: { bars: UsageBar[] }) {
+  const t = useT();
+  const colorFor = (b: UsageBar): string => {
+    if (b.limit === -1) return "var(--success)";
+    const pct = b.limit > 0 ? b.used / b.limit : 0;
+    if (pct >= 0.9) return "var(--warn)";
+    if (pct >= 0.6) return "var(--blue)";
+    return "var(--brand)";
+  };
+  return (
+    <>
+      {bars.map((b) => (
+        <div className="usage-bar" key={b.metric}>
+          <div className="ub-top">
+            <span>{b.label}</span>
+            <span className="mono">{b.limit === -1 ? t("user.usageUnlimited") : b.value}</span>
+          </div>
+          <Meter width={b.width} color={colorFor(b)} />
+        </div>
+      ))}
+    </>
+  );
+}
+
 function PlanPanel() {
-  const ui = useUI();
   const t = useT();
   const { user } = useAuth();
   const { cancel } = useSubscription();
-  const plan = planById(user.plan);
-  const isFree = user.plan === "free";
-  const usage = usageForPlan(user.plan);
-  const invoice = () => ui.toast(t("user.invoiceGenerated"), "ok");
+  const sub = useApi<CurrentSubscription>(() => getSubscription(), []);
+  const usage = useApi<UsageBar[]>(() => getUsage(), []);
+  const invoices = useApi<Invoice[]>(() => listInvoices(), []);
+  if (!user) return null;
 
-  const billing = isFree
-    ? []
-    : ["2026-06-06", "2026-05-06", "2026-04-06"].map((date) => ({
-        date,
-        item: `${t(plan.name)} · ${t("user.monthlySub")}`,
-        amount: `$${plan.priceMonthly}.00`,
-      }));
+  const planCode = sub.data?.planCode ?? user.plan;
+  const plan = planById(planCode);
+  const isFree = planCode === "free";
+  const unitPrice = sub.data?.unitPrice ?? plan.priceMonthly;
+  const renewalLabel = formatWhen(sub.data?.currentPeriodEnd ?? null, "");
 
   return (
     <>
@@ -446,10 +685,12 @@ function PlanPanel() {
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "6px 0 14px" }}>
             <span className="stat-lg" style={{ fontSize: 30 }}>
-              ${plan.priceMonthly}
+              ${unitPrice}
             </span>
             <span className="muted">
-              {isFree ? t("pricing.freeForever") : `/ ${t("pricing.perMonth")} · ${t("user.nextRenewal")} 2026-07-06`}
+              {isFree
+                ? t("pricing.freeForever")
+                : `/ ${t("pricing.perMonth")}${renewalLabel ? ` · ${t("user.nextRenewal")} ${renewalLabel}` : ""}`}
             </span>
           </div>
           {plan.features.map((f) => (
@@ -479,63 +720,57 @@ function PlanPanel() {
           <div className="card-head">
             <h3>{t("user.usageThisMonth")} · Usage</h3>
           </div>
-          {usage.map((u) => (
-            <div className="usage-bar" key={u.label}>
-              <div className="ub-top">
-                <span>{t(u.label)}</span>
-                <span className="mono">{t(u.value)}</span>
-              </div>
-              <Meter width={u.width} color={u.color} />
-            </div>
-          ))}
+          {usage.loading && <div className="tiny muted">{t("common.loading")}</div>}
+          {usage.error && !usage.loading && <div className="tiny neg">{usage.error}</div>}
+          {!usage.loading && !usage.error && (usage.data?.length ? <UsageBars bars={usage.data} /> : <div className="tiny muted">{t("common.empty")}</div>)}
         </div>
       </div>
       <div className="panel card">
         <div className="card-head">
           <h3>{t("user.billing")} · Billing</h3>
         </div>
-        {billing.length === 0 ? (
-          <p className="tiny muted" style={{ padding: "8px 2px" }}>
-            {t("user.noBilling")}
-          </p>
-        ) : (
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>{t("th.date")}</th>
-                <th>{t("user.itemCol")}</th>
-                <th className="mono">{t("th.amount")}</th>
-                <th>{t("th.status")}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {billing.map((b) => (
-                <tr className="row-hover" key={b.date}>
-                  <td className="mono tiny">{b.date}</td>
-                  <td>{b.item}</td>
-                  <td className="mono">{b.amount}</td>
-                  <td>
-                    <Badge variant="run" height={22}>
-                      {t("status.paid")}
-                    </Badge>
-                  </td>
-                  <td>
-                    <button className="tiny" style={{ color: "var(--brand)", background: "none", border: 0, cursor: "pointer" }} onClick={invoice}>
-                      {t("user.invoice")}
-                    </button>
-                  </td>
+        {invoices.loading && <div className="tiny muted">{t("common.loading")}</div>}
+        {invoices.error && !invoices.loading && <div className="tiny neg">{invoices.error}</div>}
+        {!invoices.loading && !invoices.error && (
+          (invoices.data?.length ?? 0) === 0 ? (
+            <p className="tiny muted" style={{ padding: "8px 2px" }}>
+              {t("user.noBilling")}
+            </p>
+          ) : (
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>{t("th.date")}</th>
+                  <th>{t("user.itemCol")}</th>
+                  <th className="mono">{t("th.amount")}</th>
+                  <th>{t("th.status")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {invoices.data!.map((b) => (
+                  <tr className="row-hover" key={b.id}>
+                    <td className="mono tiny">{formatWhen(b.issuedAt, "—")}</td>
+                    <td>{b.item}</td>
+                    <td className="mono">{formatAmount(b.amount, b.currency)}</td>
+                    <td>
+                      <Badge variant={b.status === "paid" ? "run" : b.status === "pending" ? "warn" : "neutral"} height={22}>
+                        {b.status === "paid" ? t("status.paid") : b.status === "pending" ? t("status.pending") : t("user.invoiceRefunded")}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )
         )}
       </div>
     </>
   );
 }
 
-function buildTabs(t: (s: string) => string): PtabItem[] {
+/* ============================ 页面骨架 ============================ */
+
+function buildTabs(t: Translate): PtabItem[] {
   return [
     { key: "profile", label: t("user.tab.profile"), content: <ProfilePanel /> },
     { key: "security", label: t("user.tab.security"), content: <SecurityPanel /> },
@@ -544,21 +779,12 @@ function buildTabs(t: (s: string) => string): PtabItem[] {
   ];
 }
 
-function EditAvatarButton() {
-  const ui = useUI();
-  const t = useT();
-  return (
-    <button className="btn btn-ghost btn-sm" onClick={() => ui.toast(t("user.avatarUpdated"), "ok")}>
-      {t("user.editAvatar")}
-    </button>
-  );
-}
-
 export function UserCenterPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
   const { user } = useAuth();
+  if (!user) return null;
 
   return (
     <>
@@ -574,10 +800,8 @@ export function UserCenterPage() {
               <Badge variant="dry" height={22} dot={false}>
                 {t(accountTagline(user))}
               </Badge>
-              <span className="tiny muted">{t("user.joined")}</span>
             </div>
           </div>
-          <EditAvatarButton />
         </div>
 
         <div data-rise data-order={2}>

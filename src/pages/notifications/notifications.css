@@ -16,4 +16,18 @@
 .pg-notifications .ch .ch-set { width:30px; height:30px; border-radius:8px; border:1px solid transparent; background:transparent; color:var(--text-mut); display:grid; place-items:center; cursor:pointer; flex:none; opacity:0; pointer-events:none; transform:translateX(4px); transition:opacity .16s, transform .16s, background .16s, color .16s, border-color .16s; }
 .pg-notifications .ch:hover .ch-set, .pg-notifications .ch:focus-within .ch-set, .pg-notifications .ch .ch-set:focus-visible { opacity:1; pointer-events:auto; transform:none; }
 .pg-notifications .ch .ch-set:hover { background:rgba(148,163,184,.1); color:var(--text); border-color:var(--line); }
+/* 事件订阅矩阵：左侧事件名 + 右侧按渠道排布的开关格 */
+.pg-notifications .ev-matrix { overflow-x:auto; }
+.pg-notifications .ev-mrow { display:flex; align-items:center; gap:14px; padding:12px 0; border-bottom:1px solid var(--line-soft); }
+.pg-notifications .ev-mrow:last-child { border-bottom:0; }
+.pg-notifications .ev-mrow .ev-name { flex:1; min-width:140px; font-size:13.5px; font-weight:500; }
+.pg-notifications .ev-cells { display:flex; gap:8px; flex:none; }
+.pg-notifications .ev-cell { display:flex; flex-direction:column; align-items:center; gap:5px; width:30px; }
+.pg-notifications .ev-cell .ev-cell-ic { width:18px; height:18px; color:var(--text-mut); display:grid; place-items:center; }
+.pg-notifications .ev-cell .ev-cell-ic svg { width:16px; height:16px; }
+.pg-notifications .ev-dotbtn { width:18px; height:18px; border-radius:6px; border:1px solid var(--line); background:rgba(148,163,184,.06); cursor:pointer; padding:0; display:grid; place-items:center; color:transparent; transition:background .16s, border-color .16s, color .16s; }
+.pg-notifications .ev-dotbtn:hover { border-color:var(--line-hi); }
+.pg-notifications .ev-dotbtn.on { background:var(--brand); border-color:var(--brand); color:#04201c; }
+.pg-notifications .ev-dotbtn.on svg { width:12px; height:12px; }
+.pg-notifications .ev-dotbtn:disabled { opacity:.5; cursor:default; }
 @media (max-width:980px){ .pg-notifications .nt-layout{ grid-template-columns:1fr !important; } }

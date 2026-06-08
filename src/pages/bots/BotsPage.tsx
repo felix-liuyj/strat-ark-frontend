@@ -2,11 +2,14 @@ import { useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
+import { useApi } from "@/hooks/useApi";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import { CountUp } from "@/components/CountUp";
 import { Badge } from "@/components/Badge";
-import { BOTS, STATUS_FILTERS, type BotIconKind, type BotRow, type StatusFilter } from "@/pages/bots/data";
+import { listBots, startBot, stopBot, restartBot } from "@/api/bots";
+import type { BotListItem } from "@/types/bots";
+import { STATUS_FILTERS, botIconKind, type BotIconKind, type StatusFilter } from "@/pages/bots/data";
 import "@/pages/bots/bots.css";
 
 /** 状态筛选项（逻辑值）到 i18n key（展示走 key，过滤逻辑仍用原值）。 */
@@ -17,8 +20,15 @@ const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
   stopped: "bots.filterStopped",
 };
 
-const MODE_KEY = { dry: "bots.modeDry" } as const;
 const STATUS_KEY = { running: "status.running", stopped: "status.stopped" } as const;
+
+/** 在前端基于真实数据过滤：running 看状态，dry 看运行模式，stopped 看状态。 */
+function matchesFilter(bot: BotListItem, filter: StatusFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "running") return bot.status === "running";
+  if (filter === "dry") return bot.runMode === "dry_run";
+  return bot.status === "stopped";
+}
 
 function BotIcon({ kind }: { kind: BotIconKind }) {
   return (
@@ -66,38 +76,46 @@ function TopbarActions() {
   );
 }
 
-/** 单个机器人行（点击进入详情）。 */
-function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot: BotRow) => void }) {
+interface BotRowProps {
+  bot: BotListItem;
+  index: number;
+  busy: boolean;
+  onLifecycle: (bot: BotListItem, action: "start" | "stop" | "restart") => void;
+}
+
+/** 单个机器人行（点击进入详情）。展示串（runModeLabel / todayPnlLabel）直接渲染。 */
+function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
   const navigate = useNavigate();
   const t = useT();
   const running = bot.status === "running";
+  const stopped = bot.status === "stopped";
 
   const stop = (e: MouseEvent) => e.stopPropagation();
 
   return (
     <tr
       className="row-hover"
-      style={bot.dim ? { cursor: "pointer", opacity: 0.72 } : { cursor: "pointer" }}
+      style={stopped ? { cursor: "pointer", opacity: 0.72 } : { cursor: "pointer" }}
       onClick={() => navigate("/bot-detail")}
     >
       <td>
         <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-          <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 15, ...bot.iconStyle }}>
-            <BotIcon kind={bot.icon} />
+          <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 15 }}>
+            <BotIcon kind={botIconKind(index)} />
           </span>
           <div>
             <div className="sym">{bot.name}</div>
-            <div className="tiny muted">{bot.sub}</div>
+            <div className="tiny muted">{bot.subtitle}</div>
           </div>
         </div>
       </td>
       <td>
         <Badge variant="dry" height={22}>
-          {t(MODE_KEY[bot.mode])}
+          {bot.runModeLabel}
         </Badge>
       </td>
-      <td>{bot.strategy}</td>
-      <td>{bot.exchange}</td>
+      <td>{bot.strategyName}</td>
+      <td>{bot.exchangeName}</td>
       <td>
         {running ? (
           <Badge variant="run" height={22}>
@@ -110,26 +128,40 @@ function BotTableRow({ bot, onPauseToggle }: { bot: BotRow; onPauseToggle: (bot:
           </span>
         )}
       </td>
-      <td className={`mono ${bot.pnlPos ? "pos" : "muted"}`}>{bot.todayPnl}</td>
+      <td className={`mono ${bot.pnlPositive ? "pos" : "muted"}`}>{bot.todayPnlLabel}</td>
       <td className="mono">{bot.positions}</td>
       <td>
         <div className="act-btns" style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
           {running ? (
-            <button
-              className="mini-btn"
-              onClick={(e) => {
-                stop(e);
-                onPauseToggle(bot);
-              }}
-            >
-              {t("common.pause")}
-            </button>
+            <>
+              <button
+                className="mini-btn"
+                disabled={busy}
+                onClick={(e) => {
+                  stop(e);
+                  onLifecycle(bot, "stop");
+                }}
+              >
+                {t("common.pause")}
+              </button>
+              <button
+                className="mini-btn"
+                disabled={busy}
+                onClick={(e) => {
+                  stop(e);
+                  onLifecycle(bot, "restart");
+                }}
+              >
+                {t("bots.restart")}
+              </button>
+            </>
           ) : (
             <button
               className="mini-btn ok"
+              disabled={busy}
               onClick={(e) => {
                 stop(e);
-                onPauseToggle(bot);
+                onLifecycle(bot, "start");
               }}
             >
               {t("common.start")}
@@ -156,31 +188,49 @@ export function BotsPage() {
   const ui = useUI();
   const t = useT();
 
+  const { data, loading, error, refetch } = useApi<BotListItem[]>(() => listBots(), []);
+
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [busyId, setBusyId] = useState<number | null>(null);
 
   const rows = useMemo(() => {
-    return BOTS.filter((b) => {
-      const matchQuery = b.name.toLowerCase().includes(query.trim().toLowerCase());
-      const matchFilter =
-        filter === "all" || filter === "dry"
-          ? true
-          : filter === "running"
-            ? b.status === "running"
-            : b.status === "stopped";
-      return matchQuery && matchFilter;
-    });
-  }, [query, filter]);
+    const bots = data ?? [];
+    const keyword = query.trim().toLowerCase();
+    return bots.filter((bot) => bot.name.toLowerCase().includes(keyword) && matchesFilter(bot, filter));
+  }, [data, query, filter]);
 
-  /** 暂停 / 启动确认（复刻设计稿脚本：确认后弹 toast）。 */
-  const handlePauseToggle = (bot: BotRow) => {
-    const start = bot.status === "stopped";
-    const action = start ? t("common.start") : t("common.pause");
+  /** 启动 / 暂停 / 重启：确认后调真实接口，成功 refetch，失败 toast err.message。 */
+  const runLifecycle = async (bot: BotListItem, action: "start" | "stop" | "restart") => {
+    setBusyId(bot.id);
+    try {
+      if (action === "start") await startBot(bot.id);
+      else if (action === "stop") await stopBot(bot.id);
+      else await restartBot(bot.id);
+      const toastKey =
+        action === "start" ? "bots.startedToast" : action === "stop" ? "bots.pausedToast" : "bots.restartedToast";
+      ui.toast(`${bot.name} ${t(toastKey)}`, "ok");
+      refetch();
+    } catch (err: unknown) {
+      ui.toast(err instanceof Error ? err.message : String(err), "danger");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  /** 操作前二次确认（复刻设计稿脚本：确认后执行接口）。 */
+  const handleLifecycle = (bot: BotListItem, action: "start" | "stop" | "restart") => {
+    const actionLabel =
+      action === "start" ? t("common.start") : action === "stop" ? t("common.pause") : t("bots.restart");
+    const body =
+      action === "start" ? t("bots.startBody") : action === "stop" ? t("bots.pauseBody") : t("bots.restartBody");
     ui.confirm({
-      title: `${action} ${bot.name}${t("bots.actionQuestion")}`,
-      body: start ? t("bots.startBody") : t("bots.pauseBody"),
-      okText: action,
-      toast: `${bot.name} ${start ? t("bots.startedToast") : t("bots.pausedToast")}`,
+      title: `${actionLabel} ${bot.name}${t("bots.actionQuestion")}`,
+      body,
+      okText: actionLabel,
+      onConfirm: () => {
+        void runLifecycle(bot, action);
+      },
     });
   };
 
@@ -287,9 +337,38 @@ export function BotsPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((b) => (
-                <BotTableRow key={b.name} bot={b} onPauseToggle={handlePauseToggle} />
-              ))}
+              {loading && (
+                <tr>
+                  <td colSpan={8} className="muted" style={{ textAlign: "center", padding: "26px 0" }}>
+                    {t("common.loading")}
+                  </td>
+                </tr>
+              )}
+              {error && !loading && (
+                <tr>
+                  <td colSpan={8} className="neg" style={{ textAlign: "center", padding: "26px 0" }}>
+                    {error}
+                  </td>
+                </tr>
+              )}
+              {!loading && !error && rows.length === 0 && (
+                <tr>
+                  <td colSpan={8} className="muted" style={{ textAlign: "center", padding: "26px 0" }}>
+                    {t("common.empty")}
+                  </td>
+                </tr>
+              )}
+              {!loading &&
+                !error &&
+                rows.map((bot, index) => (
+                  <BotTableRow
+                    key={bot.id}
+                    bot={bot}
+                    index={index}
+                    busy={busyId === bot.id}
+                    onLifecycle={handleLifecycle}
+                  />
+                ))}
             </tbody>
           </table>
         </div>

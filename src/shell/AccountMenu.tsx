@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTheme, type ThemePref } from "@/theme/theme";
 import { useLang, useT, type Lang } from "@/i18n/i18n";
-import { ACCOUNTS, accountTagline, useAuth } from "@/auth/auth";
+import { accountTagline, useAuth } from "@/auth/auth";
 
 const THEME_OPTS: { value: ThemePref; label: string }[] = [
   { value: "dark", label: "account.dark" },
@@ -21,7 +21,8 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
   const { pref, setPref } = useTheme();
   const { lang, setLang } = useLang();
   const t = useT();
-  const { user, switchAccount } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!open) return;
@@ -38,6 +39,9 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  // AppShell 守卫已保证登录态，user 为空仅作类型兜底。
+  if (!user) return null;
 
   return (
     <div className="acct-wrap" ref={wrapRef}>
@@ -99,35 +103,6 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
           </div>
         </div>
         <div className="am-divider" />
-        <div className="am-section">
-          <div className="am-label">{t("account.switchAccount")}</div>
-          {ACCOUNTS.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              className={`am-acct ${a.id === user.id ? "on" : ""}`}
-              role="menuitemradio"
-              aria-checked={a.id === user.id}
-              onClick={(e) => {
-                e.stopPropagation();
-                switchAccount(a.id);
-                setOpen(false);
-              }}
-            >
-              <span className="am-acct-av">{a.letter}</span>
-              <span className="am-acct-meta">
-                <span className="am-acct-nm">{a.name}</span>
-                <span className="am-acct-rl">{t(accountTagline(a))}</span>
-              </span>
-              {a.id === user.id && (
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4}>
-                  <path d="M5 12l4 4L19 7" />
-                </svg>
-              )}
-            </button>
-          ))}
-        </div>
-        <div className="am-divider" />
         <Link className="am-item" to="/user" role="menuitem">
           <svg width="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <circle cx="12" cy="8" r="4" />
@@ -135,12 +110,22 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
           </svg>
           <span>{t("account.userCenter")}</span>
         </Link>
-        <Link className="am-item am-danger" to="/login" role="menuitem">
+        <button
+          type="button"
+          className="am-item am-danger"
+          role="menuitem"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen(false);
+            logout();
+            navigate("/login", { replace: true });
+          }}
+        >
           <svg width="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
           </svg>
           <span>{t("account.signOut")}</span>
-        </Link>
+        </button>
       </div>
     </div>
   );

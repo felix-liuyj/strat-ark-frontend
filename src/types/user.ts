@@ -1,0 +1,62 @@
+/** 用户中心域契约类型，对齐 responses/user_center.py 与 forms/user_center.py。 */
+
+export type ApiKeyPermission = "read" | "read_write";
+export type OAuthProvider = "google" | "microsoft" | "github" | "apple";
+
+export interface ApiKey {
+  id: number;
+  name: string;
+  keyPrefix: string;
+  permission: ApiKeyPermission;
+  active: boolean;
+  revoked: boolean;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface ApiKeyCreated {
+  id: number;
+  name: string;
+  permission: ApiKeyPermission;
+  plaintextKey: string;
+  keyPrefix: string;
+  expiresAt: string | null;
+}
+
+export interface OAuthBinding {
+  provider: OAuthProvider;
+  bound: boolean;
+  accountLabel: string | null;
+  linkedAt: string | null;
+}
+
+export interface UserSession {
+  id: number;
+  device: string;
+  deviceKind: string;
+  location: string;
+  current: boolean;
+  active: boolean;
+  lastActiveAt: string | null;
+}
+
+export interface TwoFactor {
+  totpEnabled: boolean;
+  requireForLiveActions: boolean;
+}
+
+export interface ApiKeyCreatePayload {
+  name: string;
+  permission: ApiKeyPermission;
+  expiryDays?: number | null;
+}
+
+export interface OAuthBindPayload {
+  provider: OAuthProvider;
+  accountLabel?: string;
+}
+
+export interface TwoFactorUpdatePayload {
+  totpEnabled: boolean;
+  requireForLiveActions: boolean;
+}

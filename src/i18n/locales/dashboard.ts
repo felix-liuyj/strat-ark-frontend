@@ -8,6 +8,7 @@ export const dict = {
     "dashboard.title": "仪表盘",
     "dashboard.subtitle": "交易系统总览 · 2026-06-06 10:30 UTC+8",
     "dashboard.modeDry": "模拟盘",
+    "dashboard.modeLive": "实盘",
     /* 风控横幅 */
     "dashboard.riskStatus": "风险状态",
     "dashboard.systemNormal": "系统正常",
@@ -63,6 +64,7 @@ export const dict = {
     "dashboard.title": "Dashboard",
     "dashboard.subtitle": "Trading overview · 2026-06-06 10:30 UTC+8",
     "dashboard.modeDry": "Dry-run",
+    "dashboard.modeLive": "Live",
     "dashboard.riskStatus": "Risk Status",
     "dashboard.systemNormal": "Normal",
     "dashboard.systemHealthy": "All systems healthy",

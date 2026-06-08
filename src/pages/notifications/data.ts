@@ -17,25 +17,6 @@ export const NOTIF_ICONS: Record<NotifType, NotifIcon> = {
   ai: { bg: "rgba(94,234,212,.12)", color: "var(--brand)" },
 };
 
-export interface NotifItem {
-  type: NotifType;
-  title: string;
-  desc: string;
-  time: string;
-  unread: boolean;
-}
-
-export const NOTIFS: NotifItem[] = [
-  { type: "trade", title: "notif.itemTradeBtcTitle", desc: "notif.itemTradeBtcDesc", time: "10:42", unread: true },
-  { type: "risk", title: "notif.itemRiskVolTitle", desc: "notif.itemRiskVolDesc", time: "08:15", unread: true },
-  { type: "ai", title: "notif.itemAiTitle", desc: "notif.itemAiDesc", time: "10:25", unread: true },
-  { type: "bot", title: "notif.itemBotStartTitle", desc: "notif.itemBotStartDesc", time: "09:30", unread: true },
-  { type: "alert", title: "notif.itemRejectedTitle", desc: "notif.itemRejectedDesc", time: "08:50", unread: true },
-  { type: "trade", title: "notif.itemTradeEthTitle", desc: "notif.itemTradeEthDesc", time: "08:55", unread: false },
-  { type: "risk", title: "notif.itemScanTitle", desc: "notif.itemScanDesc", time: "10:00", unread: false },
-  { type: "bot", title: "notif.itemBacktestTitle", desc: "notif.itemBacktestDesc", time: "notif.timeYesterday", unread: false },
-];
-
 /** 渠道列表（设计稿 Channels）。图标改为内嵌 SVG（按 kind 渲染），符合项目「禁止字符图标 / Emoji」。 */
 export interface ChannelRow {
   kind: ChannelKind;
@@ -56,38 +37,62 @@ export const CHANNELS: ChannelRow[] = [
   { kind: "apppush", name: "notif.chAppPush", sub: "notif.chAppPushSub", on: false },
 ];
 
-/** 事件开关列表（设计稿 Events）。 */
-export interface EventRow {
-  name: string;
-  on: boolean;
+/**
+ * 通知流类型筛选项。value 为 null 表示「全部」（不传 notif_type），其余直接对应
+ * 后端 notif_type 查询参数；label 为 i18n key，渲染时经 t() 取文案。
+ */
+export interface NotifTypeFilter {
+  value: NotifType | null;
+  label: string;
 }
 
-export const EVENTS: EventRow[] = [
-  { name: "notif.evBotStartStop", on: true },
-  { name: "notif.evNewSignal", on: true },
-  { name: "notif.evOrderFilled", on: true },
-  { name: "notif.evStopLoss", on: true },
-  { name: "notif.evDailyLoss", on: true },
-  { name: "notif.evApiKey", on: true },
-  { name: "notif.evBacktestDone", on: false },
+export const NOTIF_TYPE_FILTERS: NotifTypeFilter[] = [
+  { value: null, label: "notif.filterAll" },
+  { value: "trade", label: "notif.filterTrade" },
+  { value: "risk", label: "notif.filterRisk" },
+  { value: "alert", label: "notif.filterAlert" },
+  { value: "bot", label: "notif.filterBot" },
+  { value: "ai", label: "notif.filterAi" },
 ];
 
-/** 筛选项（值为 i18n key，渲染时经 t() 取文案；全部/未读单独处理）。 */
-export const NOTIF_FILTERS = [
-  "notif.filterAll",
-  "notif.filterUnread",
-  "notif.filterTrade",
-  "notif.filterRisk",
-  "notif.filterSystem",
-] as const;
-export type NotifFilterKey = (typeof NOTIF_FILTERS)[number];
+/**
+ * 事件订阅矩阵的「行」：每个可订阅事件。eventKey 为后端订阅记录稳定标识
+ * （对齐 models/notification.py 注释：bot_lifecycle / new_signal / order_filled
+ * 等），label 为 i18n key，channels 为该事件默认开启的渠道集合（后端无种子时的兜底）。
+ */
+export interface NotifEventRow {
+  eventKey: string;
+  label: string;
+  channels: ChannelKind[];
+}
 
-/** 类型筛选 key 到命中的通知类型集合（全部/未读单独处理）。 */
-export const FILTER_TYPES: Record<
-  Exclude<NotifFilterKey, "notif.filterAll" | "notif.filterUnread">,
-  NotifType[]
-> = {
-  "notif.filterTrade": ["trade"],
-  "notif.filterRisk": ["risk", "alert"],
-  "notif.filterSystem": ["bot", "ai"],
-};
+export const NOTIF_EVENTS: NotifEventRow[] = [
+  { eventKey: "bot_lifecycle", label: "notif.evBotStartStop", channels: ["web", "email", "telegram"] },
+  { eventKey: "new_signal", label: "notif.evNewSignal", channels: ["web", "telegram"] },
+  { eventKey: "order_filled", label: "notif.evOrderFilled", channels: ["web", "email", "telegram"] },
+  { eventKey: "stop_loss", label: "notif.evStopLoss", channels: ["web", "email", "telegram"] },
+  { eventKey: "daily_loss", label: "notif.evDailyLoss", channels: ["web", "email"] },
+  { eventKey: "api_key", label: "notif.evApiKey", channels: ["web", "email"] },
+  { eventKey: "backtest_done", label: "notif.evBacktestDone", channels: ["web"] },
+];
+
+/**
+ * 事件订阅矩阵的「列」：可投递渠道。kind 对齐后端 channel_kind 枚举，
+ * label 复用渠道卡的 i18n key。
+ */
+export interface NotifMatrixChannel {
+  kind: ChannelKind;
+  label: string;
+}
+
+export const NOTIF_MATRIX_CHANNELS: NotifMatrixChannel[] = [
+  { kind: "web", label: "notif.chWeb" },
+  { kind: "email", label: "notif.chEmail" },
+  { kind: "telegram", label: "notif.chTelegram" },
+  { kind: "lark", label: "notif.chLark" },
+  { kind: "slack", label: "notif.chSlack" },
+  { kind: "discord", label: "notif.chDiscord" },
+  { kind: "webhook", label: "notif.chWebhook" },
+  { kind: "sms", label: "notif.chSms" },
+  { kind: "apppush", label: "notif.chAppPush" },
+];

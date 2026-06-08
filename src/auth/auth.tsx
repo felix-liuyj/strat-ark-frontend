@@ -1,9 +1,18 @@
-import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { login as apiLogin, fetchMe, register as apiRegister } from "@/api/auth";
+import {
+  clearSession,
+  getStoredUser,
+  isAuthenticated as hasToken,
+  setSession,
+  setUser as persistUser,
+  subscribeSession,
+} from "@/auth/session";
+import type { LoginPayload, RegisterPayload, UserProfile } from "@/types/auth";
 
 /* =========================================================================
-   Mock 鉴权层（无后端）：三个角色账号 + 当前用户 + 套餐状态。
-   数据全 mock，持久化到 localStorage，结构为后端接入预留：
-   未来把 readState / writeState 换成 API 调用即可，组件侧 useAuth 不变。
+   鉴权层：自家 session（accessToken / refreshToken）为唯一登录凭证，落 localStorage。
+   user 由 /auth/me 提供，映射为前端 Account；管理员判定以后端 isAdmin 为准。
    ========================================================================= */
 export type Role = "admin" | "user";
 export type Plan = "free" | "pro" | "team";
@@ -12,12 +21,15 @@ const ROLE_MAP: Record<string, Role> = {
   admin: "admin",
   administrator: "admin",
   super_admin: "admin",
+  staff: "admin",
   user: "user",
+  client: "user",
   member: "user",
   subscriber: "user",
+  guest: "user",
 };
 
-/** 后端 role / userType 必须先经过映射层，再进入菜单、路由和按钮权限判断。 */
+/** 后端 userType 必须经映射层再进入展示；管理员权限以 isAdmin 字段为准。 */
 export function mapRole(value: string | null | undefined): Role {
   return ROLE_MAP[(value ?? "").toLowerCase()] ?? "user";
 }
@@ -26,9 +38,10 @@ export interface Account {
   id: string;
   name: string;
   email: string;
-  letter: string; // 头像首字母
+  letter: string;
   role: Role;
   plan: Plan;
+  avatarUrl: string | null;
 }
 
 /** 账号身份标签的 i18n key（交由 t() 取双语文案，见 [[i18n-architecture]]）。 */
@@ -39,106 +52,93 @@ export function accountTagline(a: Account): string {
   return "account.tagline.free";
 }
 
-/** 三个 mock 账号：平台管理员 / 普通用户(免费) / 订阅用户(Pro)。 */
-export const ACCOUNTS: Account[] = [
-  { id: "u_admin", name: "Alex Chen", email: "alex@stratark.io", letter: "A", role: mapRole("admin"), plan: "pro" },
-  { id: "u_free", name: "Wei Zhang", email: "wei@stratark.io", letter: "W", role: mapRole("user"), plan: "free" },
-  { id: "u_pro", name: "Lin Yu", email: "lin@stratark.io", letter: "L", role: mapRole("user"), plan: "pro" },
-];
-
-const CUR_KEY = "stratark-account";
-const PLAN_KEY = "stratark-plan-overrides";
-
-interface PlanOverrides {
-  [accountId: string]: Plan;
+function toAccount(profile: UserProfile): Account {
+  const display = profile.displayName || profile.email;
+  return {
+    id: String(profile.id),
+    name: display,
+    email: profile.email,
+    letter: display.charAt(0).toUpperCase(),
+    role: profile.isAdmin ? "admin" : mapRole(profile.userType),
+    plan: profile.plan,
+    avatarUrl: profile.avatarUrl,
+  };
 }
 
-function readPlanOverrides(): PlanOverrides {
-  try {
-    return JSON.parse(localStorage.getItem(PLAN_KEY) || "{}") as PlanOverrides;
-  } catch {
-    return {};
+/** 由存储的 UserProfile 派生 Account，缓存引用避免 useSyncExternalStore 无限渲染。 */
+let _acctCache: Account | null = null;
+let _acctKey = "";
+function resolveAccount(): Account | null {
+  const profile = getStoredUser();
+  if (!profile) {
+    _acctCache = null;
+    _acctKey = "";
+    return null;
   }
-}
-
-function readCurrentId(): string {
-  try {
-    const id = localStorage.getItem(CUR_KEY);
-    if (id && ACCOUNTS.some((a) => a.id === id)) return id;
-  } catch {
-    /* ignore */
-  }
-  return ACCOUNTS[0].id; // 默认管理员，保留既有「Alex Chen」体验
-}
-
-/**
- * 解析当前账号（套餐叠加 override）。
- * 必须缓存返回引用：useSyncExternalStore 的 getSnapshot 若每次返回新对象会触发
- * 「getSnapshot should be cached」无限渲染。以 id:plan 为 key 缓存，输入不变即复用。
- */
-let _userCache: Account | null = null;
-let _userKey = "";
-function resolveUser(): Account {
-  const base = ACCOUNTS.find((a) => a.id === readCurrentId()) ?? ACCOUNTS[0];
-  const plan = readPlanOverrides()[base.id] ?? base.plan;
-  const key = `${base.id}:${plan}`;
-  if (_userCache && _userKey === key) return _userCache;
-  _userKey = key;
-  _userCache = plan === base.plan ? base : { ...base, plan };
-  return _userCache;
-}
-
-/* ---- 极简外部 store：用 storage 事件 + 自定义事件驱动 React 重渲染 ---- */
-const EVT = "stratark:auth";
-function emit() {
-  window.dispatchEvent(new CustomEvent(EVT));
-}
-function subscribe(cb: () => void): () => void {
-  window.addEventListener(EVT, cb);
-  return () => window.removeEventListener(EVT, cb);
-}
-
-/** 当前用户快照（模块级，供非组件上下文读取）。 */
-export function getCurrentUser(): Account {
-  return resolveUser();
-}
-
-export function switchAccount(id: string): void {
-  try {
-    localStorage.setItem(CUR_KEY, id);
-  } catch {
-    /* ignore */
-  }
-  emit();
-}
-
-export function setCurrentPlan(plan: Plan): void {
-  const id = readCurrentId();
-  const next = readPlanOverrides();
-  next[id] = plan;
-  try {
-    localStorage.setItem(PLAN_KEY, JSON.stringify(next));
-  } catch {
-    /* ignore */
-  }
-  emit();
+  const key = `${profile.id}:${profile.plan}:${profile.displayName}:${profile.isAdmin}:${profile.avatarUrl ?? ""}`;
+  if (_acctCache && _acctKey === key) return _acctCache;
+  _acctKey = key;
+  _acctCache = toAccount(profile);
+  return _acctCache;
 }
 
 export interface AuthApi {
-  user: Account;
+  user: Account | null;
   isAdmin: boolean;
-  switchAccount: (id: string) => void;
-  setPlan: (plan: Plan) => void;
+  isAuthenticated: boolean;
+  loading: boolean;
+  login: (payload: LoginPayload) => Promise<void>;
+  register: (payload: RegisterPayload) => Promise<void>;
+  logout: () => void;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const user = useSyncExternalStore(subscribe, resolveUser, () => ACCOUNTS[0]);
-  const setPlan = useCallback((plan: Plan) => setCurrentPlan(plan), []);
+  const user = useSyncExternalStore(subscribeSession, resolveAccount, () => null);
+  // 有 token 但无缓存用户时需先校验恢复登录态；其余情况直接就绪并后台刷新。
+  const [loading, setLoading] = useState<boolean>(() => hasToken() && getStoredUser() === null);
+
+  useEffect(() => {
+    if (!hasToken()) {
+      setLoading(false);
+      return;
+    }
+    fetchMe()
+      .then(persistUser)
+      .catch(() => clearSession())
+      .finally(() => setLoading(false));
+  }, []);
+
+  const login = useCallback(async (payload: LoginPayload) => {
+    setSession(await apiLogin(payload));
+  }, []);
+
+  const register = useCallback(async (payload: RegisterPayload) => {
+    setSession(await apiRegister(payload));
+  }, []);
+
+  const logout = useCallback(() => {
+    clearSession();
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    persistUser(await fetchMe());
+  }, []);
+
   const api = useMemo<AuthApi>(
-    () => ({ user, isAdmin: user.role === "admin", switchAccount, setPlan }),
-    [user, setPlan],
+    () => ({
+      user,
+      isAdmin: user?.role === "admin",
+      isAuthenticated: user !== null,
+      loading,
+      login,
+      register,
+      logout,
+      refreshProfile,
+    }),
+    [user, loading, login, register, logout, refreshProfile],
   );
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
 }

@@ -25,12 +25,22 @@ export const dict = {
     "marketDetail.sizeBtc": "数量 BTC",
     "marketDetail.cumulative": "累计",
     "marketDetail.bids53": "买盘 53%",
+    /* 订单簿买盘占比前缀（后接百分比，如「买盘 53%」） */
+    "marketDetail.bids": "买盘",
     /* 成交 tape */
     "marketDetail.recentTrades": "成交",
     /* AI 快照 */
     "marketDetail.aiSnapshot": "AI 快照",
     "marketDetail.confidence72": "信心 72%",
     "marketDetail.trendUp": "趋势向上",
+    /* AI 快照信心前缀（后接百分比，如「信心 72%」） */
+    "marketDetail.confidence": "信心",
+    /* AI 快照趋势前缀（后接趋势文案） */
+    "marketDetail.trend": "趋势",
+    /* 趋势取值映射 */
+    "marketDetail.trendValueUp": "向上",
+    "marketDetail.trendValueDown": "向下",
+    "marketDetail.trendValueFlat": "震荡",
     "marketDetail.entryZone": "入场区间",
     "marketDetail.stopLoss": "止损",
     "marketDetail.takeProfit": "止盈",
@@ -62,10 +72,16 @@ export const dict = {
     "marketDetail.sizeBtc": "Size BTC",
     "marketDetail.cumulative": "Cumulative",
     "marketDetail.bids53": "Bids 53%",
+    "marketDetail.bids": "Bids",
     "marketDetail.recentTrades": "Recent Trades",
     "marketDetail.aiSnapshot": "AI Snapshot",
     "marketDetail.confidence72": "Confidence 72%",
     "marketDetail.trendUp": "Trend up",
+    "marketDetail.confidence": "Confidence",
+    "marketDetail.trend": "Trend",
+    "marketDetail.trendValueUp": "Up",
+    "marketDetail.trendValueDown": "Down",
+    "marketDetail.trendValueFlat": "Range",
     "marketDetail.entryZone": "Entry zone",
     "marketDetail.stopLoss": "Stop loss",
     "marketDetail.takeProfit": "Take profit",

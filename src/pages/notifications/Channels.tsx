@@ -375,11 +375,12 @@ export function ChannelsCard() {
   const { user } = useAuth();
   const ui = useUI();
   const t = useT();
-  const [channels, setChannels] = useState<NotificationChannel[]>(() => readStoredChannels(user.id));
+  const userId = user?.id ?? "";
+  const [channels, setChannels] = useState<NotificationChannel[]>(() => readStoredChannels(userId));
 
   useEffect(() => {
     let canceled = false;
-    setChannels(readStoredChannels(user.id));
+    setChannels(readStoredChannels(userId));
     listNotificationChannels()
       .then((remote) => {
         if (!canceled) setChannels(normalizeChannels(remote));
@@ -388,9 +389,9 @@ export function ChannelsCard() {
     return () => {
       canceled = true;
     };
-  }, [user.id]);
+  }, [userId]);
 
-  useEffect(() => writeStoredChannels(user.id, channels), [channels, user.id]);
+  useEffect(() => writeStoredChannels(userId, channels), [channels, userId]);
 
   const channelMap = useMemo(() => new Map(channels.map((channel) => [channel.channelKind, channel])), [channels]);
 

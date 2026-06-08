@@ -58,6 +58,7 @@ export const dict = {
     "subscription.switchedTo": "套餐已切换至",
     "subscription.cancelBody": "取消后将降级为免费版（模拟，不涉及真实退款）。",
     "subscription.cancelledToast": "已取消订阅 · 已降级为免费版",
+    "subscription.changeFailed": "操作失败，请稍后重试",
     "subscription.invoice.subscription": "订阅",
   },
   en: {
@@ -105,6 +106,7 @@ export const dict = {
     "subscription.switchedTo": "Switched to",
     "subscription.cancelBody": "Cancelling downgrades you to Free (simulated, no real refund).",
     "subscription.cancelledToast": "Subscription cancelled · downgraded to Free",
+    "subscription.changeFailed": "Action failed, please try again",
     "subscription.invoice.subscription": "Subscription",
   },
 } as const;

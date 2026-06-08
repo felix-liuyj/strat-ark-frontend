@@ -1,7 +1,9 @@
 import type { BadgeVariant } from "@/components/Badge";
 
-/* 源 Market.html 内联脚本以确定性种子 RNG 在加载时生成蜡烛图 / 自选 / 热力图。
-   这里把同样的生成逻辑搬到模块加载期，得到与设计稿一致的静态数据。 */
+/* 主图蜡烛为装饰图（market overview 无 K 线序列，K 线属 market detail），
+   以确定性种子 RNG 在模块加载期生成，得到与设计稿一致的静态形态。
+   行情 / 涨跌榜 / 热力图数据均改由 /market 接口提供，本文件仅保留装饰蜡烛
+   与展示层格式化 / 映射辅助（价格、成交额、涨跌幅、信号配色、7D 走势装饰线）。 */
 
 /* ---- 蜡烛图（确定性，加载时构建，非 rAF 依赖） ---- */
 export const CANDLE_W = 760;
@@ -65,31 +67,68 @@ function buildCandles(): Candle[] {
 
 export const CANDLES: Candle[] = buildCandles();
 
-/* ---- 自选行情 watchlist ---- */
-export type MarketSignal = "watch" | "long" | "neutral" | "avoid";
+/* ---- 展示层格式化（后端给数值，前端按场景格式化文案） ---- */
 
-export interface WatchRow {
-  pair: string;
-  price: string;
-  pct: number;
-  vol: string;
-  signal: MarketSignal;
-  badge: BadgeVariant;
-  spark: number[];
-  /** 现货 / 合约分类（用于 chips 过滤；设计稿数据未区分，全部视为 Spot） */
-  market: "spot" | "futures";
+/** 价格格式化：大额带千分位、整数或两位小数；小额（<1）保留四位小数。 */
+export function formatPrice(value: number): string {
+  if (value >= 1000) return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (value >= 1) return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toFixed(4);
 }
 
-export const WATCHLIST: WatchRow[] = [
-  { pair: "BTC/USDT", price: "68,610", pct: 1.42, vol: "32.4B", signal: "watch", badge: "warn", spark: [20, 18, 22, 16, 19, 12, 14, 8], market: "spot" },
-  { pair: "ETH/USDT", price: "3,512", pct: 1.86, vol: "14.1B", signal: "long", badge: "run", spark: [24, 22, 20, 18, 16, 14, 11, 8], market: "spot" },
-  { pair: "SOL/USDT", price: "172.40", pct: 8.61, vol: "6.8B", signal: "long", badge: "run", spark: [26, 24, 20, 22, 15, 12, 9, 5], market: "spot" },
-  { pair: "BNB/USDT", price: "604.2", pct: -0.42, vol: "1.9B", signal: "neutral", badge: "neutral", spark: [14, 15, 13, 16, 14, 17, 15, 16], market: "spot" },
-  { pair: "XRP/USDT", price: "0.5240", pct: 2.11, vol: "2.2B", signal: "watch", badge: "warn", spark: [18, 17, 19, 15, 16, 13, 14, 11], market: "spot" },
-  { pair: "AVAX/USDT", price: "38.20", pct: 6.1, vol: "0.9B", signal: "long", badge: "run", spark: [22, 20, 18, 19, 14, 12, 10, 7], market: "spot" },
-  { pair: "DOGE/USDT", price: "0.1420", pct: -5.3, vol: "1.1B", signal: "avoid", badge: "live", spark: [10, 12, 11, 15, 16, 19, 21, 24], market: "spot" },
-  { pair: "LINK/USDT", price: "18.90", pct: 4.7, vol: "0.6B", signal: "long", badge: "run", spark: [20, 19, 17, 18, 13, 12, 9, 8], market: "spot" },
-];
+/** 成交额紧凑格式化：按量级落到 B / M / K，保留一位小数。 */
+export function formatVolume(value: number): string {
+  if (value >= 1e9) return `${(value / 1e9).toFixed(1)}B`;
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e3) return `${(value / 1e3).toFixed(1)}K`;
+  return value.toFixed(0);
+}
+
+/** 涨跌幅文案：保留两位小数并带正负号。 */
+export function formatPct(value: number): string {
+  return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
+}
+
+/* ---- 信号映射（后端给展示串 / 配色枚举，前端映射 i18n key 与 Badge variant） ---- */
+
+const TONE_VARIANTS: readonly BadgeVariant[] = ["run", "warn", "neutral", "live", "dry"];
+
+/** signalTone（run / warn / neutral / live）→ Badge variant，非法值回退 neutral。 */
+export function signalToneVariant(tone: string): BadgeVariant {
+  return (TONE_VARIANTS as string[]).includes(tone) ? (tone as BadgeVariant) : "neutral";
+}
+
+/** 后端信号展示串 → 现有 i18n key（大小写无关）；未命中回退原串直出。 */
+const SIGNAL_KEYS: Record<string, string> = {
+  watch: "status.watch",
+  long: "signals.side.long",
+  short: "signals.side.short",
+  neutral: "signals.side.neutral",
+  avoid: "market.signal.avoid",
+};
+
+export function signalLabelKey(signal: string): string | null {
+  return SIGNAL_KEYS[signal.trim().toLowerCase()] ?? null;
+}
+
+/* ---- 7D 走势装饰线（ticker 接口不含序列，按交易对确定性生成走势形态） ---- */
+
+/** 由交易对名 + 涨跌方向派生确定性 7D 走势点序列（纯装饰，复刻设计稿折线观感）。 */
+export function symbolSpark(symbol: string, changePct: number): number[] {
+  let seed = (Array.from(symbol).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 9973) + 7;
+  const rnd = () => {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  };
+  const up = changePct >= 0;
+  const points: number[] = [];
+  let level = up ? 24 : 10;
+  for (let i = 0; i < 8; i++) {
+    level += (rnd() - 0.5) * 4 + (up ? -1.4 : 1.4);
+    points.push(Math.max(4, Math.min(28, level)));
+  }
+  return points;
+}
 
 /** 生成 7D 走势 sparkline 折线点串（对应源 spark()）。 */
 export function sparkPoints(arr: number[]): string {
@@ -103,21 +142,7 @@ export function sparkUp(arr: number[]): boolean {
   return arr[arr.length - 1] <= arr[0];
 }
 
-/* ---- 热力图 heatmap ---- */
-export const HEAT_DATA: [string, number][] = [
-  ["BTC", 1.4],
-  ["ETH", 1.9],
-  ["SOL", 8.6],
-  ["BNB", -0.4],
-  ["XRP", 2.1],
-  ["AVAX", 6.1],
-  ["DOGE", -5.3],
-  ["LINK", 4.7],
-  ["ADA", -3.8],
-  ["DOT", 0.9],
-  ["MATIC", -1.2],
-  ["ATOM", 3.3],
-];
+/* ---- 热力图配色 ---- */
 
 /** 热力格配色 [背景, 边框, 文字]（对应源 tone()）。 */
 export function heatTone(v: number): [string, string, string] {

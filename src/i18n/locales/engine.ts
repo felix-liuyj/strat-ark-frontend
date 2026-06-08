@@ -30,8 +30,8 @@ export const dict = {
 
     /* ---- 服务状态条 / ServiceBar ---- */
     "engine.serviceScope": "服务连接",
-    "engine.serviceSummary": "内网服务域 · 2 个引擎 · 7 个连接组件",
-    "engine.serviceLastCheck": "最近检查 10:41:08",
+    "engine.serviceSummary": "内网服务域 · Freqtrade 执行引擎 & TradingAgents 投研引擎",
+    "engine.serviceLastCheck": "实时状态来自集群运行时",
 
     /* ---- 引擎头：操作按钮 / 模态标题 ---- */
     "engine.connectBtn": "连接设置",
@@ -299,6 +299,53 @@ export const dict = {
     "engine.exTheExchange": "交易所",
     "engine.exPermissionTh": "权限",
     "engine.exStatusTh": "状态",
+
+    /* ---- 接入真实 API 新增：引擎头关键指标 ---- */
+    "engine.fact.replicas": "副本就绪",
+    "engine.fact.queue": "队列深度",
+    "engine.fact.errorRate": "错误率",
+    "engine.fact.synced": "同步时间",
+
+    /* ---- Monitor：Pods 表 ---- */
+    "engine.podsTitle": "容器组列表",
+    "engine.thPod": "容器组",
+    "engine.thNode": "节点",
+    "engine.thCpu": "CPU",
+    "engine.thMem": "内存",
+    "engine.thRestarts": "重启",
+
+    /* ---- 连接 / 部署配置字段 ---- */
+    "engine.keepUnchanged": "留空则保持不变",
+    "engine.image": "镜像",
+    "engine.replicas": "副本数",
+    "engine.cpuLimit": "CPU 上限",
+    "engine.memLimit": "内存上限",
+    "engine.dataVolume": "数据卷",
+    "engine.hpaEnabled": "启用 HPA 自动扩缩",
+    "engine.hpaMin": "HPA 最小副本",
+    "engine.hpaMax": "HPA 最大副本",
+    "engine.hpaTargetCpu": "HPA 目标 CPU (%)",
+    "engine.hpaTargetQueueDepth": "HPA 目标队列深度",
+
+    /* ---- 连接 / 配置保存 toast ---- */
+    "engine.connSavedToast": "连接配置已保存",
+    "engine.configSavedToast": "部署配置已保存",
+
+    /* ---- 运维操作：输入 / 结果 ---- */
+    "engine.targetReplicas": "目标副本数",
+    "engine.replicasRequired": "请填写有效的目标副本数",
+    "engine.redeployImage": "镜像标签（可选）",
+    "engine.redeployImagePh": "留空则使用当前镜像",
+    "engine.opTestConnMsg": "连接测试完成",
+    "engine.opEstopDangerDesc": "立即将该引擎副本缩为 0 并挂起全部运行任务，影响实盘交易。此操作不可撤销，请确认后继续。",
+    "engine.opTearDownDangerDesc": "删除并按配置重建该引擎，期间服务完全不可用。此操作不可撤销，请确认后继续。",
+
+    /* ---- 运维流水 ---- */
+    "engine.opsHistoryTitle": "运维流水",
+    "engine.thOpType": "操作",
+    "engine.thResult": "结果",
+    "engine.opSuccess": "成功",
+    "engine.opFailed": "失败",
   },
   en: {
     /* ---- 顶栏 / Topbar ---- */
@@ -325,8 +372,8 @@ export const dict = {
 
     /* ---- 服务状态条 / ServiceBar ---- */
     "engine.serviceScope": "Service connection",
-    "engine.serviceSummary": "Internal domain engines.internal · 2 engines · 7 connection components",
-    "engine.serviceLastCheck": "Last check 10:41:08",
+    "engine.serviceSummary": "Internal domain · Freqtrade execution engine & TradingAgents research engine",
+    "engine.serviceLastCheck": "Live status from cluster runtime",
 
     /* ---- 引擎头：操作按钮 / 模态标题 ---- */
     "engine.connectBtn": "Connection",
@@ -600,5 +647,54 @@ export const dict = {
     "engine.exTheExchange": "Exchange",
     "engine.exPermissionTh": "Permission",
     "engine.exStatusTh": "Status",
+
+    /* ---- Real API integration: engine header facts ---- */
+    "engine.fact.replicas": "Replicas ready",
+    "engine.fact.queue": "Queue depth",
+    "engine.fact.errorRate": "Error rate",
+    "engine.fact.synced": "Synced at",
+
+    /* ---- Monitor: Pods table ---- */
+    "engine.podsTitle": "Pods",
+    "engine.thPod": "Pod",
+    "engine.thNode": "Node",
+    "engine.thCpu": "CPU",
+    "engine.thMem": "Memory",
+    "engine.thRestarts": "Restarts",
+
+    /* ---- Connection / deployment config fields ---- */
+    "engine.keepUnchanged": "Leave blank to keep unchanged",
+    "engine.image": "Image",
+    "engine.replicas": "Replicas",
+    "engine.cpuLimit": "CPU limit",
+    "engine.memLimit": "Memory limit",
+    "engine.dataVolume": "Data volume",
+    "engine.hpaEnabled": "Enable HPA autoscaling",
+    "engine.hpaMin": "HPA min replicas",
+    "engine.hpaMax": "HPA max replicas",
+    "engine.hpaTargetCpu": "HPA target CPU (%)",
+    "engine.hpaTargetQueueDepth": "HPA target queue depth",
+
+    /* ---- Connection / config save toasts ---- */
+    "engine.connSavedToast": "Connection config saved",
+    "engine.configSavedToast": "Deployment config saved",
+
+    /* ---- Operations: inputs / results ---- */
+    "engine.targetReplicas": "Target replicas",
+    "engine.replicasRequired": "Enter a valid target replica count",
+    "engine.redeployImage": "Image tag (optional)",
+    "engine.redeployImagePh": "Leave blank to keep the current image",
+    "engine.opTestConnMsg": "Connection test complete",
+    "engine.opEstopDangerDesc":
+      "Immediately scales this engine to 0 replicas and suspends all running tasks, affecting live trading. This cannot be undone, confirm to proceed.",
+    "engine.opTearDownDangerDesc":
+      "Delete and rebuild this engine from config; the service is fully unavailable during this time. This cannot be undone, confirm to proceed.",
+
+    /* ---- Operations history ---- */
+    "engine.opsHistoryTitle": "Operations History",
+    "engine.thOpType": "Operation",
+    "engine.thResult": "Result",
+    "engine.opSuccess": "Success",
+    "engine.opFailed": "Failed",
   },
 } as const;

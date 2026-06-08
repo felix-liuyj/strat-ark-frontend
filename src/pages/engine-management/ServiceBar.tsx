@@ -1,9 +1,19 @@
-import { Badge } from "@/components/Badge";
+import { Badge, type BadgeVariant } from "@/components/Badge";
 import { useT } from "@/i18n/i18n";
+import type { Engine } from "@/types/engine";
 
-/** 服务连接概览条。 */
-export function ServiceBar() {
+/* 引擎运行状态 → Badge 变体 + 状态文案 key。 */
+const STATUS_BADGE: Record<string, { variant: BadgeVariant; key: string }> = {
+  running: { variant: "run", key: "engine.status.healthy" },
+  degraded: { variant: "warn", key: "engine.status.degraded" },
+  stopped: { variant: "neutral", key: "engine.status.stopped" },
+  deploying: { variant: "dry", key: "engine.status.syncing" },
+};
+
+/** 服务连接概览条：渲染每个引擎的状态与 Deployment 名（数据来自 /engines）。 */
+export function ServiceBar({ engines }: { engines: Engine[] }) {
   const t = useT();
+  const namespace = engines[0]?.namespace ?? "stratark-prod";
   return (
     <div className="panel service-bar" data-rise data-order={0}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -16,24 +26,24 @@ export function ServiceBar() {
         </span>
         <div>
           <div style={{ fontSize: 13, fontWeight: 700 }}>
-            {t("engine.serviceScope")} · <span className="mono">stratark-prod</span>
+            {t("engine.serviceScope")} · <span className="mono">{namespace}</span>
           </div>
           <div className="tiny muted">{t("engine.serviceSummary")}</div>
         </div>
       </div>
       <div style={{ width: 1, height: 30, background: "var(--line)" }} />
-      <div className="sb-svc">
-        <Badge variant="run" height={22}>
-          {t("engine.status.healthy")}
-        </Badge>
-        <span className="mono">freqtrade-orchestrator</span> <span className="muted">84ms</span>
-      </div>
-      <div className="sb-svc">
-        <Badge variant="run" height={22}>
-          {t("engine.status.healthy")}
-        </Badge>
-        <span className="mono">tradingagents-api</span> <span className="muted">142ms</span>
-      </div>
+      {engines.map((engine) => {
+        const badge = STATUS_BADGE[engine.status] ?? STATUS_BADGE.running;
+        return (
+          <div className="sb-svc" key={engine.id}>
+            <Badge variant={badge.variant} height={22}>
+              {t(badge.key)}
+            </Badge>
+            <span className="mono">{engine.deploymentName}</span>{" "}
+            <span className="muted">×{engine.replicasDesired}</span>
+          </div>
+        );
+      })}
       <div style={{ flex: 1 }} />
       <span className="tiny muted mono">{t("engine.serviceLastCheck")}</span>
     </div>

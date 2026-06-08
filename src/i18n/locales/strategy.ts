@@ -64,6 +64,7 @@ export const dict = {
     "strategy.applyToBot": "应用到机器人",
     "strategy.runBacktest": "回测",
     /* 版本记录条目 */
+    "strategy.verCurrentTag": "当前版本",
     "strategy.verCurrent": "v1.3 · 当前版本",
     "strategy.verNote13": "优化 RSI 阈值，加入冷却机制",
     "strategy.verNote12": "调整止损与移动止损",
@@ -88,6 +89,17 @@ export const dict = {
     "strategy.newTitle": "新建策略",
     "strategy.nameExample": "例如 趋势策略 V1",
     "strategy.createdToast": "策略已创建 · 进入参数配置",
+    /* 编辑策略弹窗 */
+    "strategy.editTitle": "编辑策略",
+    "strategy.editSubtitle": "更新策略名称与描述",
+    "strategy.strategyDesc": "策略描述",
+    "strategy.descPlaceholder": "可选，简要说明该策略的逻辑与适用场景",
+    "strategy.savedToast": "策略已更新",
+    /* 表单源码与校验 */
+    "strategy.sourceCodeLabel": "策略源码",
+    "strategy.sourcePlaceholder": "粘贴 Freqtrade 策略源码（.py）…",
+    "strategy.nameRequired": "请填写策略名称",
+    "strategy.sourceRequired": "请填写策略名称与源码",
     /* 风险声明 */
     "strategy.riskNote":
       "回测表现基于历史数据，不代表未来收益。策略上线前建议先在模拟盘模式验证，并叠加风控策略限制回撤与敞口。",
@@ -140,6 +152,7 @@ export const dict = {
     "strategy.source": "Source",
     "strategy.applyToBot": "Apply to Bot",
     "strategy.runBacktest": "Backtest",
+    "strategy.verCurrentTag": "current",
     "strategy.verCurrent": "v1.3 · current",
     "strategy.verNote13": "Tuned RSI threshold, added a cooldown",
     "strategy.verNote12": "Adjusted stop-loss and trailing stop",
@@ -163,6 +176,15 @@ export const dict = {
     "strategy.newTitle": "New Strategy",
     "strategy.nameExample": "e.g. My Trend V1",
     "strategy.createdToast": "Strategy created · configure parameters",
+    "strategy.editTitle": "Edit Strategy",
+    "strategy.editSubtitle": "Update the strategy name and description",
+    "strategy.strategyDesc": "Description",
+    "strategy.descPlaceholder": "Optional, briefly describe the logic and use case",
+    "strategy.savedToast": "Strategy updated",
+    "strategy.sourceCodeLabel": "Strategy source",
+    "strategy.sourcePlaceholder": "Paste Freqtrade strategy source (.py)…",
+    "strategy.nameRequired": "Strategy name is required",
+    "strategy.sourceRequired": "Strategy name and source are required",
     "strategy.riskNote":
       "Backtest results are based on historical data and do not guarantee future returns. Validate in Dry-run before going live, and layer risk controls to cap drawdown and exposure.",
   },
