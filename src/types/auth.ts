@@ -2,6 +2,7 @@
 
 export type UserType = "admin" | "user";
 export type PlanCode = "free" | "pro" | "team";
+export type OAuthProvider = "google" | "microsoft";
 
 /** 后端 UserProfileResponseData。 */
 export interface UserProfile {
@@ -27,6 +28,13 @@ export type OtpPurpose = "register" | "reset";
 export interface LoginPayload {
   email: string;
   password: string;
+}
+
+export interface OAuthExchangePayload {
+  provider: OAuthProvider;
+  code: string;
+  redirectUri: string;
+  codeVerifier: string;
 }
 
 export interface RegisterPayload {

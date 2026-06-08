@@ -3,8 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useAuth } from "@/auth/auth";
+import { startOAuthLogin } from "@/auth/oauth";
+import { getEnabledOAuthProviders } from "@/config/oauth";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
+import type { OAuthProvider } from "@/types/auth";
 import "@/pages/login/login.css";
 
 /** 演示账号（与后端 scripts/seed.py 种子一致，密码统一为演示口令）。 */
@@ -31,6 +34,37 @@ function ArrowRightIcon() {
   );
 }
 
+function GoogleIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24">
+      <path
+        fill="#fff"
+        d="M21.35 11.1H12v3.2h5.35c-.25 1.5-1.7 4.4-5.35 4.4-3.2 0-5.8-2.65-5.8-5.9s2.6-5.9 5.8-5.9c1.8 0 3 .77 3.7 1.43l2.5-2.4C16.7 3.9 14.6 3 12 3 6.9 3 2.8 7.1 2.8 12s4.1 9 9.2 9c5.3 0 8.8-3.7 8.8-8.9 0-.6-.07-1-.15-1z"
+      />
+    </svg>
+  );
+}
+
+function MicrosoftIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24">
+      <rect x="2" y="2" width="9.2" height="9.2" fill="#F25022" />
+      <rect x="12.8" y="2" width="9.2" height="9.2" fill="#7FBA00" />
+      <rect x="2" y="12.8" width="9.2" height="9.2" fill="#00A4EF" />
+      <rect x="12.8" y="12.8" width="9.2" height="9.2" fill="#FFB900" />
+    </svg>
+  );
+}
+
+function OAuthIcon({ provider }: { provider: OAuthProvider }) {
+  return provider === "google" ? <GoogleIcon /> : <MicrosoftIcon />;
+}
+
+function resolveErrorMessage(err: unknown, t: (key: string) => string): string {
+  if (!(err instanceof Error)) return t("login.oauthFailed");
+  return err.message.startsWith("login.") ? t(err.message) : err.message;
+}
+
 /**
  * 登录页（特例：独立页，无侧栏/顶栏）。
  * 复刻设计稿 Login.html 的入场动画：logo / [data-lo] / [data-lf] 依次升起，
@@ -43,10 +77,12 @@ export function LoginPage() {
   const [email, setEmail] = useState("alex@stratark.io");
   const [password, setPassword] = useState(DEMO_PASSWORD);
   const [submitting, setSubmitting] = useState(false);
+  const [oauthSubmitting, setOauthSubmitting] = useState<OAuthProvider | null>(null);
   const navigate = useNavigate();
   const t = useT();
   const ui = useUI();
   const { login } = useAuth();
+  const oauthProviders = getEnabledOAuthProviders();
 
   const signIn = async (emailValue: string, passwordValue: string) => {
     if (submitting) return;
@@ -70,6 +106,17 @@ export function LoginPage() {
     setEmail(demoEmail);
     setPassword(DEMO_PASSWORD);
     void signIn(demoEmail, DEMO_PASSWORD);
+  };
+
+  const loginWithOAuth = async (provider: OAuthProvider) => {
+    if (oauthSubmitting) return;
+    setOauthSubmitting(provider);
+    try {
+      await startOAuthLogin(provider);
+    } catch (err) {
+      setOauthSubmitting(null);
+      ui.toast(resolveErrorMessage(err, t), "danger");
+    }
   };
 
   useGSAP(
@@ -196,29 +243,27 @@ export function LoginPage() {
               {t("login.subtitle")}
             </p>
 
-            <div className="lo-sso" data-lf>
-              <button className="sso-btn">
-                <svg width="17" height="17" viewBox="0 0 24 24">
-                  <path
-                    fill="#fff"
-                    d="M21.35 11.1H12v3.2h5.35c-.25 1.5-1.7 4.4-5.35 4.4-3.2 0-5.8-2.65-5.8-5.9s2.6-5.9 5.8-5.9c1.8 0 3 .77 3.7 1.43l2.5-2.4C16.7 3.9 14.6 3 12 3 6.9 3 2.8 7.1 2.8 12s4.1 9 9.2 9c5.3 0 8.8-3.7 8.8-8.9 0-.6-.07-1-.15-1z"
-                  />
-                </svg>
-                Google
-              </button>
-              <button className="sso-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24">
-                  <rect x="2" y="2" width="9.2" height="9.2" fill="#F25022" />
-                  <rect x="12.8" y="2" width="9.2" height="9.2" fill="#7FBA00" />
-                  <rect x="2" y="12.8" width="9.2" height="9.2" fill="#00A4EF" />
-                  <rect x="12.8" y="12.8" width="9.2" height="9.2" fill="#FFB900" />
-                </svg>
-                Microsoft
-              </button>
-            </div>
-            <div className="lo-or" data-lf>
-              {t("login.emailLogin")}
-            </div>
+            {oauthProviders.length > 0 && (
+              <div className="lo-sso" data-lf>
+                {oauthProviders.map((provider) => (
+                  <button
+                    key={provider.provider}
+                    type="button"
+                    className="sso-btn"
+                    disabled={submitting || oauthSubmitting !== null}
+                    onClick={() => void loginWithOAuth(provider.provider)}
+                  >
+                    <OAuthIcon provider={provider.provider} />
+                    {oauthSubmitting === provider.provider ? t("login.oauthSubmitting") : provider.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {oauthProviders.length > 0 && (
+              <div className="lo-or" data-lf>
+                {t("login.emailLogin")}
+              </div>
+            )}
 
             <form onSubmit={onSubmit}>
               <div className="field" data-lf>

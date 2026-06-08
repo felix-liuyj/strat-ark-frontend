@@ -4,6 +4,7 @@ import type { ApiResponse } from "@/types/api";
 import type {
   AuthTokens,
   LoginPayload,
+  OAuthExchangePayload,
   OtpPayload,
   PasswordResetPayload,
   ProfileUpdatePayload,
@@ -19,6 +20,10 @@ export async function requestOtp(payload: OtpPayload): Promise<void> {
 
 export async function login(payload: LoginPayload): Promise<AuthTokens> {
   return unwrap(await apiClient.post<ApiResponse<AuthTokens>>("/auth/login", payload, NO_AUTH));
+}
+
+export async function exchangeOAuthCode(payload: OAuthExchangePayload): Promise<AuthTokens> {
+  return unwrap(await apiClient.post<ApiResponse<AuthTokens>>("/oauth/exchange", payload, NO_AUTH));
 }
 
 export async function register(payload: RegisterPayload): Promise<AuthTokens> {

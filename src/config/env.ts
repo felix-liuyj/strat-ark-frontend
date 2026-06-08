@@ -3,7 +3,15 @@ export type AppTheme = "dark" | "light" | "auto";
 
 const DEFAULT_API_BASE_URL = "http://localhost:8000";
 const DEFAULT_APP_TITLE = "StratArk · AI Crypto Trading Platform";
-type EnvName = "VITE_API_BASE_URL" | "VITE_APP_TITLE" | "VITE_DEFAULT_LANG" | "VITE_DEFAULT_THEME";
+type EnvName =
+  | "VITE_API_BASE_URL"
+  | "VITE_APP_TITLE"
+  | "VITE_DEFAULT_LANG"
+  | "VITE_DEFAULT_THEME"
+  | "VITE_OAUTH_GOOGLE_CLIENT_ID"
+  | "VITE_OAUTH_MICROSOFT_CLIENT_ID"
+  | "VITE_OAUTH_MICROSOFT_TENANT"
+  | "VITE_OAUTH_REDIRECT_URI";
 
 function readEnv(name: EnvName): string {
   const value = import.meta.env[name];
@@ -37,4 +45,8 @@ export const appEnv = {
   routerBasename: normalizeRouterBasename(import.meta.env.BASE_URL || "/"),
   defaultLang: readLang(readEnv("VITE_DEFAULT_LANG")),
   defaultTheme: readTheme(readEnv("VITE_DEFAULT_THEME")),
+  oauthGoogleClientId: readEnv("VITE_OAUTH_GOOGLE_CLIENT_ID"),
+  oauthMicrosoftClientId: readEnv("VITE_OAUTH_MICROSOFT_CLIENT_ID"),
+  oauthMicrosoftTenant: readEnv("VITE_OAUTH_MICROSOFT_TENANT") || "common",
+  oauthRedirectUri: readEnv("VITE_OAUTH_REDIRECT_URI"),
 } as const;

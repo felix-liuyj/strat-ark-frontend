@@ -8,6 +8,10 @@ interface ImportMetaEnv {
   readonly VITE_BASE_PATH?: string;
   readonly VITE_DEFAULT_LANG?: string;
   readonly VITE_DEFAULT_THEME?: string;
+  readonly VITE_OAUTH_GOOGLE_CLIENT_ID?: string;
+  readonly VITE_OAUTH_MICROSOFT_CLIENT_ID?: string;
+  readonly VITE_OAUTH_MICROSOFT_TENANT?: string;
+  readonly VITE_OAUTH_REDIRECT_URI?: string;
   readonly VITE_DEV_HOST?: string;
   readonly VITE_DEV_PORT?: string;
   readonly VITE_PREVIEW_HOST?: string;

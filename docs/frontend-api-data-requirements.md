@@ -24,9 +24,9 @@
 
 | 模块 | 前端位置 | 需要 API 提供的数据或动作 | 当前来源 | 建议接口 |
 |---|---|---|---|---|
-| 登录与 session | `src/auth/auth.tsx`、`src/pages/login/LoginPage.tsx` | 登录、注册、验证码、刷新 token、当前用户资料、角色、套餐、退出 | mock 账号 + localStorage | 已有：`POST /auth/login`、`POST /auth/register`、`POST /auth/otp`、`POST /auth/refresh`、`GET /auth/me`；待补：登出或复用会话退出 |
-| 角色与路由权限 | `src/App.tsx`、`src/shell/nav.ts`、`src/shell/Sidebar.tsx` | `admin/user` 映射、管理员页面可见性、按钮权限 | `mapRole()` mock | 已有：`GET /auth/me`；待补：操作级权限枚举或 `permissions` 字段 |
-| 顶栏与侧栏账户 | `src/shell/AccountMenu.tsx`、`src/shell/Topbar.tsx` | 用户名、邮箱、头像、角色、套餐、未读通知数、语言、主题 | auth mock + localStorage | 已有：`GET /auth/me`、`GET /subscription`、`GET /notifications`；主题语言可用 `GET/PUT /settings` |
+| 登录与 session | `src/auth/auth.tsx`、`src/pages/login/LoginPage.tsx`、`src/pages/oauth/OAuthCallbackPage.tsx` | 登录、注册、验证码、OAuth callback、刷新 token、当前用户资料、角色、套餐、退出 | 后端 session + localStorage | 已有：`POST /auth/login`、`POST /oauth/exchange`、`POST /auth/register`、`POST /auth/otp`、`POST /auth/refresh`、`GET /auth/me`；待补：登出或复用会话退出 |
+| 角色与路由权限 | `src/App.tsx`、`src/shell/nav.ts`、`src/shell/Sidebar.tsx` | `admin/user` 映射、管理员页面可见性、按钮权限 | `GET /auth/me` | 已有：`GET /auth/me`；待补：操作级权限枚举或 `permissions` 字段 |
+| 顶栏与侧栏账户 | `src/shell/AccountMenu.tsx`、`src/shell/Topbar.tsx` | 用户名、邮箱、头像、角色、套餐、未读通知数、语言、主题 | 后端 session + localStorage | 已有：`GET /auth/me`、`GET /subscription`、`GET /notifications`；主题语言可用 `GET/PUT /settings` |
 | 订阅与额度 | `src/subscription/plans.ts`、`src/subscription/useSubscription.ts` | 套餐目录、当前订阅、升级、降级、取消、用量、发票 | mock 常量 + localStorage | 已有：`GET /plans`、`GET /subscription`、`POST /subscription/change`、`POST /subscription/cancel`、`GET /subscription/usage`、`GET /invoices`、`GET /invoices/{id}/download` |
 | 通用上传 | 用户头像、报告、导出物后续上传入口 | OSS presign、confirm、publicUrl 回写 | 未接入 | 已有：`POST /common/oss/presign`、`POST /common/oss/confirm` |
 
@@ -44,7 +44,8 @@
 
 | 前端位置 | 需要 API 提供的数据或动作 | 当前来源 | 建议接口 |
 |---|---|---|---|
-| `LoginPage` 邮箱密码表单 | 登录并返回 access/refresh token、用户资料 | mock `switchAccount()` | 已有：`POST /auth/login` |
+| `LoginPage` 邮箱密码表单 | 登录并返回 access/refresh token、用户资料 | 已接后端 | 已有：`POST /auth/login` |
+| `LoginPage` 第三方登录 | Public PKCE 跳转，callback 后换取自家 session | 已接后端 | 已有：`POST /oauth/exchange` |
 | `LoginPage` 注册/验证码/忘记密码入口 | 发送验证码、注册、重置密码 | 未接入 | 已有：`POST /auth/otp`、`POST /auth/register`、`POST /auth/password/reset` |
 | 演示账号 | 是否保留演示账号、演示账号列表 | hardcode | 待定：生产环境应隐藏或由环境配置控制 |
 

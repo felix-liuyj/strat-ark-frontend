@@ -59,9 +59,9 @@ npm run dev:public # 公网调试用 Vite dev，适合宝塔 Node 服务初期�
 npm start          # 以 Node 静态服务托管 dist，供宝塔 Node 网站服务使用
 ```
 
-## 演示账号
+## 登录与演示账号
 
-前端为纯 Mock 鉴权：**无需密码**，在登录页或顶栏账号菜单选择账号即切换身份。三个角色与后端 `scripts/seed` 对齐：
+前端登录走后端 `/auth/login`、`/auth/refresh` 与 `/auth/me`。登录页保留三个演示账号快捷入口，账号由后端 `scripts/seed` 写入，统一密码为 `strategy123`：
 
 | 账号 | 邮箱 | 角色 | 套餐 | 可见范围 |
 |---|---|---|---|---|
@@ -69,7 +69,11 @@ npm start          # 以 Node 静态服务托管 dist，供宝塔 Node 网站服
 | Wei Zhang | `wei@stratark.io` | 普通用户 user | Free | 普通页面（无引擎 / 审计） |
 | Lin Yu | `lin@stratark.io` | 订阅用户 user | Pro | 普通页面 + 订阅权益 |
 
-> `/engines`、`/audit` 由 `RequireAdmin` 守卫，非管理员访问重定向至仪表盘；套餐可在定价页 `/pricing` 模拟切换。身份与套餐持久化在 `stratark-account` / `stratark-plan-overrides`。（后端登录密码统一 `strategy123`，前端 Mock 无需密码。）
+OAuth 登录使用 Public PKCE + 后端 exchange。配置 `VITE_OAUTH_GOOGLE_CLIENT_ID` 或
+`VITE_OAUTH_MICROSOFT_CLIENT_ID` 后，登录页才显示对应入口；回调地址默认为
+`/callback`，可用 `VITE_OAUTH_REDIRECT_URI` 显式指定。
+
+> `/engines`、`/audit` 由 `RequireAdmin` 守卫，非管理员访问重定向至仪表盘；套餐可在定价页 `/pricing` 模拟切换。身份与套餐持久化在 `stratark-access` / `stratark-refresh` / `stratark-user`。
 
 ## 项目结构
 
@@ -78,8 +82,8 @@ strat-ark-frontend/
 ├── src/
 │   ├── main.tsx              # 入口（BrowserRouter → AuthProvider → UIProvider → App）
 │   ├── App.tsx              # 路由表（含 RequireAdmin 管理员守卫）
-│   ├── config/             # env.ts（环境变量唯一入口）+ api-client.ts（统一 API 请求入口）
-│   ├── auth/auth.tsx        # Mock 鉴权：三角色账号 / 当前用户 / 套餐（useSyncExternalStore + localStorage）
+│   ├── config/             # env.ts / oauth.ts / api-client.ts（统一配置与 API 请求入口）
+│   ├── auth/               # 后端 session、AuthProvider、OAuth PKCE helper
 │   ├── subscription/        # 订阅模拟：plans.ts（套餐目录）+ useSubscription.ts
 │   ├── theme/theme.ts       # 主题（深 / 浅 / 自动），对接 index.html 主题预解析脚本
 │   ├── i18n/               # 语言（中 / 英）：i18n.ts + locales/（共同 key + 语言隔离）

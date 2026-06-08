@@ -5,6 +5,7 @@ import { useAuth } from "@/auth/auth";
 
 const HomePage = lazy(() => import("@/pages/home/HomePage").then((m) => ({ default: m.HomePage })));
 const LoginPage = lazy(() => import("@/pages/login/LoginPage").then((m) => ({ default: m.LoginPage })));
+const OAuthCallbackPage = lazy(() => import("@/pages/oauth/OAuthCallbackPage").then((m) => ({ default: m.OAuthCallbackPage })));
 const PricingPage = lazy(() => import("@/pages/pricing/PricingPage").then((m) => ({ default: m.PricingPage })));
 const Placeholder = lazy(() => import("@/pages/Placeholder").then((m) => ({ default: m.Placeholder })));
 const DashboardPage = lazy(() => import("@/pages/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })));
@@ -39,6 +40,7 @@ export function App() {
         {/* 独立页：无侧栏/顶栏 */}
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/callback" element={<OAuthCallbackPage />} />
 
         {/* 应用骨架内的所有模块 */}
         <Route element={<AppShell />}>
