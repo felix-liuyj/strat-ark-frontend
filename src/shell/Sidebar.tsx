@@ -3,8 +3,10 @@ import { NAV_GROUPS, NAV_ICONS } from "@/shell/nav";
 import { AccountMenu } from "@/shell/AccountMenu";
 import { useAuth } from "@/auth/auth";
 import { useT } from "@/i18n/i18n";
+import { SettingsLogo } from "@/ui/SettingsLogo";
 
 function NavIcon({ name }: { name: string }) {
+  if (name === "settings") return <SettingsLogo />;
   return (
     <svg
       viewBox="0 0 24 24"
