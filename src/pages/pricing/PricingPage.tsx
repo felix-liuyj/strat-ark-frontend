@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
 import { useT } from "@/i18n/i18n";
+import { useUI } from "@/ui/UIProvider";
 import { useAuth } from "@/auth/auth";
 import { useSubscription } from "@/subscription/useSubscription";
 import { PLAN_ORDER } from "@/subscription/plans";
@@ -89,9 +91,22 @@ export function PricingPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
+  const ui = useUI();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [billing, setBilling] = useState<Billing>("monthly");
   const { data: plans, loading, error } = useApi<Plan[]>(() => listPlans(), []);
   const orderedPlans = [...(plans ?? [])].sort((a, b) => PLAN_ORDER[a.id] - PLAN_ORDER[b.id]);
+
+  // Stripe 结账取消回跳 /pricing?billing=cancel：提示后清除该 query，避免刷新重复提示。
+  const billingHandled = useRef(false);
+  useEffect(() => {
+    if (billingHandled.current) return;
+    if (searchParams.get("billing") !== "cancel") return;
+    billingHandled.current = true;
+    ui.toast(t("subscription.checkoutCanceled"), "warn");
+    navigate("/pricing", { replace: true });
+  }, [searchParams, ui, t, navigate]);
 
   return (
     <>

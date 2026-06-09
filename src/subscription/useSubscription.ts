@@ -2,20 +2,21 @@ import { useUI } from "@/ui/UIProvider";
 import { useAuth, type Plan } from "@/auth/auth";
 import { t } from "@/i18n/i18n";
 import { PLAN_ORDER } from "@/subscription/plans";
-import { cancelSubscription, changePlan } from "@/api/subscription";
+import { cancelSubscription, createCheckout, openBillingPortal } from "@/api/subscription";
 import type { BillingCycle } from "@/types/subscription";
 
 /**
  * 订阅操作：切换套餐 / 取消订阅。
- * 走确认弹窗 + 真实后端接口（/subscription/change、/subscription/cancel）+ 刷新档案 + toast。
+ * 已接 Stripe 托管页：切换走 /subscription/checkout（mode=checkout 跳转 checkoutUrl，
+ * mode=applied 即时生效），取消优先走 /subscription/portal 客户门户、不可用则回退 mock 取消。
  */
 export function useSubscription() {
   const ui = useUI();
   const { user, refreshProfile } = useAuth();
   const currentPlan: Plan = user?.plan ?? "free";
 
-  /** 取消订阅后降级为免费版。 */
-  const cancel = () => {
+  /** mock 取消流程：确认弹窗 + /subscription/cancel + 刷新 + toast（Stripe 不可用时回退）。 */
+  const cancelViaMock = () => {
     ui.confirm({
       title: t("subscription.cancelPlan"),
       body: t("subscription.cancelBody"),
@@ -33,6 +34,19 @@ export function useSubscription() {
         })();
       },
     });
+  };
+
+  /** 取消订阅：优先客户门户跳转；门户不可用（未启用 Stripe / 无客户）回退 mock 取消。 */
+  const cancel = () => {
+    void (async () => {
+      try {
+        const { portalUrl } = await openBillingPortal();
+        ui.toast(t("subscription.portalOpening"), "ok");
+        window.location.assign(portalUrl);
+      } catch {
+        cancelViaMock();
+      }
+    })();
   };
 
   /** 切换到目标套餐（升级或降级；free 走取消逻辑）。 */
@@ -55,7 +69,12 @@ export function useSubscription() {
       onConfirm: () => {
         void (async () => {
           try {
-            await changePlan({ targetPlan: target, billingCycle });
+            const result = await createCheckout({ targetPlan: target, billingCycle });
+            if (result.mode === "checkout" && result.checkoutUrl) {
+              ui.toast(t("subscription.redirecting"), "ok");
+              window.location.assign(result.checkoutUrl);
+              return;
+            }
             await refreshProfile();
             ui.toast(`${t("subscription.switchedTo")} ${targetName}`, "ok");
           } catch (err) {

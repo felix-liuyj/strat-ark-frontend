@@ -41,6 +41,7 @@ export interface CurrentSubscription {
   startedAt: string | null;
   currentPeriodEnd: string | null;
   canceledAt: string | null;
+  stripeEnabled: boolean;
 }
 
 export interface Invoice {
@@ -60,9 +61,22 @@ export interface InvoiceDownload {
   contentType: string;
   contentBase64: string;
   sizeBytes: number;
+  url: string | null;
 }
 
 export interface ChangePlanPayload {
   targetPlan: PlanCode;
   billingCycle: BillingCycle;
+}
+
+/** /subscription/checkout 返回：mode=checkout 跳转 checkoutUrl；mode=applied（未配 Stripe）即时生效。 */
+export interface CheckoutResult {
+  mode: "checkout" | "applied";
+  checkoutUrl: string | null;
+  subscription: CurrentSubscription | null;
+}
+
+/** /subscription/portal 返回：Stripe 客户门户跳转地址。 */
+export interface PortalResult {
+  portalUrl: string;
 }

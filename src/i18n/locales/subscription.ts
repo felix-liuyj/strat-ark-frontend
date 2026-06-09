@@ -60,6 +60,12 @@ export const dict = {
     "subscription.cancelledToast": "已取消订阅 · 已降级为免费版",
     "subscription.changeFailed": "操作失败，请稍后重试",
     "subscription.invoice.subscription": "订阅",
+    /* Stripe 托管页跳转 / 客户门户 / 结账回跳 */
+    "subscription.redirecting": "正在跳转支付…",
+    "subscription.checkoutSuccess": "订阅已更新",
+    "subscription.checkoutCanceled": "已取消支付",
+    "subscription.manageBilling": "管理订阅",
+    "subscription.portalOpening": "正在打开客户门户…",
   },
   en: {
     "subscription.plan.free": "Free",
@@ -108,5 +114,10 @@ export const dict = {
     "subscription.cancelledToast": "Subscription cancelled · downgraded to Free",
     "subscription.changeFailed": "Action failed, please try again",
     "subscription.invoice.subscription": "Subscription",
+    "subscription.redirecting": "Redirecting to checkout…",
+    "subscription.checkoutSuccess": "Subscription updated",
+    "subscription.checkoutCanceled": "Checkout canceled",
+    "subscription.manageBilling": "Manage billing",
+    "subscription.portalOpening": "Opening billing portal…",
   },
 } as const;

@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -21,7 +21,7 @@ import {
   updateTwoFactor,
 } from "@/api/user";
 import { updateProfile } from "@/api/auth";
-import { getSubscription, getUsage, listInvoices, listPlans } from "@/api/subscription";
+import { downloadInvoice, getSubscription, getUsage, listInvoices, listPlans } from "@/api/subscription";
 import type {
   ApiKey,
   ApiKeyCreatePayload,
@@ -59,6 +59,22 @@ function formatWhen(value: string | null, fallback: string): string {
 function formatAmount(amount: number, currency: string): string {
   const sign = currency === "USD" || currency === "usd" ? "$" : `${currency} `;
   return `${sign}${amount.toFixed(2)}`;
+}
+
+/** base64 发票 PDF 转 Blob 触发浏览器下载（无 Stripe 托管链接时的回退）。 */
+function downloadBase64(filename: string, contentType: string, base64: string) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  const blob = new Blob([bytes], { type: contentType || "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename || "invoice.pdf";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 const fail = (ui: ReturnType<typeof useUI>, err: unknown) =>
@@ -651,18 +667,51 @@ function UsageBars({ bars }: { bars: UsageBar[] }) {
 
 function PlanPanel() {
   const t = useT();
+  const ui = useUI();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { cancel } = useSubscription();
   const sub = useApi<CurrentSubscription>(() => getSubscription(), []);
   const usage = useApi<UsageBar[]>(() => getUsage(), []);
   const invoices = useApi<Invoice[]>(() => listInvoices(), []);
   const plans = useApi<Plan[]>(() => listPlans(), []);
+
+  // Stripe 结账成功回跳 /user?billing=success：Webhook 异步落地，需重新拉取订阅 / 用量 / 账单。
+  const billingHandled = useRef(false);
+  const subRefetch = sub.refetch;
+  const usageRefetch = usage.refetch;
+  const invoicesRefetch = invoices.refetch;
+  useEffect(() => {
+    if (billingHandled.current) return;
+    if (searchParams.get("billing") !== "success") return;
+    billingHandled.current = true;
+    ui.toast(t("subscription.checkoutSuccess"), "ok");
+    subRefetch();
+    usageRefetch();
+    invoicesRefetch();
+    navigate("/user", { replace: true });
+  }, [searchParams, ui, t, navigate, subRefetch, usageRefetch, invoicesRefetch]);
+
+  const onDownloadInvoice = (invoiceId: number) => {
+    downloadInvoice(invoiceId)
+      .then((result) => {
+        if (result.url) {
+          window.open(result.url, "_blank");
+          return;
+        }
+        downloadBase64(result.filename, result.contentType, result.contentBase64);
+      })
+      .catch((err) => fail(ui, err));
+  };
+
   if (!user) return null;
 
   const planCode = sub.data?.planCode ?? user.plan;
   // 套餐元数据（名称 / 特性 / 价格）取自后端 /plans，前端不再维护本地副本。
   const plan = plans.data?.find((p) => p.id === planCode) ?? null;
   const isFree = planCode === "free";
+  const stripeEnabled = sub.data?.stripeEnabled ?? false;
   const unitPrice = sub.data?.unitPrice ?? plan?.priceMonthly ?? 0;
   const renewalLabel = formatWhen(sub.data?.currentPeriodEnd ?? null, "");
 
@@ -711,7 +760,7 @@ function PlanPanel() {
                   {t("subscription.switchPlan")}
                 </Link>
                 <button className="btn btn-ghost btn-sm" onClick={cancel}>
-                  {t("subscription.cancelPlan")}
+                  {stripeEnabled ? t("subscription.manageBilling") : t("subscription.cancelPlan")}
                 </button>
               </>
             )}
@@ -745,6 +794,7 @@ function PlanPanel() {
                   <th>{t("user.itemCol")}</th>
                   <th className="mono">{t("th.amount")}</th>
                   <th>{t("th.status")}</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -757,6 +807,11 @@ function PlanPanel() {
                       <Badge variant={b.status === "paid" ? "run" : b.status === "pending" ? "warn" : "neutral"} height={22}>
                         {b.status === "paid" ? t("status.paid") : b.status === "pending" ? t("status.pending") : t("user.invoiceRefunded")}
                       </Badge>
+                    </td>
+                    <td>
+                      <button className="mini-btn ok" onClick={() => onDownloadInvoice(b.id)}>
+                        {t("common.export")}
+                      </button>
                     </td>
                   </tr>
                 ))}
