@@ -10,10 +10,9 @@ const STATUS_BADGE: Record<string, { variant: BadgeVariant; key: string }> = {
   deploying: { variant: "dry", key: "engine.status.syncing" },
 };
 
-/** 服务连接概览条：渲染每个引擎的状态与 Deployment 名（数据来自 /engines）。 */
+/** 服务连接概览条：渲染每个引擎的名称与运行状态（数据来自 /engines）。 */
 export function ServiceBar({ engines }: { engines: Engine[] }) {
   const t = useT();
-  const namespace = engines[0]?.namespace ?? "stratark-prod";
   return (
     <div className="panel service-bar" data-rise data-order={0}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -25,9 +24,7 @@ export function ServiceBar({ engines }: { engines: Engine[] }) {
           </svg>
         </span>
         <div>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>
-            {t("engine.serviceScope")} · <span className="mono">{namespace}</span>
-          </div>
+          <div style={{ fontSize: 13, fontWeight: 700 }}>{t("engine.serviceScope")}</div>
           <div className="tiny muted">{t("engine.serviceSummary")}</div>
         </div>
       </div>
@@ -39,8 +36,7 @@ export function ServiceBar({ engines }: { engines: Engine[] }) {
             <Badge variant={badge.variant} height={22}>
               {t(badge.key)}
             </Badge>
-            <span className="mono">{engine.deploymentName}</span>{" "}
-            <span className="muted">×{engine.replicasDesired}</span>
+            <span className="mono">{engine.name}</span>
           </div>
         );
       })}

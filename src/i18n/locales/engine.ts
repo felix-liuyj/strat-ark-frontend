@@ -139,11 +139,6 @@ export const dict = {
     "engine.opsTitle": "服务管理",
     "engine.dangerZone": "危险操作",
     /* 运维项 title / desc / buttonLabel / opMsg */
-    "engine.opScaleTitle": "调整服务并发",
-    "engine.opApply": "应用",
-    "engine.opScaleMsg": "已提交服务并发调整",
-    "engine.opScaleFtDesc": "调整 Freqtrade 服务并发与任务处理上限。",
-    "engine.opScaleTaDesc": "调整 TradingAgents 服务并发与分析处理上限。",
     "engine.opRestartTitle": "重启服务",
     "engine.opRestart": "重启",
     "engine.opRestartMsg": "已触发服务重启",
@@ -163,10 +158,6 @@ export const dict = {
     "engine.opClearMsg": "队列已清空",
     "engine.opClearFtDesc": "清除待处理的回测与同步任务（当前 3）。",
     "engine.opClearTaDesc": "清除待处理的分析任务（当前 6）。",
-    "engine.opRedeployTitle": "同步服务版本",
-    "engine.opRebuild": "同步",
-    "engine.opRedeployMsg": "已开始同步服务版本",
-    "engine.opRedeployDesc": "同步服务端版本信息并刷新连接配置。",
     "engine.opReconnectServiceTitle": "重连服务",
     "engine.opReconnectServiceMsg": "服务连接已重建",
     "engine.opReconnectFreqtradeDesc": "重新建立后端与 Freqtrade 服务的连接并刷新健康状态。",
@@ -310,28 +301,16 @@ export const dict = {
     "engine.fact.errorRate": "错误率",
     "engine.fact.synced": "同步时间",
 
-    /* ---- 连接 / 部署配置字段 ---- */
+    /* ---- 连接 / 运行设置字段 ---- */
     "engine.keepUnchanged": "留空则保持不变",
-    "engine.image": "镜像",
-    "engine.replicas": "副本数",
-    "engine.cpuLimit": "CPU 上限",
-    "engine.memLimit": "内存上限",
-    "engine.dataVolume": "数据卷",
-    "engine.hpaEnabled": "启用 HPA 自动扩缩",
-    "engine.hpaMin": "HPA 最小副本",
-    "engine.hpaMax": "HPA 最大副本",
-    "engine.hpaTargetCpu": "HPA 目标 CPU (%)",
-    "engine.hpaTargetQueueDepth": "HPA 目标队列深度",
+    "engine.scheduler": "调度并发",
+    "engine.concurrency": "智能体并发",
 
     /* ---- 连接 / 配置保存 toast ---- */
     "engine.connSavedToast": "连接配置已保存",
-    "engine.configSavedToast": "部署配置已保存",
+    "engine.configSavedToast": "运行设置已保存",
 
-    /* ---- 运维操作：输入 / 结果 ---- */
-    "engine.targetReplicas": "目标副本数",
-    "engine.replicasRequired": "请填写有效的目标副本数",
-    "engine.redeployImage": "镜像标签（可选）",
-    "engine.redeployImagePh": "留空则使用当前镜像",
+    /* ---- 运维操作：结果 ---- */
     "engine.opTestConnMsg": "连接测试完成",
     "engine.opEstopDangerDesc": "立即将该引擎副本缩为 0 并挂起全部运行任务，影响实盘交易。此操作不可撤销，请确认后继续。",
     "engine.opTearDownDangerDesc": "删除并按配置重建该引擎，期间服务完全不可用。此操作不可撤销，请确认后继续。",
@@ -478,11 +457,6 @@ export const dict = {
     /* ---- Operations：运维 / 危险操作区 ---- */
     "engine.opsTitle": "Service Management",
     "engine.dangerZone": "Danger Zone",
-    "engine.opScaleTitle": "Adjust Service Concurrency",
-    "engine.opApply": "Apply",
-    "engine.opScaleMsg": "Service concurrency adjustment submitted",
-    "engine.opScaleFtDesc": "Adjust Freqtrade service concurrency and task processing limits.",
-    "engine.opScaleTaDesc": "Adjust TradingAgents service concurrency and analysis processing limits.",
     "engine.opRestartTitle": "Restart Service",
     "engine.opRestart": "Restart",
     "engine.opRestartMsg": "Service restart triggered",
@@ -502,10 +476,6 @@ export const dict = {
     "engine.opClearMsg": "Queue cleared",
     "engine.opClearFtDesc": "Clear pending backtest and sync tasks (currently 3).",
     "engine.opClearTaDesc": "Clear pending analysis tasks (currently 6).",
-    "engine.opRedeployTitle": "Sync Service Version",
-    "engine.opRebuild": "Sync",
-    "engine.opRedeployMsg": "Service version sync started",
-    "engine.opRedeployDesc": "Sync server-side version information and refresh connection config.",
     "engine.opReconnectServiceTitle": "Reconnect Service",
     "engine.opReconnectServiceMsg": "Service connection rebuilt",
     "engine.opReconnectFreqtradeDesc": "Re-establish the backend connection to Freqtrade and refresh health state.",
@@ -654,28 +624,16 @@ export const dict = {
     "engine.fact.errorRate": "Error rate",
     "engine.fact.synced": "Synced at",
 
-    /* ---- Connection / deployment config fields ---- */
+    /* ---- Connection / runtime setting fields ---- */
     "engine.keepUnchanged": "Leave blank to keep unchanged",
-    "engine.image": "Image",
-    "engine.replicas": "Replicas",
-    "engine.cpuLimit": "CPU limit",
-    "engine.memLimit": "Memory limit",
-    "engine.dataVolume": "Data volume",
-    "engine.hpaEnabled": "Enable HPA autoscaling",
-    "engine.hpaMin": "HPA min replicas",
-    "engine.hpaMax": "HPA max replicas",
-    "engine.hpaTargetCpu": "HPA target CPU (%)",
-    "engine.hpaTargetQueueDepth": "HPA target queue depth",
+    "engine.scheduler": "Scheduler concurrency",
+    "engine.concurrency": "Agent concurrency",
 
     /* ---- Connection / config save toasts ---- */
     "engine.connSavedToast": "Connection config saved",
-    "engine.configSavedToast": "Deployment config saved",
+    "engine.configSavedToast": "Runtime settings saved",
 
-    /* ---- Operations: inputs / results ---- */
-    "engine.targetReplicas": "Target replicas",
-    "engine.replicasRequired": "Enter a valid target replica count",
-    "engine.redeployImage": "Image tag (optional)",
-    "engine.redeployImagePh": "Leave blank to keep the current image",
+    /* ---- Operations: results ---- */
     "engine.opTestConnMsg": "Connection test complete",
     "engine.opEstopDangerDesc":
       "Immediately scales this engine to 0 replicas and suspends all running tasks, affecting live trading. This cannot be undone, confirm to proceed.",

@@ -5,12 +5,6 @@ import { TRADINGAGENTS_CONNECTION_FIELDS, TRADINGAGENTS_DEPLOYMENT_FIELDS } from
 
 const KIND = "tradingagents" as const;
 
-/** 部署 config 内若含 replicas，则同步到主记录 replicasDesired。 */
-function deploymentReplicas(config: Record<string, unknown>): number | null {
-  const value = Number(config.replicas);
-  return Number.isFinite(value) ? value : null;
-}
-
 /** TradingAgents · 连接设置（getEngineConnection / updateEngineConnection）。 */
 export function TradingAgentsConnect({ onChanged }: { onChanged?: () => void }) {
   return (
@@ -28,12 +22,12 @@ export function TradingAgentsConnect({ onChanged }: { onChanged?: () => void }) 
   );
 }
 
-/** TradingAgents · 编辑部署配置（getEngineDeployment / updateEngineDeployment）。 */
+/** TradingAgents · 编辑运行设置（getEngineDeployment / updateEngineDeployment）。 */
 export function TradingAgentsConfig({ onChanged }: { onChanged?: () => void }) {
   return (
     <ConfigForm
       load={() => getEngineDeployment(KIND).then((res) => res.config)}
-      save={(config) => updateEngineDeployment(KIND, { config, replicasDesired: deploymentReplicas(config) })}
+      save={(config) => updateEngineDeployment(KIND, { config })}
       fields={TRADINGAGENTS_DEPLOYMENT_FIELDS}
       titleKey="engine.serviceRuntime"
       saveLabelKey="common.saveConfig"

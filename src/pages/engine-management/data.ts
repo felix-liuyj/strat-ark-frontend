@@ -45,35 +45,18 @@ export const TRADINGAGENTS_CONNECTION_FIELDS: ConfigField[] = [
   { key: "apiKey", labelKey: "engine.apiKey", kind: "password", full: true },
 ];
 
-/* Freqtrade 部署字段（对齐后端 deployment_config）。 */
+/* Freqtrade 运行设置字段（对齐后端 deployment_config）。 */
 export const FREQTRADE_DEPLOYMENT_FIELDS: ConfigField[] = [
-  { key: "image", labelKey: "engine.image", kind: "text", full: true },
-  { key: "replicas", labelKey: "engine.replicas", kind: "number" },
-  { key: "scheduler", labelKey: "engine.schedulerConc", kind: "number" },
-  { key: "cpuLimit", labelKey: "engine.cpuLimit", kind: "text" },
-  { key: "memLimit", labelKey: "engine.memLimit", kind: "text" },
-  { key: "dataVolume", labelKey: "engine.dataVolume", kind: "text" },
-  { key: "logLevel", labelKey: "engine.logLevel", kind: "select", options: ["DEBUG", "INFO", "WARNING", "ERROR"] },
-  { key: "hpaEnabled", labelKey: "engine.hpaEnabled", kind: "switch", full: true },
-  { key: "hpaMin", labelKey: "engine.hpaMin", kind: "number" },
-  { key: "hpaMax", labelKey: "engine.hpaMax", kind: "number" },
-  { key: "hpaTargetCpu", labelKey: "engine.hpaTargetCpu", kind: "number" },
+  { key: "logLevel", labelKey: "engine.logLevel", kind: "select", options: ["DEBUG", "INFO", "WARN", "ERROR"], full: true },
+  { key: "scheduler", labelKey: "engine.scheduler", kind: "number" },
 ];
 
-/* TradingAgents 部署字段（对齐后端 deployment_config）。 */
+/* TradingAgents 运行设置字段（对齐后端 deployment_config）。 */
 export const TRADINGAGENTS_DEPLOYMENT_FIELDS: ConfigField[] = [
-  { key: "image", labelKey: "engine.image", kind: "text", full: true },
-  { key: "replicas", labelKey: "engine.replicas", kind: "number" },
-  { key: "concurrency", labelKey: "engine.concPerService", kind: "number" },
-  { key: "cpuLimit", labelKey: "engine.cpuLimit", kind: "text" },
-  { key: "memLimit", labelKey: "engine.memLimit", kind: "text" },
-  { key: "logLevel", labelKey: "engine.logLevel", kind: "select", options: ["DEBUG", "INFO", "WARNING", "ERROR"] },
+  { key: "logLevel", labelKey: "engine.logLevel", kind: "select", options: ["DEBUG", "INFO", "WARN", "ERROR"], full: true },
+  { key: "concurrency", labelKey: "engine.concurrency", kind: "number" },
   { key: "temperature", labelKey: "engine.temperature", kind: "number" },
   { key: "maxTokens", labelKey: "engine.maxTokens", kind: "number" },
-  { key: "hpaEnabled", labelKey: "engine.hpaEnabled", kind: "switch", full: true },
-  { key: "hpaMin", labelKey: "engine.hpaMin", kind: "number" },
-  { key: "hpaMax", labelKey: "engine.hpaMax", kind: "number" },
-  { key: "hpaTargetQueueDepth", labelKey: "engine.hpaTargetQueueDepth", kind: "number" },
 ];
 
 /* ---------------- 运维操作描述符（UI 行 → 真实 opType） ---------------- */
@@ -82,29 +65,23 @@ export interface OperationRow {
   titleKey: string;
   descKey: string;
   buttonKey: string;
-  /** 是否需要目标副本数输入（scale）。 */
-  needsReplicas?: boolean;
   danger?: boolean;
 }
 
 /* Freqtrade 高级运维操作。 */
 export const FREQTRADE_OPERATIONS: OperationRow[] = [
-  { opType: "scale", titleKey: "engine.opScaleTitle", descKey: "engine.opScaleFtDesc", buttonKey: "engine.opApply", needsReplicas: true },
   { opType: "restart", titleKey: "engine.opRestartTitle", descKey: "engine.opRestartFtDesc", buttonKey: "engine.opRestart" },
   { opType: "reload", titleKey: "engine.opReloadTitle", descKey: "engine.opReloadDesc", buttonKey: "engine.opReload" },
   { opType: "drain", titleKey: "engine.opDrainTitle", descKey: "engine.opDrainDesc", buttonKey: "engine.opDrain" },
   { opType: "clear_queue", titleKey: "engine.opClearTitle", descKey: "engine.opClearFtDesc", buttonKey: "engine.opClear" },
-  { opType: "redeploy", titleKey: "engine.opRedeployTitle", descKey: "engine.opRedeployDesc", buttonKey: "engine.opRebuild" },
 ];
 
 /* TradingAgents 高级运维操作。 */
 export const TRADINGAGENTS_OPERATIONS: OperationRow[] = [
-  { opType: "scale", titleKey: "engine.opScaleTitle", descKey: "engine.opScaleTaDesc", buttonKey: "engine.opApply", needsReplicas: true },
   { opType: "restart", titleKey: "engine.opRestartTitle", descKey: "engine.opRestartTaDesc", buttonKey: "engine.opRestart" },
   { opType: "reload", titleKey: "engine.opReloadPromptsTitle", descKey: "engine.opReloadPromptsDesc", buttonKey: "engine.opReload" },
   { opType: "drain", titleKey: "engine.opDrainTitle", descKey: "engine.opDrainDesc", buttonKey: "engine.opDrain" },
   { opType: "clear_queue", titleKey: "engine.opClearAnalysisTitle", descKey: "engine.opClearTaDesc", buttonKey: "engine.opClear" },
-  { opType: "redeploy", titleKey: "engine.opRedeployTitle", descKey: "engine.opRedeployDesc", buttonKey: "engine.opRebuild" },
 ];
 
 /* 危险操作（两套引擎共用，二次强确认）。 */
@@ -116,12 +93,10 @@ export const ENGINE_DANGER_OPERATIONS: OperationRow[] = [
 /* 运维操作类型 → 结果 toast 文案 key（成功时）。 */
 export const OP_TOAST_KEY: Record<EngineOpType, string> = {
   test_connection: "engine.opTestConnMsg",
-  scale: "engine.opScaleMsg",
   restart: "engine.opRestartMsg",
   reload: "engine.opReloadMsg",
   drain: "engine.opDrainMsg",
   clear_queue: "engine.opClearMsg",
-  redeploy: "engine.opRedeployMsg",
   emergency_stop: "engine.opEstopMsg",
   tear_down: "engine.opTearDownMsg",
 };

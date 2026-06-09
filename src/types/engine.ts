@@ -4,12 +4,10 @@ export type EngineKind = "freqtrade" | "tradingagents";
 export type EngineStatus = "running" | "degraded" | "stopped" | "deploying";
 export type EngineOpType =
   | "test_connection"
-  | "scale"
   | "restart"
   | "reload"
   | "drain"
   | "clear_queue"
-  | "redeploy"
   | "emergency_stop"
   | "tear_down";
 export type EngineOpStatus = "success" | "failed";
@@ -18,10 +16,7 @@ export interface Engine {
   id: number;
   engineKind: EngineKind;
   name: string;
-  namespace: string;
-  deploymentName: string;
   status: EngineStatus;
-  replicasDesired: number;
 }
 
 export interface EngineDependency {
@@ -58,7 +53,6 @@ export interface EngineConnection {
 
 export interface EngineDeployment {
   engineKind: EngineKind;
-  replicasDesired: number;
   config: Record<string, unknown>;
 }
 
@@ -79,11 +73,8 @@ export interface EngineConnectionUpdatePayload {
 
 export interface EngineDeploymentUpdatePayload {
   config: Record<string, unknown>;
-  replicasDesired?: number | null;
 }
 
 export interface EngineOpExecutePayload {
   opType: EngineOpType;
-  replicas?: number | null;
-  image?: string | null;
 }

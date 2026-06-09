@@ -4,45 +4,10 @@ import { useApi } from "@/hooks/useApi";
 import { useT } from "@/i18n/i18n";
 import { executeEngineOp, listEngineOps } from "@/api/engine";
 import { OP_TOAST_KEY, type OperationRow } from "@/pages/engine-management/data";
-import type { EngineKind, EngineOp, EngineOpExecutePayload, EngineOpType } from "@/types/engine";
+import type { EngineKind, EngineOp, EngineOpType } from "@/types/engine";
 
 /* 运维操作结果状态 → Badge 变体。 */
 const OP_STATUS_VARIANT: Record<string, BadgeVariant> = { success: "run", failed: "live" };
-
-/** scale 的副本数输入（绑定外部 ref）。 */
-function ReplicasInput({ valueRef }: { valueRef: { current: string } }) {
-  const t = useT();
-  return (
-    <div className="fg" style={{ marginTop: 6 }}>
-      <label>{t("engine.targetReplicas")}</label>
-      <input
-        type="number"
-        min={0}
-        defaultValue={valueRef.current}
-        onChange={(e) => {
-          valueRef.current = e.target.value;
-        }}
-      />
-    </div>
-  );
-}
-
-/** redeploy 的镜像标签输入（可选，绑定外部 ref）。 */
-function ImageInput({ valueRef }: { valueRef: { current: string } }) {
-  const t = useT();
-  return (
-    <div className="fg" style={{ marginTop: 6 }}>
-      <label>{t("engine.redeployImage")}</label>
-      <input
-        defaultValue={valueRef.current}
-        placeholder={t("engine.redeployImagePh")}
-        onChange={(e) => {
-          valueRef.current = e.target.value;
-        }}
-      />
-    </div>
-  );
-}
 
 function OperationRowView({ row, onRun }: { row: OperationRow; onRun: (row: OperationRow) => void }) {
   const t = useT();
@@ -121,59 +86,14 @@ export function OperationsView({
   const ops = data ?? [];
 
   /** 实际下发：成功 toast + 刷新监控与流水；失败 toast danger。 */
-  const dispatch = (opType: EngineOpType, payload: Partial<EngineOpExecutePayload> = {}) => {
-    executeEngineOp(kind, { opType, ...payload })
+  const dispatch = (opType: EngineOpType) => {
+    executeEngineOp(kind, { opType })
       .then((op) => {
         ui.toast(op.status === "success" ? t(OP_TOAST_KEY[opType]) : op.message, op.status === "success" ? "ok" : "danger");
         refetch();
         onChanged?.();
       })
       .catch((err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger"));
-  };
-
-  /** scale：弹出副本数输入后下发。 */
-  const runScale = (row: OperationRow) => {
-    const valueRef = { current: "1" };
-    ui.modal({
-      title: `${t(row.titleKey)}`,
-      subtitle: t(`engine.tab${kind === "freqtrade" ? "Freqtrade" : "TradingAgents"}`),
-      tone: "brand",
-      content: <ReplicasInput valueRef={valueRef} />,
-      buttons: [
-        { label: t("common.cancel") },
-        {
-          label: t(row.buttonKey),
-          primary: true,
-          onClick: () => {
-            const replicas = Number(valueRef.current);
-            if (!Number.isFinite(replicas) || replicas < 0) {
-              ui.toast(t("engine.replicasRequired"), "warn");
-              return false;
-            }
-            dispatch("scale", { replicas });
-          },
-        },
-      ],
-    });
-  };
-
-  /** redeploy：弹出可选镜像标签后下发。 */
-  const runRedeploy = (row: OperationRow) => {
-    const valueRef = { current: "" };
-    ui.modal({
-      title: `${t(row.titleKey)}`,
-      subtitle: t(`engine.tab${kind === "freqtrade" ? "Freqtrade" : "TradingAgents"}`),
-      tone: "warn",
-      content: <ImageInput valueRef={valueRef} />,
-      buttons: [
-        { label: t("common.cancel") },
-        {
-          label: t(row.buttonKey),
-          primary: true,
-          onClick: () => dispatch("redeploy", valueRef.current ? { image: valueRef.current } : {}),
-        },
-      ],
-    });
   };
 
   /** 危险操作：二次强确认（danger 样式 + 醒目文案）后下发。 */
@@ -201,8 +121,6 @@ export function OperationsView({
 
   const onRun = (row: OperationRow) => {
     if (row.danger) return runDanger(row);
-    if (row.opType === "scale") return runScale(row);
-    if (row.opType === "redeploy") return runRedeploy(row);
     return runStandard(row);
   };
 
