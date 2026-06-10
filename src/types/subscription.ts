@@ -59,8 +59,8 @@ export interface InvoiceDownload {
   invoiceNo: string;
   filename: string;
   contentType: string;
-  contentBase64: string;
-  sizeBytes: number;
+  contentBase64: string | null;
+  sizeBytes: number | null;
   url: string | null;
 }
 

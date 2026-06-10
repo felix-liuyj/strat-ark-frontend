@@ -700,7 +700,11 @@ function PlanPanel() {
           window.open(result.url, "_blank");
           return;
         }
-        downloadBase64(result.filename, result.contentType, result.contentBase64);
+        if (result.contentBase64) {
+          downloadBase64(result.filename, result.contentType, result.contentBase64);
+          return;
+        }
+        ui.toast(t("subscription.invoiceUnavailable"), "danger");
       })
       .catch((err) => fail(ui, err));
   };
