@@ -23,14 +23,13 @@ export interface ConfigField {
   options?: string[];
 }
 
-/* Freqtrade 连接字段（对齐后端 connection_config）。restApiToken 为掩码敏感字段。 */
+/* Freqtrade 连接字段（编排模式，对齐后端 connection_config）：指向 orchestrator 控制面，
+   per-bot 实例由编排器按需拉起。orchestratorToken 为掩码敏感字段。 */
 export const FREQTRADE_CONNECTION_FIELDS: ConfigField[] = [
-  { key: "serviceUrl", labelKey: "engine.serviceUrl", kind: "text", full: true },
-  { key: "healthPath", labelKey: "engine.healthPath", kind: "text" },
-  { key: "restApiToken", labelKey: "engine.restApiToken", kind: "password" },
+  { key: "orchestratorUrl", labelKey: "engine.orchestratorUrl", kind: "text", full: true },
+  { key: "orchestratorToken", labelKey: "engine.orchestratorToken", kind: "password", full: true },
+  { key: "instanceImage", labelKey: "engine.instanceImage", kind: "text", full: true },
   { key: "timeout", labelKey: "engine.timeout", kind: "number" },
-  { key: "retries", labelKey: "engine.retries", kind: "number" },
-  { key: "mtls", labelKey: "engine.mtls", kind: "switch", full: true },
 ];
 
 /* TradingAgents 连接字段（对齐后端 connection_config）。apiKey 为掩码敏感字段。 */
