@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="/mark.svg" />
   <title>策舟 StratArk · AI Crypto Trading Platform</title>
+  <!-- 运行时配置：生产容器启动时由入口脚本覆写（API 基址等），先于应用模块执行。 -->
+  <script src="/runtime-config.js"></script>
   <!-- 主题预解析：在 React 挂载前同步设置 data-theme，避免暗/亮主题闪烁（FOUC）。
        与设计稿 head 内联脚本一致，localStorage key = stratark-theme。 -->
   <script>

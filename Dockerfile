@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# 构建期注入 API 基址（docker-compose 通过 build arg 传入）
+# 构建期注入 API 基址（docker-compose 通过 build arg 传入）；
+# 运行时可经 API_BASE_URL 环境变量覆写（docker/40-runtime-env.sh 写 runtime-config.js），
+# 换环境无需重建镜像。
 ARG VITE_APP_TITLE="策舟 StratArk · AI Crypto Trading Platform"
 ARG VITE_API_BASE_URL=http://localhost:8000
 ARG VITE_BASE_PATH=/
@@ -17,8 +19,10 @@ ENV VITE_DEFAULT_LANG=$VITE_DEFAULT_LANG
 ENV VITE_DEFAULT_THEME=$VITE_DEFAULT_THEME
 RUN npm run build
 
-FROM nginx:alpine
+# 非 root 运行：unprivileged 镜像以 nginx(101) 用户启动，监听 8080（非特权端口）
+FROM nginxinc/nginx-unprivileged:alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
+COPY --chown=nginx:nginx --from=build /app/dist /usr/share/nginx/html
+COPY --chmod=755 docker/40-runtime-env.sh /docker-entrypoint.d/40-runtime-env.sh
+EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]
