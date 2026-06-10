@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTheme, type ThemePref } from "@/theme/theme";
 import { useLang, useT, type Lang } from "@/i18n/i18n";
 import { accountTagline, useAuth } from "@/auth/auth";
+import { Avatar } from "@/components/Avatar";
 
 const THEME_OPTS: { value: ThemePref; label: string }[] = [
   { value: "dark", label: "account.dark" },
@@ -55,7 +56,7 @@ export function AccountMenu({ active = false }: { active?: boolean }) {
           setOpen((v) => !v);
         }}
       >
-        <div className="av">{user.letter}</div>
+        <Avatar url={user.avatarUrl} letter={user.letter} className="av" />
         <div style={{ textAlign: "left", minWidth: 0 }}>
           <div className="nm">{user.name}</div>
           <div className="rl">{t(accountTagline(user))}</div>

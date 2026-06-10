@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
@@ -21,6 +21,7 @@ import {
   updateTwoFactor,
 } from "@/api/user";
 import { updateProfile } from "@/api/auth";
+import { uploadFileToOss, validateFileForDirectory } from "@/api/oss";
 import { downloadInvoice, getSubscription, getUsage, listInvoices, listPlans } from "@/api/subscription";
 import type {
   ApiKey,
@@ -32,6 +33,7 @@ import type {
   UserSession,
 } from "@/types/user";
 import type { CurrentSubscription, Invoice, Plan, UsageBar } from "@/types/subscription";
+import { Avatar } from "@/components/Avatar";
 import { Badge } from "@/components/Badge";
 import { Meter } from "@/components/Meter";
 import { Switch } from "@/components/Switch";
@@ -82,24 +84,46 @@ const fail = (ui: ReturnType<typeof useUI>, err: unknown) =>
 
 /* ============================ Profile ============================ */
 
-interface ProfileDraft {
-  displayName: string;
-  avatarUrl: string;
-}
+/** 头像允许的文件选择器 accept（与 OSS avatars 目录白名单一致）。 */
+const AVATAR_ACCEPT = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
 
 function ProfilePanel() {
   const ui = useUI();
   const t = useT();
   const { user, refreshProfile } = useAuth();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [displayName, setDisplayName] = useState(user?.name ?? "");
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
+  const [uploading, setUploading] = useState(false);
   if (!user) return null;
-  const draft: ProfileDraft = { displayName: user.name, avatarUrl: user.avatarUrl ?? "" };
+
+  const onPickFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || uploading) return;
+    const invalid = validateFileForDirectory(file, "avatars");
+    if (invalid) {
+      ui.toast(t(invalid === "extension" ? "user.avatarTypeNotAllowed" : "user.avatarTooLarge"), "warn");
+      return;
+    }
+    setUploading(true);
+    try {
+      const publicUrl = await uploadFileToOss(file, "avatars");
+      setAvatarUrl(publicUrl);
+      ui.toast(t("user.avatarUploaded"), "ok");
+    } catch (err) {
+      fail(ui, err);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const save = () => {
-    if (!draft.displayName.trim()) {
+    if (!displayName.trim()) {
       ui.toast(t("user.displayNameRequired"), "warn");
       return;
     }
-    updateProfile({ displayName: draft.displayName.trim(), avatarUrl: draft.avatarUrl.trim() || null })
+    updateProfile({ displayName: displayName.trim(), avatarUrl: avatarUrl.trim() || null })
       .then(async () => {
         await refreshProfile();
         ui.toast(t("user.profileSaved"), "ok");
@@ -107,42 +131,57 @@ function ProfilePanel() {
       .catch((err) => fail(ui, err));
   };
 
+  const reset = () => {
+    setDisplayName(user.name);
+    setAvatarUrl(user.avatarUrl ?? "");
+  };
+
   return (
     <div className="panel card" key={user.id}>
       <div className="card-head">
         <h3>{t("user.basicInfo")} · Profile</h3>
       </div>
+
+      {/* 头像：OSS 直传（presign → PUT → confirm），保存后 publicUrl 入库 */}
+      <div className="uc-avatar-row">
+        <Avatar url={avatarUrl.trim() || null} letter={user.letter} className="uc-av uc-av-edit" />
+        <div className="uc-avatar-actions">
+          <input ref={fileRef} type="file" accept={AVATAR_ACCEPT} style={{ display: "none" }} onChange={onPickFile} />
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
+              {t(uploading ? "user.avatarUploading" : "user.uploadAvatar")}
+            </button>
+            {avatarUrl.trim() && (
+              <button className="btn btn-ghost btn-sm" onClick={() => setAvatarUrl("")} disabled={uploading}>
+                {t("user.removeAvatar")}
+              </button>
+            )}
+          </div>
+          <span className="tiny muted">{t("user.avatarHint")}</span>
+        </div>
+      </div>
+
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <div className="fg">
           <label>{t("user.displayName")}</label>
           <input
-            defaultValue={draft.displayName}
+            value={displayName}
             placeholder={t("user.displayNamePlaceholder")}
-            onChange={(e) => {
-              draft.displayName = e.target.value;
-            }}
+            onChange={(e) => setDisplayName(e.target.value)}
           />
         </div>
         <div className="fg">
           <label>{t("user.email")}</label>
           <input defaultValue={user.email} disabled />
         </div>
-        <div className="fg" style={{ gridColumn: "1/-1" }}>
-          <label>{t("user.avatarUrl")}</label>
-          <input
-            defaultValue={draft.avatarUrl}
-            placeholder={t("user.avatarUrlPlaceholder")}
-            onChange={(e) => {
-              draft.avatarUrl = e.target.value;
-            }}
-          />
-        </div>
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
         <button className="btn btn-primary btn-sm" onClick={save}>
           {t("common.save")}
         </button>
-        <button className="btn btn-ghost btn-sm">{t("common.cancel")}</button>
+        <button className="btn btn-ghost btn-sm" onClick={reset}>
+          {t("common.cancel")}
+        </button>
       </div>
     </div>
   );
@@ -851,7 +890,7 @@ export function UserCenterPage() {
       <Topbar title={t("user.title")} subtitle={t("user.subtitle")} />
       <div className="content pg-user" ref={contentRef}>
         <div className="uc-head" data-rise data-order={1}>
-          <div className="uc-av">{user.letter}</div>
+          <Avatar url={user.avatarUrl} letter={user.letter} className="uc-av" />
           <div style={{ flex: 1 }}>
             <div className="uc-name">{user.name}</div>
             <div className="uc-meta">

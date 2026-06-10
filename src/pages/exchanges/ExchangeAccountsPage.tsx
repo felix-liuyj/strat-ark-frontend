@@ -161,7 +161,7 @@ function deriveKpis(list: ExchangeAccount[]) {
     .filter((v): v is string => !!v)
     .sort()
     .at(-1);
-  const providerNames = connected.map((ex) => providerMeta(ex.provider).logo);
+  const providerNames = connected.map((ex) => providerMeta(ex.provider).name);
   return { connectedCount: connected.length, totalBalance, anyWithdraw, lastSynced, providerNames };
 }
 
@@ -181,7 +181,7 @@ function ExchangeCardView({
     <div className="panel card ex-card" data-rise data-order={3}>
       <div className="ex-head">
         <span className="ex-logo" style={{ background: meta.bg, color: meta.color }}>
-          {meta.logo}
+          {meta.icon}
         </span>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 700, fontSize: 15 }}>{ex.name}</div>

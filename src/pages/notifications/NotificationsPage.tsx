@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -12,6 +12,7 @@ import {
   updateNotificationSubscriptions,
 } from "@/api/notifications";
 import { ChannelsCard } from "@/pages/notifications/Channels";
+import { CHANNEL_ICON } from "@/pages/notifications/channel-icons";
 import {
   NOTIF_ICONS,
   NOTIF_TYPE_FILTERS,
@@ -51,55 +52,6 @@ function NotifIconPaths({ type }: { type: NotificationType }) {
       );
   }
 }
-
-/** 渠道列图标（内嵌 SVG，按 kind 渲染），用于矩阵列头。 */
-const CHANNEL_ICON: Record<ChannelKind, ReactNode> = {
-  web: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18" />
-    </>
-  ),
-  email: (
-    <>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </>
-  ),
-  telegram: <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" />,
-  lark: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
-  slack: (
-    <>
-      <path d="M8 3v6M8 15v6M15 3v6M15 15v6" />
-      <path d="M3 8h6M15 8h6M3 15h6M15 15h6" />
-    </>
-  ),
-  discord: (
-    <>
-      <path d="M8.5 12h.01M15.5 12h.01" />
-      <path d="M18 7a14 14 0 0 0-4-1l-.5 1a10 10 0 0 0-3 0L10 6a14 14 0 0 0-4 1C3.5 10 3 13.5 3 17a13 13 0 0 0 4 2l1-1.6" />
-      <path d="M16 17.4 17 19a13 13 0 0 0 4-2c0-3.5-.5-7-3-10" />
-    </>
-  ),
-  webhook: (
-    <>
-      <path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" />
-      <path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" />
-    </>
-  ),
-  sms: (
-    <>
-      <rect x="5" y="3" width="14" height="18" rx="2" />
-      <path d="M9 17h6M8 7h8M8 11h5" />
-    </>
-  ),
-  apppush: (
-    <>
-      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-      <path d="M13.7 21a2 2 0 0 1-3.4 0" />
-    </>
-  ),
-};
 
 function CheckIcon() {
   return (
@@ -246,11 +198,7 @@ function EventMatrix() {
             <div className="ev-cells">
               {NOTIF_MATRIX_CHANNELS.map((ch) => (
                 <span className="ev-cell" key={ch.kind} title={t(ch.label)}>
-                  <span className="ev-cell-ic">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                      {CHANNEL_ICON[ch.kind]}
-                    </svg>
-                  </span>
+                  <span className="ev-cell-ic">{CHANNEL_ICON[ch.kind]}</span>
                 </span>
               ))}
             </div>
