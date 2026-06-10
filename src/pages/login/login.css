@@ -10,6 +10,17 @@
 }
 /* ---- brand side ---- */
 .pg-login .lo-brand {
+  /* 品牌区背景恒为深色：无论全局主题如何，文字/线条 token 均锁定深色值，
+     否则浅色主题下 --text/--text-dim 变为深色，文字会被深色背景吞没 */
+  --text: #F8FAFC;
+  --text-dim: #94A3B8;
+  --text-mut: #64748B;
+  --brand: #5EEAD4;
+  --brand-dim: #2DD4BF;
+  --line: rgba(148, 163, 184, 0.14);
+  --line-soft: rgba(148, 163, 184, 0.08);
+  --line-hi: rgba(94, 234, 212, 0.3);
+  color: var(--text);
   position: relative;
   overflow: hidden;
   background: linear-gradient(160deg, #0a1626 0%, #0b1220 60%);
