@@ -40,6 +40,20 @@ export function getRefreshToken(): string | null {
   return readString(REFRESH_KEY);
 }
 
+/** 解出 access token 的过期时间（epoch 秒）；解析失败返回 null。 */
+export function getAccessTokenExpiry(): number | null {
+  const token = getAccessToken();
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: number };
+    return typeof payload.exp === "number" ? payload.exp : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 当前用户档案快照；getSnapshot 需缓存引用，避免 useSyncExternalStore 无限渲染。 */
 let _userCache: UserProfile | null = null;
 let _userRaw = "";

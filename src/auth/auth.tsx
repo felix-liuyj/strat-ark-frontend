@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { login as apiLogin, fetchMe, register as apiRegister } from "@/api/auth";
+import { login as apiLogin, logout as apiLogout, fetchMe, register as apiRegister } from "@/api/auth";
 import {
   clearSession,
+  getRefreshToken,
   getStoredUser,
   isAuthenticated as hasToken,
   setSession,
@@ -120,6 +121,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    // 先吊销后端 refresh jti（尽力而为，失败不阻塞本地登出），再清本地会话。
+    const refreshToken = getRefreshToken();
+    if (refreshToken) {
+      void apiLogout(refreshToken).catch(() => undefined);
+    }
     clearSession();
   }, []);
 

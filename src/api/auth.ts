@@ -34,6 +34,11 @@ export async function resetPassword(payload: PasswordResetPayload): Promise<void
   expectOk(await apiClient.post<ApiResponse<null>>("/auth/password/reset", payload, NO_AUTH));
 }
 
+/** 登出：吊销 refresh token（后端幂等，失败也不影响本地清理）。 */
+export async function logout(refreshToken: string): Promise<void> {
+  expectOk(await apiClient.post<ApiResponse<null>>("/auth/logout", { refreshToken }, NO_AUTH));
+}
+
 export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
   expectOk(await apiClient.put<ApiResponse<null>>("/auth/password", { oldPassword, newPassword }));
 }

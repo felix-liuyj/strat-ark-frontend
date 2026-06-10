@@ -1,5 +1,5 @@
 import { appEnv } from "@/config/env";
-import { clearSession, getAccessToken, getRefreshToken, setTokens } from "@/auth/session";
+import { clearSession, getAccessToken, getAccessTokenExpiry, getRefreshToken, setTokens } from "@/auth/session";
 
 type QueryValue = boolean | number | string | null | undefined;
 
@@ -84,8 +84,20 @@ async function rawFetch(path: string, options: ApiRequestOptions, withAuth: bool
   });
 }
 
+/** access 距过期不足 60s（或已过期）视为"快过期"，请求前主动刷新，避免请求中途 401。 */
+const EXPIRY_SKEW_SECONDS = 60;
+
+function accessTokenExpiring(): boolean {
+  const exp = getAccessTokenExpiry();
+  if (exp === null) return false;
+  return exp - Date.now() / 1000 < EXPIRY_SKEW_SECONDS;
+}
+
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const withAuth = !options.skipAuth;
+  if (withAuth && getRefreshToken() && accessTokenExpiring()) {
+    await ensureRefresh();
+  }
   let response = await rawFetch(path, options, withAuth);
 
   if (response.status === 401 && withAuth && getRefreshToken()) {
