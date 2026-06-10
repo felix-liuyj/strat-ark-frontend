@@ -168,18 +168,18 @@
 .site .ag-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
 /* ---------- SAFETY ---------- */
-.site .safety-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
-.site .safety-card { padding: 22px; }
-.site .sc-ico { width: 46px; height: 46px; border-radius: 12px; background: rgba(245,158,11,.10); color: var(--warn); display: grid; place-items: center; margin-bottom: 16px; }
-.site .sc-ico svg { width: 22px; height: 22px; }
-.site .safety-card h3 { font-size: 16.5px; margin-bottom: 8px; }
-.site .safety-card p { font-size: 13.5px; color: var(--text-dim); line-height: 1.6; }
+.site .safety-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 24px; }
+.site .safety-card { padding: 16px 18px; }
+.site .sc-ico { width: 38px; height: 38px; border-radius: 10px; background: rgba(245,158,11,.10); color: var(--warn); display: grid; place-items: center; margin-bottom: 12px; }
+.site .sc-ico svg { width: 19px; height: 19px; }
+.site .safety-card h3 { font-size: 15px; margin-bottom: 6px; }
+.site .safety-card p { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
 .site .dryvslive { display: grid; grid-template-columns: 1fr auto 1fr; gap: 18px; align-items: center; }
-.site .dvl { padding: 20px 22px; border-radius: var(--r-lg); border: 1px solid var(--line); }
-.site .dvl p { margin-top: 10px; font-size: 14px; color: var(--text-dim); }
+.site .dvl { padding: 16px 20px; border-radius: var(--r-lg); border: 1px solid var(--line); }
+.site .dvl p { margin-top: 8px; font-size: 13.5px; color: var(--text-dim); }
 .site .dvl-dry { background: rgba(59,130,246,.05); border-color: rgba(59,130,246,.22); }
 .site .dvl-live { background: rgba(239,68,68,.05); border-color: rgba(239,68,68,.25); }
-.site .dvl-arrow { font-size: 12.5px; color: var(--text-mut); text-align: center; max-width: 120px; }
+.site .dvl-arrow { font-size: 12.5px; color: var(--text-mut); text-align: center; max-width: 220px; text-wrap: balance; }
 
 /* ---------- ARCH ---------- */
 .site .arch-row { display: flex; align-items: stretch; gap: 14px; }
