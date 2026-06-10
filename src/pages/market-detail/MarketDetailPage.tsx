@@ -1,12 +1,24 @@
-import { useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
 import { getMarketDetail } from "@/api/market";
+import { listBots } from "@/api/bots";
+import { listSignals } from "@/api/signals";
 import { useT } from "@/i18n/i18n";
 import { Seg } from "@/components/Seg";
-import type { Candle, MarketDetail, OrderBookLevel, TickerAiSnapshot, TradeTick } from "@/types/market";
+import type {
+  Candle,
+  CandleTimeframe,
+  MarketDetail,
+  OrderBook,
+  OrderBookLevel,
+  TickerAiSnapshot,
+  TradeTick,
+} from "@/types/market";
+import type { BotListItem } from "@/types/bots";
+import type { SignalData } from "@/types/signals";
 import {
   buildCandleGeoms,
   CANDLE_H,
@@ -23,6 +35,16 @@ import {
 import "@/pages/market-detail/market-detail.css";
 
 const DEFAULT_SYMBOL = "BTC/USDT";
+
+/** 主图周期切换：Seg 展示文案与请求参数的对应表（默认 1H）。 */
+const DETAIL_TIMEFRAMES: { label: string; value: CandleTimeframe }[] = [
+  { label: "1m", value: "1m" },
+  { label: "15m", value: "15m" },
+  { label: "1H", value: "1h" },
+  { label: "4H", value: "4h" },
+  { label: "1D", value: "1d" },
+];
+const DEFAULT_TIMEFRAME_INDEX = 2;
 
 function ArrowLeftIcon() {
   return (
@@ -80,6 +102,67 @@ function Candles({ geoms }: { geoms: CandleGeom[] }) {
           <rect x={c.bx} y={c.by} width={c.bw} height={c.bh} rx={1} fill={c.col} />
         </g>
       ))}
+    </svg>
+  );
+}
+
+/** 面积图：K 线收盘价折线 + 渐变填充（与蜡烛图同源数据的另一种视图）。 */
+function AreaChart({ candles }: { candles: Candle[] }) {
+  const closes = candles.map((c) => c.close);
+  const max = Math.max(...closes);
+  const min = Math.min(...closes);
+  const pad = 10;
+  const points = closes.map((v, i) => [
+    i * (CANDLE_W / (closes.length - 1)),
+    CANDLE_H - pad - ((v - min) / (max - min || 1)) * (CANDLE_H - pad * 2),
+  ]);
+  const line = points.map(([x, y]) => `${x},${y}`).join(" ");
+  const area = `${line} ${CANDLE_W},${CANDLE_H} 0,${CANDLE_H}`;
+  return (
+    <svg viewBox={`0 0 ${CANDLE_W} ${CANDLE_H}`} preserveAspectRatio="none" style={{ width: "100%", height: 320 }}>
+      <defs>
+        <linearGradient id="md-area-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="rgba(94,234,212,.26)" />
+          <stop offset="100%" stopColor="rgba(94,234,212,0)" />
+        </linearGradient>
+      </defs>
+      <polygon points={area} fill="url(#md-area-fill)" />
+      <polyline points={line} fill="none" stroke="var(--brand)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** 深度图：订单簿买/卖盘累计量曲线（mid 居中，买盘向左、卖盘向右）。 */
+function DepthChart({ orderBook }: { orderBook: OrderBook }) {
+  const padTop = 16;
+  const padBottom = 8;
+  const usable = CANDLE_H - padTop - padBottom;
+  const half = CANDLE_W / 2;
+  // 买盘按价格降序（靠近 mid 在中线侧）、卖盘升序，沿用各档累计量 total。
+  const bids = [...orderBook.bids].sort((a, b) => b.price - a.price);
+  const asks = [...orderBook.asks].sort((a, b) => a.price - b.price);
+  const maxTotal = Math.max(1, ...bids.map((l) => l.total), ...asks.map((l) => l.total));
+  const levelY = (total: number) => CANDLE_H - padBottom - (total / maxTotal) * usable;
+  const sidePoints = (levels: OrderBookLevel[], dir: 1 | -1): Array<[number, number]> => {
+    const pts: Array<[number, number]> = [[half, levelY(levels[0]?.total ?? 0)]];
+    levels.forEach((level, i) => {
+      pts.push([half + dir * ((i + 1) / levels.length) * (half - 8), levelY(level.total)]);
+    });
+    return pts;
+  };
+  const toStr = (pts: Array<[number, number]>) => pts.map(([x, y]) => `${x},${y}`).join(" ");
+  const bidPts = sidePoints(bids, -1);
+  const askPts = sidePoints(asks, 1);
+  const floor = CANDLE_H - padBottom;
+  const bidPoly = `${toStr(bidPts)} ${bidPts[bidPts.length - 1][0]},${floor} ${half},${floor}`;
+  const askPoly = `${toStr(askPts)} ${askPts[askPts.length - 1][0]},${floor} ${half},${floor}`;
+  return (
+    <svg viewBox={`0 0 ${CANDLE_W} ${CANDLE_H}`} preserveAspectRatio="none" style={{ width: "100%", height: 320 }}>
+      <polygon points={bidPoly} fill="rgba(34,197,94,.16)" />
+      <polyline points={toStr(bidPts)} fill="none" stroke="var(--success)" strokeWidth={1.6} strokeLinejoin="round" />
+      <polygon points={askPoly} fill="rgba(239,68,68,.14)" />
+      <polyline points={toStr(askPts)} fill="none" stroke="var(--danger)" strokeWidth={1.6} strokeLinejoin="round" />
+      <line x1={half} y1={padTop - 6} x2={half} y2={floor} stroke="var(--line)" strokeDasharray="3 4" />
     </svg>
   );
 }
@@ -295,27 +378,45 @@ function AiSnapshotPanel({ snapshot }: { snapshot: TickerAiSnapshot }) {
   );
 }
 
-/** 关联机器人面板（详情接口不含 bot 关联，保留为引导装饰）。 */
-function LinkedBotsPanel() {
+/** 关联机器人面板：listBots 按 pairs 匹配当前交易对，信号统计取 /signals 近 24h。 */
+function LinkedBotsPanel({ symbol }: { symbol: string }) {
   const t = useT();
+  const { data: bots } = useApi<BotListItem[]>(() => listBots(), []);
+  const { data: signals } = useApi<SignalData[]>(() => listSignals(), []);
+  const linked = useMemo(() => (bots ?? []).filter((bot) => bot.pairs.includes(symbol)), [bots, symbol]);
+  const recentSignals = useMemo(() => {
+    const dayAgo = Date.now() - 24 * 3600 * 1000;
+    return (signals ?? []).filter((s) => s.symbol === symbol && new Date(s.createdAt).getTime() >= dayAgo);
+  }, [signals, symbol]);
+  const longCount = recentSignals.filter((s) => s.direction === "long").length;
+  const linkedStrategy = linked[0]?.strategyName;
+
   return (
     <div className="panel card" data-rise data-order={3}>
       <div className="card-head">
         <h3>{t("marketDetail.linkedBots")}</h3>
       </div>
-      <div className="bot-row" style={{ marginBottom: 10 }}>
-        <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 14 }}>
-          <BtcIcon />
-        </span>
-        <div className="bot-meta">
-          <div className="bn">{t("botDetail.name")}</div>
-          <div className="bs">{t("marketDetail.positions2")} · +1.8%</div>
-        </div>
-        <span className="badge badge-run" style={{ height: 22 }}>
-          <span className="dot" />
-          {t("status.running")}
-        </span>
-      </div>
+      {linked.length === 0 ? (
+        <div className="tiny muted" style={{ padding: "2px 0 12px" }}>{t("marketDetail.noLinkedBots")}</div>
+      ) : (
+        linked.map((bot) => (
+          <div className="bot-row" style={{ marginBottom: 10 }} key={bot.id}>
+            <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 14 }}>
+              <BtcIcon />
+            </span>
+            <div className="bot-meta">
+              <div className="bn">{bot.name}</div>
+              <div className="bs">
+                {bot.positions} {t("marketDetail.positionsUnit")} · {bot.todayPnlLabel}
+              </div>
+            </div>
+            <span className={`badge ${bot.status === "running" ? "badge-run" : "badge-neutral"}`} style={{ height: 22 }}>
+              <span className="dot" />
+              {t(bot.status === "running" ? "status.running" : "status.stopped")}
+            </span>
+          </div>
+        ))
+      )}
       <div style={{ padding: "12px 14px", border: "1px dashed var(--line)", borderRadius: 10, textAlign: "center" }}>
         <Link className="tiny" style={{ color: "var(--brand)" }} to="/bot-wizard">
           {t("marketDetail.createBotForPair")}
@@ -323,21 +424,37 @@ function LinkedBotsPanel() {
       </div>
       <div className="kv" style={{ marginTop: 8 }}>
         <span className="k">{t("marketDetail.signals24h")}</span>
-        <span className="v">{t("marketDetail.signalsCountLead")} {t("signals.side.long")}</span>
+        <span className="v">
+          {recentSignals.length}
+          {longCount > 0 ? ` · ${longCount} ${t("signals.side.long")}` : ""}
+        </span>
       </div>
       <div className="kv">
         <span className="k">{t("marketDetail.linkedStrategy")}</span>
-        <span className="v">TrendV1</span>
+        <span className="v">{linkedStrategy ?? "—"}</span>
       </div>
     </div>
   );
 }
 
-/** Market Detail 主体：价格头、主图、订单簿、成交流、AI 快照、关联 Bot，数据取自 /market/tickers/{symbol}。 */
-function MarketDetailBody({ data }: { data: MarketDetail }) {
+/** Market Detail 主体：价格头、主图（周期/视图切换）、订单簿、成交流、AI 快照、关联 Bot。 */
+function MarketDetailBody({
+  data,
+  symbol,
+  tfIndex,
+  onTfChange,
+}: {
+  data: MarketDetail;
+  symbol: string;
+  tfIndex: number;
+  onTfChange: (index: number) => void;
+}) {
   const t = useT();
+  const [viewIndex, setViewIndex] = useState(0);
   const geoms = buildCandleGeoms(data.candles);
   const lastCandle = data.candles.length > 0 ? data.candles[data.candles.length - 1] : undefined;
+  const hasDepth = data.orderBook.asks.length > 0 || data.orderBook.bids.length > 0;
+  const chartEmpty = viewIndex === 2 ? !hasDepth : geoms.length === 0;
 
   return (
     <>
@@ -347,15 +464,23 @@ function MarketDetailBody({ data }: { data: MarketDetail }) {
       <div className="grid" style={{ gridTemplateColumns: "1.7fr 1fr", marginBottom: 18 }}>
         <div className="panel card" data-rise data-order={2}>
           <div className="card-head">
-            <Seg options={["1m", "15m", "1H", "4H", "1D"]} defaultIndex={2} />
-            <Seg options={[t("marketDetail.candles"), t("marketDetail.area"), t("marketDetail.depth")]} defaultIndex={0} />
+            <Seg options={DETAIL_TIMEFRAMES.map((tf) => tf.label)} index={tfIndex} onChange={onTfChange} />
+            <Seg
+              options={[t("marketDetail.candles"), t("marketDetail.area"), t("marketDetail.depth")]}
+              index={viewIndex}
+              onChange={setViewIndex}
+            />
           </div>
-          {geoms.length === 0 ? (
+          {chartEmpty ? (
             <div className="tiny muted" style={{ padding: "120px 0", textAlign: "center" }}>{t("common.empty")}</div>
-          ) : (
+          ) : viewIndex === 0 ? (
             <Candles geoms={geoms} />
+          ) : viewIndex === 1 ? (
+            <AreaChart candles={data.candles} />
+          ) : (
+            <DepthChart orderBook={data.orderBook} />
           )}
-          <CandleStats candle={lastCandle} />
+          {viewIndex !== 2 && <CandleStats candle={lastCandle} />}
         </div>
 
         <OrderBookPanel data={data} />
@@ -365,7 +490,7 @@ function MarketDetailBody({ data }: { data: MarketDetail }) {
       <div className="grid g-3">
         <TapePanel tape={data.tape} />
         <AiSnapshotPanel snapshot={data.aiSnapshot} />
-        <LinkedBotsPanel />
+        <LinkedBotsPanel symbol={symbol} />
       </div>
     </>
   );
@@ -378,7 +503,12 @@ export function MarketDetailPage() {
   const t = useT();
   const [searchParams] = useSearchParams();
   const symbol = searchParams.get("symbol") || DEFAULT_SYMBOL;
-  const { data, loading, error } = useApi<MarketDetail>(() => getMarketDetail(symbol), [symbol]);
+  const [tfIndex, setTfIndex] = useState(DEFAULT_TIMEFRAME_INDEX);
+  const timeframe = DETAIL_TIMEFRAMES[tfIndex].value;
+  const { data, loading, error } = useApi<MarketDetail>(
+    () => getMarketDetail(symbol, timeframe),
+    [symbol, timeframe],
+  );
   const titleSymbol = data?.ticker.symbol ?? symbol;
 
   return (
@@ -402,7 +532,9 @@ export function MarketDetailPage() {
       <div className="content pg-market-detail" ref={contentRef}>
         {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
         {error && !loading && <div className="panel panel-pad neg">{error}</div>}
-        {data && !loading && <MarketDetailBody data={data} />}
+        {data && !loading && (
+          <MarketDetailBody data={data} symbol={titleSymbol} tfIndex={tfIndex} onTfChange={setTfIndex} />
+        )}
       </div>
     </>
   );

@@ -18,12 +18,12 @@ export interface BotListItem {
   todayPnlLabel: string;
   pnlPositive: boolean;
   positions: number;
+  pairs: string[];
 }
 
 export interface BotDetail extends BotListItem {
   exchangeAccountId: number;
   strategyId: number;
-  pairs: string[];
   stakeCurrency: string;
   stakeAmount: number;
   maxOpenTrades: number;

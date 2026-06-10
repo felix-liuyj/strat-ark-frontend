@@ -7,8 +7,10 @@ import { useT } from "@/i18n/i18n";
 import { CountUp } from "@/components/CountUp";
 import { Badge } from "@/components/Badge";
 import { getTradeStats, listTrades, exportTrades } from "@/api/trades";
+import { listBots } from "@/api/bots";
 import type { Trade, TradeStats, TradeStatusFilter } from "@/types/trades";
-import { TRADE_FILTERS, TRADE_BOTS, type TradeFilter } from "@/pages/trades/data";
+import type { BotListItem } from "@/types/bots";
+import { TRADE_FILTERS, type TradeFilter } from "@/pages/trades/data";
 import "@/pages/trades/trades.css";
 
 const TRADE_FILTER_LABELS: Record<TradeFilter, string> = {
@@ -154,11 +156,15 @@ export function TradesPage() {
   const t = useT();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<TradeFilter>("all");
-  const [bots, setBots] = useState<Set<string>>(() => new Set(TRADE_BOTS));
+  // Bot 多选筛选：null 表示「未筛选 = 全选」，避免依赖列表加载时序。
+  const [bots, setBots] = useState<Set<string> | null>(null);
+
+  const { data: botList } = useApi<BotListItem[]>(() => listBots(), []);
+  const botNames = useMemo(() => (botList ?? []).map((bot) => bot.name), [botList]);
 
   const toggleBot = (name: string) => {
     setBots((prev) => {
-      const next = new Set(prev);
+      const next = new Set(prev ?? botNames);
       if (next.has(name)) next.delete(name);
       else next.add(name);
       return next;
@@ -167,13 +173,14 @@ export function TradesPage() {
 
   const { data: stats } = useApi<TradeStats>(() => getTradeStats(), []);
 
-  // 选中的 bot 逗号拼接为后端 bots 过滤参数；全选（含未选）时传 undefined 表示不过滤。
+  // 选中的 bot 逗号拼接为后端 bots 过滤参数；全选（含未筛选）时传 undefined 表示不过滤。
   const botsParam = useMemo(() => {
-    const selected = TRADE_BOTS.filter((b) => bots.has(b));
+    if (bots === null) return undefined;
+    const selected = botNames.filter((b) => bots.has(b));
     if (selected.length === 0) return "";
-    if (selected.length === TRADE_BOTS.length) return undefined;
+    if (selected.length === botNames.length) return undefined;
     return selected.join(",");
-  }, [bots]);
+  }, [bots, botNames]);
 
   const trimmedQuery = query.trim();
   const statusFilter = filter as TradeStatusFilter;
@@ -219,18 +226,20 @@ export function TradesPage() {
             ))}
           </div>
           <div className="spacer" />
-          <div className="chips" data-multi>
-            {TRADE_BOTS.map((b) => (
-              <span
-                key={b}
-                className={`chip ${bots.has(b) ? "on" : ""}`}
-                role="button"
-                onClick={() => toggleBot(b)}
-              >
-                {b}
-              </span>
-            ))}
-          </div>
+          {botNames.length > 0 && (
+            <div className="chips" data-multi>
+              {botNames.map((b) => (
+                <span
+                  key={b}
+                  className={`chip ${bots === null || bots.has(b) ? "on" : ""}`}
+                  role="button"
+                  onClick={() => toggleBot(b)}
+                >
+                  {b}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="panel card" data-rise data-order={4}>

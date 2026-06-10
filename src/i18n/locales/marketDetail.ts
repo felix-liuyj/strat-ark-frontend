@@ -47,10 +47,10 @@ export const dict = {
     "marketDetail.fullReport": "完整报告",
     /* 关联 Bot */
     "marketDetail.linkedBots": "关联机器人",
-    "marketDetail.positions2": "2 持仓",
+    "marketDetail.positionsUnit": "持仓",
+    "marketDetail.noLinkedBots": "该交易对暂无关联机器人",
     "marketDetail.createBotForPair": "+ 用该交易对创建机器人",
     "marketDetail.signals24h": "信号 (24h)",
-    "marketDetail.signalsCountLead": "3 个 · 2",
     "marketDetail.linkedStrategy": "关联策略",
   },
   en: {
@@ -87,10 +87,10 @@ export const dict = {
     "marketDetail.takeProfit": "Take profit",
     "marketDetail.fullReport": "Full report",
     "marketDetail.linkedBots": "Linked Bots",
-    "marketDetail.positions2": "2 positions",
+    "marketDetail.positionsUnit": "positions",
+    "marketDetail.noLinkedBots": "No bots linked to this pair",
     "marketDetail.createBotForPair": "+ Create a bot for this pair",
     "marketDetail.signals24h": "Signals (24h)",
-    "marketDetail.signalsCountLead": "3 · 2",
     "marketDetail.linkedStrategy": "Linked strategy",
   },
 } as const;

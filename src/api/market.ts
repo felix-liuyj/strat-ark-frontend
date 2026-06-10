@@ -2,6 +2,7 @@ import { expectOk, unwrap } from "@/api/_response";
 import { apiClient } from "@/config/api-client";
 import type { ApiResponse } from "@/types/api";
 import type {
+  CandleTimeframe,
   HeatmapCell,
   MarketDetail,
   MarketOverview,
@@ -30,8 +31,10 @@ export async function getHeatmap(): Promise<HeatmapCell[]> {
   return unwrap(await apiClient.get<ApiResponse<HeatmapCell[]>>("/market/heatmap", NO_AUTH));
 }
 
-export async function getMarketDetail(symbol: string): Promise<MarketDetail> {
-  return unwrap(await apiClient.get<ApiResponse<MarketDetail>>(`/market/tickers/${symbol}`, NO_AUTH));
+export async function getMarketDetail(symbol: string, timeframe?: CandleTimeframe): Promise<MarketDetail> {
+  return unwrap(
+    await apiClient.get<ApiResponse<MarketDetail>>(`/market/tickers/${symbol}`, { ...NO_AUTH, query: { timeframe } }),
+  );
 }
 
 export async function getWatchlist(): Promise<MarketTicker[]> {

@@ -6,8 +6,9 @@ import { useApi } from "@/hooks/useApi";
 import { getHeatmap, getMarketDetail, getMarketOverview, getTopMovers, listTickers } from "@/api/market";
 import { useT } from "@/i18n/i18n";
 import { Badge } from "@/components/Badge";
+import { NotificationBell } from "@/components/NotificationBell";
 import { Seg } from "@/components/Seg";
-import type { Candle, HeatmapCell, MarketOverview, MarketTicker, TopMovers } from "@/types/market";
+import type { CandleTimeframe, HeatmapCell, MarketDetail, MarketOverview, MarketTicker, TopMovers } from "@/types/market";
 import {
   buildCandleGeoms,
   CANDLE_H,
@@ -21,31 +22,41 @@ import {
   signalToneVariant,
   sparkPoints,
   sparkUp,
-  symbolSpark,
 } from "@/pages/market/data";
 import "@/pages/market/market.css";
 
 /** 主图默认标的（K 线取自 /market/tickers/{symbol}）。 */
 const CHART_SYMBOL = "BTC/USDT";
 
-/** Market 行情页一次拉取的聚合数据（KPI / 涨跌榜 / 行情列表 / 热力图 / 主图 K 线）。 */
+/** 主图周期切换：Seg 展示文案与请求参数的对应表。 */
+const CHART_TIMEFRAMES: { label: string; value: CandleTimeframe }[] = [
+  { label: "15m", value: "15m" },
+  { label: "1H", value: "1h" },
+  { label: "4H", value: "4h" },
+  { label: "1D", value: "1d" },
+];
+
+/** Market 行情页一次拉取的聚合数据（KPI / 涨跌榜 / 行情列表 / 热力图）。 */
 interface MarketPageData {
   overview: MarketOverview;
   movers: TopMovers;
   tickers: MarketTicker[];
   heatmap: HeatmapCell[];
-  candles: Candle[];
 }
 
 async function loadMarketPage(): Promise<MarketPageData> {
-  const [overview, movers, tickers, heatmap, detail] = await Promise.all([
+  const [overview, movers, tickers, heatmap] = await Promise.all([
     getMarketOverview(),
     getTopMovers(3),
     listTickers(),
     getHeatmap(),
-    getMarketDetail(CHART_SYMBOL),
   ]);
-  return { overview, movers, tickers, heatmap, candles: detail.candles };
+  return { overview, movers, tickers, heatmap };
+}
+
+/** 详情页跳转地址（带 symbol 查询参数）。 */
+function detailPath(symbol: string): string {
+  return `/market-detail?symbol=${encodeURIComponent(symbol)}`;
 }
 
 /** 自选行情过滤分类（对应 Watchlist 的 chips 单选；label 为 i18n key，渲染处过 t）。 */
@@ -73,7 +84,7 @@ function TokenIcon() {
   );
 }
 
-/** 顶栏右侧：模拟盘标识 + 通知铃。 */
+/** 顶栏右侧：模拟盘标识 + 通知铃（未读数驱动红点）。 */
 function TopbarRight() {
   const t = useT();
   return (
@@ -82,12 +93,7 @@ function TopbarRight() {
         <span className="dot" />
         {t("market.modeDry")}
       </span>
-      <button className="icon-btn" aria-label={t("a11y.notifications")}>
-        <span className="ping" />
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
-      </button>
+      <NotificationBell />
     </>
   );
 }
@@ -151,31 +157,35 @@ function MoverRow({ ticker }: { ticker: MarketTicker }) {
   );
 }
 
-/** 自选行情表格单行（行/详情链接均跳详情页）。 */
+/** 自选行情表格单行（行/详情链接均跳详情页；7D 走势取 ticker.spark 真实日线收盘序列）。 */
 function WatchRow({ ticker }: { ticker: MarketTicker }) {
   const t = useT();
   const navigate = useNavigate();
   const positive = ticker.changePct >= 0;
-  const spark = symbolSpark(ticker.symbol, ticker.changePct);
+  const spark = ticker.spark;
   const up = sparkUp(spark);
   const labelKey = signalLabelKey(ticker.signal);
   return (
-    <tr className="row-hover" style={{ cursor: "pointer" }} onClick={() => navigate("/market-detail")}>
+    <tr className="row-hover" style={{ cursor: "pointer" }} onClick={() => navigate(detailPath(ticker.symbol))}>
       <td className="sym">{ticker.symbol}</td>
       <td className="mono">${formatPrice(ticker.price)}</td>
       <td className={`${positive ? "pos" : "neg"} mono`}>{formatPct(ticker.changePct)}</td>
       <td className="mono muted">${formatVolume(ticker.volume)}</td>
       <td>
-        <svg width="120" height="30" viewBox="0 0 120 30">
-          <polyline
-            points={sparkPoints(spark)}
-            fill="none"
-            stroke={up ? "#22C55E" : "#EF4444"}
-            strokeWidth={1.6}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        {spark.length < 2 ? (
+          <span className="tiny muted">—</span>
+        ) : (
+          <svg width="120" height="30" viewBox="0 0 120 30">
+            <polyline
+              points={sparkPoints(spark)}
+              fill="none"
+              stroke={up ? "#22C55E" : "#EF4444"}
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
       </td>
       <td>
         <Badge variant={signalToneVariant(ticker.signalTone)} height={22}>
@@ -183,11 +193,62 @@ function WatchRow({ ticker }: { ticker: MarketTicker }) {
         </Badge>
       </td>
       <td style={{ textAlign: "right" }}>
-        <Link className="tiny" style={{ color: "var(--brand)" }} to="/market-detail" onClick={(e) => e.stopPropagation()}>
+        <Link
+          className="tiny"
+          style={{ color: "var(--brand)" }}
+          to={detailPath(ticker.symbol)}
+          onClick={(e) => e.stopPropagation()}
+        >
           {t("market.detail")}
         </Link>
       </td>
     </tr>
+  );
+}
+
+/** 主图卡：BTC/USDT 真实价格头 + 周期联动 K 线（独立请求，周期切换只重拉本卡）。 */
+function MainChartCard() {
+  const t = useT();
+  const [tfIndex, setTfIndex] = useState(1);
+  const timeframe = CHART_TIMEFRAMES[tfIndex].value;
+  const { data: detail, loading } = useApi<MarketDetail>(
+    () => getMarketDetail(CHART_SYMBOL, timeframe),
+    [timeframe],
+  );
+  const candleGeoms = useMemo(() => buildCandleGeoms(detail?.candles ?? []), [detail]);
+  const ticker = detail?.ticker;
+  const positive = (ticker?.changePct ?? 0) >= 0;
+
+  return (
+    <div className="panel card" data-rise data-order={3}>
+      <div className="mkt-chart-head">
+        <div className="bot-ico" style={{ background: "rgba(245,158,11,.14)", color: "var(--warn)" }}>
+          <TokenIcon />
+        </div>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 15 }}>{ticker?.symbol ?? CHART_SYMBOL}</div>
+          <div className="tiny muted">{t("market.btcVenue")}</div>
+        </div>
+        <div style={{ marginLeft: 8 }}>
+          <div className="mkt-px">{ticker ? `$${formatPrice(ticker.price)}` : "—"}</div>
+        </div>
+        {ticker && (
+          <span className={`badge ${positive ? "badge-run" : "badge-live"}`} style={{ height: 24 }}>
+            <span className="dot" />
+            {formatPct(ticker.changePct)}
+          </span>
+        )}
+        <div className="spacer" />
+        <Seg options={CHART_TIMEFRAMES.map((tf) => tf.label)} index={tfIndex} onChange={setTfIndex} />
+      </div>
+      {candleGeoms.length === 0 ? (
+        <div className="tiny muted" style={{ height: 280, display: "grid", placeItems: "center" }}>
+          {loading ? t("common.loading") : t("common.empty")}
+        </div>
+      ) : (
+        <Candles geoms={candleGeoms} />
+      )}
+    </div>
   );
 }
 
@@ -200,7 +261,6 @@ function MarketBody({ data }: { data: MarketPageData }) {
     () => data.tickers.filter((row) => filter === "all" || row.marketType === filter),
     [data.tickers, filter],
   );
-  const candleGeoms = useMemo(() => buildCandleGeoms(data.candles), [data.candles]);
   const { gainers, losers } = data.movers;
   const o = data.overview;
 
@@ -227,31 +287,7 @@ function MarketBody({ data }: { data: MarketPageData }) {
 
       {/* 主图 + 涨跌榜 */}
       <div className="grid" style={{ gridTemplateColumns: "1.65fr 1fr", marginBottom: 18 }}>
-        <div className="panel card" data-rise data-order={3}>
-          <div className="mkt-chart-head">
-            <div className="bot-ico" style={{ background: "rgba(245,158,11,.14)", color: "var(--warn)" }}>
-              <TokenIcon />
-            </div>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 15 }}>BTC/USDT</div>
-              <div className="tiny muted">{t("market.btcVenue")}</div>
-            </div>
-            <div style={{ marginLeft: 8 }}>
-              <div className="mkt-px">$68,610</div>
-            </div>
-            <span className="badge badge-run" style={{ height: 24 }}>
-              <span className="dot" />
-              +1.42%
-            </span>
-            <div className="spacer" />
-            <Seg options={["15m", "1H", "4H", "1D"]} defaultIndex={1} />
-          </div>
-          {candleGeoms.length === 0 ? (
-            <div className="tiny muted" style={{ height: 280, display: "grid", placeItems: "center" }}>{t("common.empty")}</div>
-          ) : (
-            <Candles geoms={candleGeoms} />
-          )}
-        </div>
+        <MainChartCard />
 
         <div className="panel card" data-rise data-order={3}>
           <div className="card-head">

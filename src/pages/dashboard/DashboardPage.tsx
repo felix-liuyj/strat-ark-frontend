@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
@@ -392,7 +392,9 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
       <div className="panel card" data-rise data-order={5}>
         <div className="card-head">
           <h3>{t("dashboard.openPositions")}</h3>
-          <span className="tiny muted">{t("dashboard.positionsSummary")}</span>
+          <span className="tiny muted">
+            {data.positions.length} {t("dashboard.positionsUnit")}
+          </span>
         </div>
         <table className="tbl">
           <thead>
@@ -439,16 +441,27 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
   );
 }
 
+/** 顶栏副标题时间戳（本地时区，加载时刻）。 */
+function formatNowLabel(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const tzMinutes = -d.getTimezoneOffset();
+  const sign = tzMinutes >= 0 ? "+" : "-";
+  const tzHours = Math.abs(tzMinutes) / 60;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())} UTC${sign}${tzHours}`;
+}
+
 /** Dashboard 仪表盘：风控横幅、KPI、AI 概要、机器人、信号、持仓，数据取自 /dashboard/overview。 */
 export function DashboardPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
   const { data, loading, error } = useApi<DashboardOverview>(() => getDashboardOverview(), []);
+  const subtitle = useMemo(() => `${t("dashboard.subtitle")} · ${formatNowLabel()}`, [t]);
 
   return (
     <>
-      <Topbar title={t("dashboard.title")} subtitle={t("dashboard.subtitle")} right={<TopbarRight topbar={data?.topbar ?? null} />} />
+      <Topbar title={t("dashboard.title")} subtitle={subtitle} right={<TopbarRight topbar={data?.topbar ?? null} />} />
       <div className="content pg-dashboard" ref={contentRef}>
         {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
         {error && !loading && <div className="panel panel-pad neg">{error}</div>}

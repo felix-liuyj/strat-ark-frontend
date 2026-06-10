@@ -2,6 +2,9 @@
 
 export type MarketTypeFilter = "spot" | "futures" | "all";
 
+/** K 线周期（对齐后端 VALID_CANDLE_INTERVALS）。 */
+export type CandleTimeframe = "1m" | "15m" | "1h" | "4h" | "1d";
+
 export interface MarketTicker {
   symbol: string;
   base: string;
@@ -12,6 +15,8 @@ export interface MarketTicker {
   signal: string;
   signalTone: string;
   marketType: string;
+  /** 7D 日线收盘走势（行情列表/自选填充，其余场景为空数组）。 */
+  spark: number[];
 }
 
 export interface MarketOverview {

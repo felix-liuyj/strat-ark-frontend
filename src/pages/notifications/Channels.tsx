@@ -417,7 +417,7 @@ export function ChannelsCard() {
           });
       replaceChannel(saved);
     } catch {
-      /* 本地 mock 账号没有真实 token 时仍保持当前用户本地配置。 */
+      /* 后端暂不可达时保留本地草稿（localStorage 已写入），下次进入页面以远端为准。 */
     }
   };
 

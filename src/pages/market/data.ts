@@ -96,35 +96,19 @@ export function signalLabelKey(signal: string): string | null {
   return SIGNAL_KEYS[signal.trim().toLowerCase()] ?? null;
 }
 
-/* ---- 7D 走势装饰线（ticker 接口不含序列，按交易对确定性生成走势形态） ---- */
+/* ---- 7D 走势线（数据来自 ticker.spark：后端日线收盘价序列） ---- */
 
-/** 由交易对名 + 涨跌方向派生确定性 7D 走势点序列（纯装饰，复刻设计稿折线观感）。 */
-export function symbolSpark(symbol: string, changePct: number): number[] {
-  let seed = (Array.from(symbol).reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 9973) + 7;
-  const rnd = () => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
-  };
-  const up = changePct >= 0;
-  const points: number[] = [];
-  let level = up ? 24 : 10;
-  for (let i = 0; i < 8; i++) {
-    level += (rnd() - 0.5) * 4 + (up ? -1.4 : 1.4);
-    points.push(Math.max(4, Math.min(28, level)));
-  }
-  return points;
-}
-
-/** 生成 7D 走势 sparkline 折线点串（对应源 spark()）。 */
+/** 生成 7D 走势 sparkline 折线点串（收盘价按 min/max 归一投影到 120x30 视口）。 */
 export function sparkPoints(arr: number[]): string {
+  if (arr.length < 2) return "";
   const max = Math.max(...arr);
   const min = Math.min(...arr);
   return arr.map((v, i) => `${i * (120 / (arr.length - 1))},${28 - ((v - min) / (max - min || 1)) * 24 - 2}`).join(" ");
 }
 
-/** sparkline 颜色：末值 ≤ 首值（即下行/走低）为绿，否则红（与源 up 判定一致）。 */
+/** sparkline 配色：末值 ≥ 首值（7D 上行）为涨色，否则跌色。 */
 export function sparkUp(arr: number[]): boolean {
-  return arr[arr.length - 1] <= arr[0];
+  return arr.length > 0 && arr[arr.length - 1] >= arr[0];
 }
 
 /* ---- 热力图配色 ---- */
