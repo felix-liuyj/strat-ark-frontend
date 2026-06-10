@@ -186,7 +186,9 @@
 }
 .pg-login .lo-sso {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* 按已启用 provider 数量自适应：1 个时占满整行，2 个及以上均分 */
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 12px;
   margin: 22px 0;
 }
