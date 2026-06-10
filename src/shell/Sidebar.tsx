@@ -8,12 +8,9 @@ import { SettingsLogo } from "@/ui/SettingsLogo";
 function NavIcon({ name }: { name: string }) {
   if (name === "settings") return <SettingsLogo />;
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      dangerouslySetInnerHTML={{ __html: NAV_ICONS[name] ?? "" }}
-    />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+      {NAV_ICONS[name] ?? null}
+    </svg>
   );
 }
 

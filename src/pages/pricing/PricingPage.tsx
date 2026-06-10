@@ -110,7 +110,7 @@ export function PricingPage() {
 
   return (
     <>
-      <Topbar title={`${t("pricing.title")} Pricing`} subtitle={t("pricing.subtitle")} />
+      <Topbar title={t("pricing.title")} subtitle={t("pricing.subtitle")} />
       <div className="content pg-pricing" ref={contentRef}>
         <div className="pricing-top" data-rise data-order={0}>
           <div className="billing-toggle" role="tablist">
