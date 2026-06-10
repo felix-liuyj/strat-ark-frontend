@@ -9,6 +9,7 @@ import type {
   OAuthBinding,
   OAuthProvider,
   TwoFactor,
+  TwoFactorSetup,
   TwoFactorUpdatePayload,
   UserSession,
 } from "@/types/user";
@@ -51,6 +52,10 @@ export async function logoutAllSessions(): Promise<void> {
 
 export async function getTwoFactor(): Promise<TwoFactor> {
   return unwrap(await apiClient.get<ApiResponse<TwoFactor>>("/user/two-factor"));
+}
+
+export async function setupTwoFactor(): Promise<TwoFactorSetup> {
+  return unwrap(await apiClient.post<ApiResponse<TwoFactorSetup>>("/user/two-factor/setup"));
 }
 
 export async function updateTwoFactor(payload: TwoFactorUpdatePayload): Promise<TwoFactor> {

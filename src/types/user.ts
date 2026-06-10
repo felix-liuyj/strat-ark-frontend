@@ -43,6 +43,13 @@ export interface UserSession {
 export interface TwoFactor {
   totpEnabled: boolean;
   requireForLiveActions: boolean;
+  pendingSetup: boolean;
+}
+
+/** POST /user/two-factor/setup 返回：secret 仅本次返回，供录入 Authenticator。 */
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUri: string;
 }
 
 export interface ApiKeyCreatePayload {
@@ -59,4 +66,6 @@ export interface OAuthBindPayload {
 export interface TwoFactorUpdatePayload {
   totpEnabled: boolean;
   requireForLiveActions: boolean;
+  /** 开启 / 关闭 TOTP 时必填，调整 requireForLiveActions 可省略。 */
+  totpCode?: string;
 }

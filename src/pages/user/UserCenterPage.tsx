@@ -10,6 +10,7 @@ import { useSubscription } from "@/subscription/useSubscription";
 import {
   createApiKey,
   getTwoFactor,
+  setupTwoFactor,
   listApiKeys,
   listOAuthBindings,
   listSessions,
@@ -30,6 +31,7 @@ import type {
   OAuthBinding,
   OAuthProvider,
   TwoFactor,
+  TwoFactorSetup,
   UserSession,
 } from "@/types/user";
 import type { CurrentSubscription, Invoice, Plan, UsageBar } from "@/types/subscription";
@@ -193,16 +195,62 @@ function TwoFactorCard() {
   const ui = useUI();
   const t = useT();
   const { data, loading, error, refetch } = useApi<TwoFactor>(() => getTwoFactor(), []);
+  // mode：idle 仅展示；enabling 绑定中（含 setup 数据）；disabling 待输入验证码关闭。
+  const [mode, setMode] = useState<"idle" | "enabling" | "disabling">("idle");
+  const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const apply = (patch: Partial<TwoFactor>) => {
+  const reset = () => {
+    setMode("idle");
+    setSetup(null);
+    setCode("");
+  };
+
+  // 仅调整 requireForLiveActions（不涉及 TOTP 开关，无需验证码）。
+  const applyRequireForLive = (on: boolean) => {
     if (!data) return;
-    const next = { totpEnabled: data.totpEnabled, requireForLiveActions: data.requireForLiveActions, ...patch };
-    updateTwoFactor(next)
+    updateTwoFactor({ totpEnabled: data.totpEnabled, requireForLiveActions: on })
       .then(() => {
         ui.toast(t("user.twoFactorUpdated"), "ok");
         refetch();
       })
       .catch((err) => fail(ui, err));
+  };
+
+  // 切换 TOTP 开关：开启先取绑定信息展开录入区，关闭展开验证码确认区。
+  const onToggleTotp = (on: boolean) => {
+    if (!data || busy) return;
+    if (on) {
+      setBusy(true);
+      setupTwoFactor()
+        .then((info) => {
+          setSetup(info);
+          setMode("enabling");
+        })
+        .catch((err) => fail(ui, err))
+        .finally(() => setBusy(false));
+    } else {
+      setMode("disabling");
+    }
+  };
+
+  // 提交验证码：enabling 确认开启，disabling 确认关闭。
+  const submitCode = () => {
+    if (!data || busy) return;
+    setBusy(true);
+    updateTwoFactor({
+      totpEnabled: mode === "enabling",
+      requireForLiveActions: data.requireForLiveActions,
+      totpCode: code.trim(),
+    })
+      .then(() => {
+        ui.toast(t("user.twoFactorUpdated"), "ok");
+        reset();
+        refetch();
+      })
+      .catch((err) => fail(ui, err))
+      .finally(() => setBusy(false));
   };
 
   return (
@@ -221,10 +269,59 @@ function TwoFactorCard() {
             </div>
             <Switch
               aria-label={t("user.totp")}
-              checked={data.totpEnabled}
-              onChange={(on) => apply({ totpEnabled: on })}
+              checked={data.totpEnabled || mode === "enabling"}
+              onChange={onToggleTotp}
             />
           </div>
+
+          {mode === "enabling" && setup && (
+            <div className="set-row" style={{ display: "block" }}>
+              <div className="sr-d" style={{ marginBottom: 8 }}>{t("user.totpSetupHint")}</div>
+              <div className="tiny muted" style={{ marginBottom: 4 }}>{t("user.totpSecret")}</div>
+              <code style={{ display: "block", wordBreak: "break-all", marginBottom: 10 }}>{setup.secret}</code>
+              <div className="inp" style={{ marginBottom: 10 }}>
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder={t("user.totpCodePlaceholder")}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                />
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn" disabled={busy || code.trim().length < 6} onClick={submitCode}>
+                  {t("user.totpConfirmEnable")}
+                </button>
+                <button className="btn ghost" disabled={busy} onClick={reset}>
+                  {t("common.cancel")}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {mode === "disabling" && (
+            <div className="set-row" style={{ display: "block" }}>
+              <div className="sr-d" style={{ marginBottom: 8 }}>{t("user.totpDisableHint")}</div>
+              <div className="inp" style={{ marginBottom: 10 }}>
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder={t("user.totpCodePlaceholder")}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                />
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn danger" disabled={busy || code.trim().length < 6} onClick={submitCode}>
+                  {t("user.totpConfirmDisable")}
+                </button>
+                <button className="btn ghost" disabled={busy} onClick={reset}>
+                  {t("common.cancel")}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="set-row">
             <div className="sr-main">
               <div className="sr-t">{t("user.require2fa")}</div>
@@ -233,7 +330,7 @@ function TwoFactorCard() {
             <Switch
               aria-label={t("user.require2fa")}
               checked={data.requireForLiveActions}
-              onChange={(on) => apply({ requireForLiveActions: on })}
+              onChange={applyRequireForLive}
             />
           </div>
         </>

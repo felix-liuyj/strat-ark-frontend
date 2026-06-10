@@ -38,6 +38,12 @@ export const dict = {
     "user.require2fa": "实盘操作要求 2FA",
     "user.require2faDesc": "启用实盘、修改风控规则时要求二次验证。",
     "user.twoFactorUpdated": "两步验证设置已更新",
+    "user.totpSetupHint": "用身份验证器应用扫描或手动录入下方密钥，再输入应用显示的 6 位验证码确认绑定。",
+    "user.totpSecret": "密钥",
+    "user.totpCodePlaceholder": "6 位验证码",
+    "user.totpConfirmEnable": "确认开启",
+    "user.totpConfirmDisable": "确认关闭",
+    "user.totpDisableHint": "关闭两步验证需输入身份验证器应用当前显示的验证码。",
     /* 安全：第三方账号绑定 */
     "user.connectedAccountsSection": "第三方账号绑定",
     "user.connectedAccountsDesc":
@@ -133,6 +139,12 @@ export const dict = {
     "user.require2fa": "Require 2FA for live actions",
     "user.require2faDesc": "Require verification when enabling live trading or editing risk rules.",
     "user.twoFactorUpdated": "Two-factor settings updated",
+    "user.totpSetupHint": "Scan or manually enter the secret below in your authenticator app, then enter the 6-digit code it shows to confirm.",
+    "user.totpSecret": "Secret",
+    "user.totpCodePlaceholder": "6-digit code",
+    "user.totpConfirmEnable": "Confirm enable",
+    "user.totpConfirmDisable": "Confirm disable",
+    "user.totpDisableHint": "Enter the current code from your authenticator app to disable two-factor.",
     "user.connectedAccountsSection": "Connected Accounts",
     "user.connectedAccountsDesc":
       "After linking a third-party account to your email, you can sign in to StratArk with one click, no password needed. Keep at least one login method.",
