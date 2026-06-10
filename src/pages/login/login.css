@@ -273,16 +273,22 @@
   }
 }
 
-/* ---- 演示账号（三角色 mock 一键登录） ---- */
-.lo-demo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
-.lo-demo-t { font-size: 11.5px; color: var(--text-mut); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; margin-bottom: 10px; }
-.lo-demo-grid { display: flex; flex-direction: column; gap: 8px; }
-.lo-demo-btn { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(148, 163, 184, .03); cursor: pointer; font-family: inherit; text-align: left; transition: border-color .16s, background .16s; }
-.lo-demo-btn:hover { border-color: var(--line-hi); background: rgba(94, 234, 212, .05); }
-.lo-demo-av { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: linear-gradient(135deg, var(--blue), var(--brand-deep)); color: #04201C; }
-.lo-demo-meta { display: flex; flex-direction: column; min-width: 0; }
-.lo-demo-meta b { font-size: 13.5px; font-weight: 600; color: var(--text); }
-.lo-demo-meta small { font-size: 11.5px; color: var(--text-mut); }
+/* ---- 注册页：验证码发送按钮（输入框内联，扁平纯色文字按钮） ---- */
+.pg-login .otp-send {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  padding: 0;
+  white-space: nowrap;
+}
+.pg-login .otp-send:disabled {
+  color: var(--text-mut);
+  cursor: default;
+}
 
 /* ---- 日间模式：品牌区浅色版本 ----
    解锁上方锁定的深色 token（取值与全局 light 主题一致），背景换浅色渐变；

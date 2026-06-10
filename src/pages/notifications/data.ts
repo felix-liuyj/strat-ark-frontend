@@ -27,8 +27,8 @@ export interface ChannelRow {
 
 export const CHANNELS: ChannelRow[] = [
   { kind: "web", name: "notif.chWeb", sub: "notif.chWebSub", on: true },
-  { kind: "email", name: "notif.chEmail", sub: "alex@stratark.io", on: true },
-  { kind: "telegram", name: "notif.chTelegram", sub: "@stratark_alex", on: true },
+  { kind: "email", name: "notif.chEmail", sub: "notif.chUnbound", on: false },
+  { kind: "telegram", name: "notif.chTelegram", sub: "notif.chUnbound", on: false },
   { kind: "lark", name: "notif.chLark", sub: "notif.chUnbound", on: false },
   { kind: "slack", name: "notif.chSlack", sub: "notif.chUnbound", on: false },
   { kind: "discord", name: "notif.chDiscord", sub: "notif.chUnbound", on: false },

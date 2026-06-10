@@ -207,7 +207,7 @@ export const dict = {
     "home.arch.tag.web": "前端",
     "home.cta.title": "以策略为舟，穿越市场周期",
     "home.cta.sub": "从市场分析、策略验证到模拟盘与实盘执行的一体化工具，现在开始。",
-    "home.cta.trial": "申请试用",
+    "home.cta.trial": "注册账户",
     "home.cta.risk":
       "加密资产交易具有较高风险。策舟 StratArk 提供 AI 投研、策略回测、交易自动化与风险控制工具，但不构成任何投资建议，也不保证收益结果。用户应根据自身风险承受能力审慎使用。",
   },
@@ -414,7 +414,7 @@ export const dict = {
     "home.arch.tag.web": "Web",
     "home.cta.title": "Use strategy as your vessel through market cycles",
     "home.cta.sub": "An integrated tool for market research, strategy validation, dry-run and live execution.",
-    "home.cta.trial": "Request trial",
+    "home.cta.trial": "Create account",
     "home.cta.risk":
       "Crypto trading is high risk. StratArk provides AI research, backtesting, trading automation and risk-control tools, but does not provide investment advice or guarantee results. Use according to your own risk tolerance.",
   },

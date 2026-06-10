@@ -255,7 +255,7 @@ export function CtaSection() {
           <Link className="btn btn-primary" to="/dashboard">
             {t("home.nav.console")} <span className="arr"><HomeIcon name="arrow-right" strokeWidth={2} /></span>
           </Link>
-          <Link className="btn btn-ghost" to="/login">
+          <Link className="btn btn-ghost" to="/register">
             {t("home.cta.trial")}
           </Link>
         </div>
