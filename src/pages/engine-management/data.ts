@@ -41,6 +41,7 @@ export const TRADINGAGENTS_CONNECTION_FIELDS: ConfigField[] = [
   { key: "marketFeed", labelKey: "engine.marketFeed", kind: "text" },
   { key: "timeout", labelKey: "engine.timeout", kind: "number" },
   { key: "gatewayProvider", labelKey: "engine.provider", kind: "select", options: ["Anthropic", "OpenAI", "Local"] },
+  { key: "gatewayModel", labelKey: "engine.gatewayModel", kind: "text" },
   { key: "gatewayEndpoint", labelKey: "engine.gatewayEndpoint", kind: "text", full: true },
   { key: "apiKey", labelKey: "engine.apiKey", kind: "password", full: true },
 ];
