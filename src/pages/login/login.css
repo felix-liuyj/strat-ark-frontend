@@ -10,8 +10,9 @@
 }
 /* ---- brand side ---- */
 .pg-login .lo-brand {
-  /* 品牌区背景恒为深色：无论全局主题如何，文字/线条 token 均锁定深色值，
-     否则浅色主题下 --text/--text-dim 变为深色，文字会被深色背景吞没 */
+  /* 品牌区默认深色：token 锁定深色值（auto 解析为 dark 时全局 token 已是深色，
+     此处锁定是防 light 下 --text 变深被深色背景吞没）；日间版本见文件末尾的
+     [data-theme="light"] 覆盖块 */
   --text: #F8FAFC;
   --text-dim: #94A3B8;
   --text-mut: #64748B;
@@ -280,3 +281,34 @@
 .lo-demo-meta { display: flex; flex-direction: column; min-width: 0; }
 .lo-demo-meta b { font-size: 13.5px; font-weight: 600; color: var(--text); }
 .lo-demo-meta small { font-size: 11.5px; color: var(--text-mut); }
+
+/* ---- 日间模式：品牌区浅色版本 ----
+   解锁上方锁定的深色 token（取值与全局 light 主题一致），背景换浅色渐变；
+   网格/光晕/策略曲线/渐变标题等硬编码深色配色一并换为浅色可读值 */
+:root[data-theme="light"] .pg-login .lo-brand {
+  --text: #0B1220;
+  --text-dim: #475569;
+  --text-mut: #5C6B83;
+  --brand: #0E9E8E;
+  --brand-dim: #0C857A;
+  --line: rgba(15, 23, 42, 0.10);
+  --line-soft: rgba(15, 23, 42, 0.06);
+  --line-hi: rgba(13, 148, 136, 0.40);
+  background: linear-gradient(160deg, #FFFFFF 0%, #E7EFF8 60%);
+}
+:root[data-theme="light"] .pg-login .lo-brand .grid-bg::before {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+}
+:root[data-theme="light"] .pg-login .lo-glow {
+  background: radial-gradient(closest-side, rgba(13, 148, 136, 0.12), transparent 70%);
+}
+/* 曲线颜色写在 SVG 的 stroke 属性上（深色值），CSS 规则优先级高于表现属性，可直接覆盖 */
+:root[data-theme="light"] .pg-login .lo-curve path {
+  stroke: rgba(13, 148, 136, 0.5);
+}
+/* 仅覆盖 background-image，避免 background 简写重置 background-clip: text */
+:root[data-theme="light"] .pg-login .lo-hero h1 .grad {
+  background-image: linear-gradient(100deg, #0E9E8E, #2563EB);
+}
