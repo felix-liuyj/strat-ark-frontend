@@ -64,7 +64,8 @@
 .am-seg button:hover { color: var(--text); }
 .am-seg button.on { background: rgba(94,234,212,.16); color: var(--brand); }
 .am-divider { height: 1px; background: var(--line); margin: 8px 4px; }
-.am-item { display: flex; align-items: center; gap: 11px; padding: 11px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--text); transition: background .16s; }
+/* 同时用于 Link 与 button（退出登录），重置 button 的 UA 默认底色/边框/字体 */
+.am-item { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 10px; border: 0; border-radius: 10px; background: transparent; font-family: inherit; font-size: 13.5px; font-weight: 500; color: var(--text); text-align: left; cursor: pointer; transition: background .16s; }
 .am-item:hover { background: rgba(148,163,184,.08); }
 .am-item svg { color: var(--text-mut); flex: none; }
 .am-danger { color: #FCA5A5; }

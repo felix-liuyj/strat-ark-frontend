@@ -87,6 +87,19 @@ const EVENT_DOT: Record<string, string> = {
   info: "var(--blue)",
 };
 
+/** 后端文案字段兼容渲染：i18n key 形态（域.键）过 t()，自由文本（真实落库事件等）原样显示。 */
+const I18N_KEY_RE = /^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)+$/;
+function tField(t: (key: string) => string, value: string): string {
+  return I18N_KEY_RE.test(value) ? t(value) : value;
+}
+
+/** 总览 overallStatus token → 展示文案 key。 */
+const OVERALL_STATUS_KEY: Record<string, string> = {
+  normal: "risk.systemNormal",
+  warning: "risk.statusWarning",
+  critical: "risk.statusCritical",
+};
+
 /** 规则占比颜色：>=80% 危险红，>=60% 警示琥珀，否则正常绿。 */
 function ratioColor(ratio: number): string {
   if (ratio >= 0.8) return "var(--danger)";
@@ -209,10 +222,11 @@ function TopbarActions({ onEdit }: { onEdit: () => void }) {
 
 /* ---- 总览卡 ---- */
 function OverviewMetric({ metric }: { metric: RiskMetric }) {
+  const t = useT();
   const unit = metric.unit ?? "";
   return (
     <div>
-      <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{metric.label}</div>
+      <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{tField(t, metric.label)}</div>
       <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
         {metric.current}{unit} <span className="muted">/ {metric.limit}{unit}</span>
       </div>
@@ -258,7 +272,7 @@ function OverviewCard({ overview }: { overview: RiskOverview }) {
             {t("risk.overall")}
           </div>
           <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>
-            {overview.overallStatus}{" "}
+            {t(OVERALL_STATUS_KEY[overview.overallStatus] ?? "risk.systemNormal")}{" "}
             <span className="badge badge-run" style={{ marginLeft: 8 }}>
               <span className="dot" />
               {overview.pendingAlerts} {t("risk.pendingAlertsLabel")}
@@ -277,18 +291,19 @@ function OverviewCard({ overview }: { overview: RiskOverview }) {
 
 /* ---- 分层九宫格 ---- */
 function LevelsGrid({ levels }: { levels: RiskLevelCard[] }) {
+  const t = useT();
   return (
     <div className="grid g-3" style={{ marginBottom: 18 }} data-rise data-order={1}>
       {levels.map((lv) => (
         <div className="risk-level" key={lv.scope}>
           <span className={`rl-ic ${levelIconClass(lv.status)}`}>{SCOPE_ICON[lv.scope]}</span>
           <div style={{ flex: 1 }}>
-            <div className="rl-t">{lv.title}</div>
-            <div className="rl-s">{lv.subtitle}</div>
+            <div className="rl-t">{tField(t, lv.title)}</div>
+            <div className="rl-s">{tField(t, lv.subtitle)}</div>
           </div>
           <span className={`badge badge-${lv.status === "warn" ? "warn" : "run"}`} style={{ height: 22 }}>
             <span className="dot" />
-            {lv.statusLabel}
+            {tField(t, lv.statusLabel)}
           </span>
         </div>
       ))}
@@ -301,11 +316,12 @@ function RuleRow({ rule, onToggle }: { rule: RiskRule; onToggle: (rule: RiskRule
   const t = useT();
   const meter = meterMetrics(rule);
   const value = ruleValueLabel(rule, t);
+  const label = tField(t, rule.label);
   return (
     <div className="risk-row">
-      <span className="rl">{rule.label}</span>
+      <span className="rl">{label}</span>
       {TOGGLE_RULES.includes(rule.ruleType) ? (
-        <Switch checked={rule.enabled} aria-label={rule.label} onChange={(checked) => onToggle(rule, checked)} />
+        <Switch checked={rule.enabled} aria-label={label} onChange={(checked) => onToggle(rule, checked)} />
       ) : (
         <Meter width={meter.width} color={meter.color} />
       )}
@@ -318,12 +334,13 @@ function RuleRow({ rule, onToggle }: { rule: RiskRule; onToggle: (rule: RiskRule
 
 /* ---- 事件行 ---- */
 function EventRow({ event }: { event: RiskEvent }) {
+  const t = useT();
   return (
     <div className="ev">
       <span className="ev-dot" style={{ background: EVENT_DOT[event.level] ?? "var(--blue)" }} />
       <div style={{ flex: 1 }}>
-        <div className="ev-t">{event.title}</div>
-        <div className="ev-d">{event.description}</div>
+        <div className="ev-t">{tField(t, event.title)}</div>
+        <div className="ev-d">{tField(t, event.description)}</div>
       </div>
       <span className="ev-time">{eventTime(event.occurredAt)}</span>
     </div>
