@@ -12,6 +12,7 @@ export const dict = {
     /* 风控横幅 */
     "dashboard.riskStatus": "风险状态",
     "dashboard.systemNormal": "系统正常",
+    "dashboard.systemAttention": "存在待处理风险",
     "dashboard.systemHealthy": "全部系统健康",
     "dashboard.dailyLossLimit": "今日亏损 / 限额",
     "dashboard.maxDrawdownLimit": "最大回撤 / 限额",
@@ -24,6 +25,8 @@ export const dict = {
     "dashboard.pnl7d": "7日盈亏",
     "dashboard.thisWeek": "本周",
     "dashboard.maxDrawdown": "最大回撤",
+    "dashboard.winRate": "胜率",
+    "dashboard.closedTrades": "已平仓交易",
     /* 权益曲线 + 回撤 */
     "dashboard.equityCurve": "权益曲线",
     "dashboard.drawdown": "回撤",
@@ -56,6 +59,7 @@ export const dict = {
     "dashboard.modeLive": "Live",
     "dashboard.riskStatus": "Risk Status",
     "dashboard.systemNormal": "Normal",
+    "dashboard.systemAttention": "Risk attention required",
     "dashboard.systemHealthy": "All systems healthy",
     "dashboard.dailyLossLimit": "Daily loss / limit",
     "dashboard.maxDrawdownLimit": "Max drawdown / limit",
@@ -67,6 +71,8 @@ export const dict = {
     "dashboard.pnl7d": "7D PnL",
     "dashboard.thisWeek": "This week",
     "dashboard.maxDrawdown": "Max Drawdown",
+    "dashboard.winRate": "Win Rate",
+    "dashboard.closedTrades": "Closed trades",
     "dashboard.equityCurve": "Equity Curve",
     "dashboard.drawdown": "Drawdown",
     "dashboard.peakDrawdown": "Peak drawdown",

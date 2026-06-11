@@ -59,7 +59,6 @@ export function Sidebar({ mobileOpen, onToggleCollapse }: { mobileOpen: boolean;
               >
                 <NavIcon name={it.key} />
                 <span>{t(`nav.${it.key}`)}</span>
-                {it.badge && <span className="si-badge">{it.badge}</span>}
               </Link>
             ))}
           </div>

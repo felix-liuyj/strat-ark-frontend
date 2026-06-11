@@ -1,10 +1,9 @@
-/** 侧边导航数据，1:1 移植自设计稿 shell.js 的 GROUPS / I（图标内层 SVG path）。 */
+/** 侧边导航数据；业务计数必须来自接口，不能在导航结构里写静态数字。 */
 import type { ReactNode } from "react";
 
 export interface NavItem {
   key: string;
   to: string;
-  badge?: string;
   /** 仅管理员可见（引擎管理 / 审计日志）。 */
   adminOnly?: boolean;
 }
@@ -27,7 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "research",
     items: [
       { key: "ai", to: "/ai-research" },
-      { key: "signals", to: "/signals", badge: "3" },
+      { key: "signals", to: "/signals" },
       { key: "strategies", to: "/strategy" },
       { key: "backtests", to: "/backtest" },
     ],
@@ -35,7 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: "trading",
     items: [
-      { key: "bots", to: "/bots", badge: "2" },
+      { key: "bots", to: "/bots" },
       { key: "trades", to: "/trades" },
       { key: "risk", to: "/risk" },
     ],
@@ -46,7 +45,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "exchanges", to: "/exchanges" },
       { key: "engines", to: "/engines", adminOnly: true },
       { key: "audit", to: "/audit", adminOnly: true },
-      { key: "notifications", to: "/notifications", badge: "5" },
+      { key: "notifications", to: "/notifications" },
       { key: "settings", to: "/settings" },
     ],
   },

@@ -45,7 +45,7 @@ export interface DashboardBot {
   id: string;
   name: string;
   pnlLabel: string;
-  positionsLabelKey: string;
+  positionsCount: number;
   status: string;
   subtitle: string;
 }

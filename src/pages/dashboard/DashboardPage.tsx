@@ -30,6 +30,33 @@ type MetricIconKind = "wallet" | "exposure" | "up" | "down";
 
 const BOT_ICON_KINDS: BotIconKind[] = ["trend", "mean", "breakout"];
 const METRIC_ICON_KINDS: MetricIconKind[] = ["wallet", "up", "exposure", "down"];
+const BOT_STATUS_KEY: Record<string, string> = {
+  dry: "dashboard.modeDry",
+  dry_run: "dashboard.modeDry",
+  running: "status.running",
+  stopped: "status.stopped",
+};
+const DIR_KEY: Record<string, string> = {
+  long: "signals.side.long",
+  neutral: "signals.side.neutral",
+  short: "signals.side.short",
+};
+const SIGNAL_SOURCE_KEY: Record<string, string> = {
+  ai: "signals.source.ai",
+  ai_strategy: "signals.source.aiStrategy",
+  manual: "signals.source.manual",
+  strategy: "signals.source.strategy",
+  webhook: "signals.source.webhook",
+};
+const SIGNAL_STATUS_KEY: Record<string, string> = {
+  approved: "status.approved",
+  executed: "status.executed",
+  expired: "status.expired",
+  generated: "signals.status.generated",
+  pending: "status.pending",
+  rejected: "status.rejected",
+  reviewed: "signals.status.reviewed",
+};
 const METRIC_TONE_CLASS: Record<string, string> = {
   brand: "ico-brand",
   positive: "ico-green",
@@ -64,6 +91,10 @@ function statusVariant(status: string): BadgeVariant {
   if (status === "approved" || status === "executed") return "run";
   if (status === "generated" || status === "reviewed" || status === "pending") return "dry";
   return "neutral";
+}
+
+function localizedValue(value: string, t: (key: string) => string): string {
+  return value.replace(/(?:dashboard|signals|status|strategy)\.[A-Za-z0-9.]+/g, (key) => t(key));
 }
 
 /** 把 sparkline 数值序列转为 0..200 × 0..30 视口内的折线 path d。 */
@@ -160,7 +191,7 @@ function MetricCard({ metric, index }: { metric: DashboardMetric; index: number 
       </div>
       <div className={`m-v ${positive ? "pos" : ""}`}>{metric.valueLabel}</div>
       <div className="m-d">
-        <span className={positive ? "pos" : "muted"}>{metric.changeLabel}</span>
+        <span className={positive ? "pos" : "muted"}>{localizedValue(metric.changeLabel, t)}</span>
       </div>
       <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
         <path d={sparkPath(metric.sparkline)} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
@@ -182,12 +213,14 @@ function BotRow({ bot, index }: { bot: DashboardBot; index: number }) {
       </div>
       <span style={{ marginLeft: "auto" }}>
         <Badge variant={botStatusVariant(bot.status)} height={22}>
-          {bot.status}
+          {t(BOT_STATUS_KEY[bot.status] ?? bot.status)}
         </Badge>
       </span>
       <div className="bot-num" style={{ marginLeft: 14 }}>
         <div className="bp pos">{bot.pnlLabel}</div>
-        <div className="tiny muted">{t(bot.positionsLabelKey)}</div>
+        <div className="tiny muted">
+          {bot.positionsCount} {t("dashboard.positionsUnit")}
+        </div>
       </div>
     </div>
   );
@@ -199,8 +232,8 @@ function SignalRow({ signal }: { signal: DashboardSignal }) {
     <tr className="row-hover">
       <td className="mono">{signal.time}</td>
       <td className="sym">{signal.symbol}</td>
-      <td className={directionClass(signal.direction)}>{signal.direction}</td>
-      <td>{signal.source}</td>
+      <td className={directionClass(signal.direction)}>{t(DIR_KEY[signal.direction] ?? signal.direction)}</td>
+      <td>{t(SIGNAL_SOURCE_KEY[signal.source] ?? signal.source)}</td>
       <td className="mono">{signal.confidenceLabel}</td>
       <td>
         <Badge variant={riskVariant(signal.riskLevelKey)} height={22}>
@@ -209,7 +242,7 @@ function SignalRow({ signal }: { signal: DashboardSignal }) {
       </td>
       <td>
         <Badge variant={statusVariant(signal.status)} height={22}>
-          {signal.status}
+          {t(SIGNAL_STATUS_KEY[signal.status] ?? signal.status)}
         </Badge>
       </td>
     </tr>
@@ -353,9 +386,11 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
             </Link>
           </div>
           <div className="grid" style={{ gap: 10 }}>
-            {data.bots.map((bot, index) => (
-              <BotRow key={bot.id} bot={bot} index={index} />
-            ))}
+            {data.bots.length > 0 ? (
+              data.bots.map((bot, index) => <BotRow key={bot.id} bot={bot} index={index} />)
+            ) : (
+              <div className="tiny muted" style={{ padding: "18px 0" }}>{t("common.empty")}</div>
+            )}
           </div>
         </div>
 
@@ -380,9 +415,11 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
               </tr>
             </thead>
             <tbody>
-              {data.signals.map((signal) => (
-                <SignalRow key={signal.id} signal={signal} />
-              ))}
+              {data.signals.length > 0 ? (
+                data.signals.map((signal) => <SignalRow key={signal.id} signal={signal} />)
+              ) : (
+                <tr><td className="tiny muted" colSpan={7}>{t("common.empty")}</td></tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -410,18 +447,22 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
             </tr>
           </thead>
           <tbody>
-            {data.positions.map((position, index) => (
-              <tr className="row-hover" key={`${position.symbol}-${index}`}>
-                <td className="sym">{position.symbol}</td>
-                <td className={directionClass(position.direction)}>{position.direction}</td>
-                <td className="mono">{position.entryPriceLabel}</td>
-                <td className="mono">{position.markPriceLabel}</td>
-                <td className="mono">{position.sizeLabel}</td>
-                <td className="mono">{position.valueLabel}</td>
-                <td className="mono pos">{position.pnlLabel}</td>
-                <td className="tiny muted">{position.botName}</td>
-              </tr>
-            ))}
+            {data.positions.length > 0 ? (
+              data.positions.map((position, index) => (
+                <tr className="row-hover" key={`${position.symbol}-${index}`}>
+                  <td className="sym">{position.symbol}</td>
+                  <td className={directionClass(position.direction)}>{t(DIR_KEY[position.direction] ?? position.direction)}</td>
+                  <td className="mono">{position.entryPriceLabel}</td>
+                  <td className="mono">{position.markPriceLabel}</td>
+                  <td className="mono">{position.sizeLabel}</td>
+                  <td className="mono">{position.valueLabel}</td>
+                  <td className="mono pos">{position.pnlLabel}</td>
+                  <td className="tiny muted">{position.botName}</td>
+                </tr>
+              ))
+            ) : (
+              <tr><td className="tiny muted" colSpan={8}>{t("common.empty")}</td></tr>
+            )}
           </tbody>
         </table>
       </div>
