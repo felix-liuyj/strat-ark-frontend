@@ -4,6 +4,9 @@ import { useT } from "@/i18n/i18n";
 import { AIR_AGENTS, AIR_LIST, AIR_ZONES, ARCH_NODES, FLOW_STEPS, SAFETY_CARDS, VALUE_CARDS } from "@/pages/home/data";
 import { HomeIcon } from "@/pages/home/icons";
 
+const tx = (t: (key: string) => string, value: string) =>
+  value.includes(".") ? t(value) : value;
+
 /** 核心价值：4 张价值卡（悬停上浮）。 */
 export function ValueSection() {
   const t = useT();
@@ -110,7 +113,7 @@ export function AiRoomSection() {
           <div className="panel air-report">
             <div className="air-rhead">
               <div>
-                <span className="mono tiny muted">BTC/USDT · 1H</span>
+                <span className="mono tiny muted">{t("home.aiRoom.symbolGenerated")}</span>
                 <div className="air-decision">
                   {t("status.watch")} <span className="muted">{t("home.aiRoom.recommendation")}</span>
                 </div>
@@ -132,14 +135,14 @@ export function AiRoomSection() {
                     transform="rotate(-90 22 22)"
                   />
                 </svg>
-                <span className="conf-num mono">72%</span>
+                <span className="conf-num mono">{t("home.aiRoom.confidenceGenerated")}</span>
               </div>
             </div>
             <div className="air-zones">
               {AIR_ZONES.map((z) => (
                 <div className="zone" key={z.label}>
                   <span>{t(z.label)}</span>
-                  <b className={`mono ${z.tone ?? ""}`.trim()}>{z.value}</b>
+                  <b className={`mono ${z.tone ?? ""}`.trim()}>{tx(t, z.value)}</b>
                 </div>
               ))}
             </div>

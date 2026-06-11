@@ -51,6 +51,10 @@ export interface StrategyBacktestSubmit {
 export interface StrategyCreatePayload {
   name: string;
   description?: string | null;
+  strategyType: StrategyType;
+  timeframe?: string;
+  market?: string | null;
+  params?: string[][] | null;
 }
 
 export interface StrategyImportPayload {
@@ -61,5 +65,7 @@ export interface StrategyImportPayload {
 export interface StrategyUpdatePayload {
   name?: string | null;
   description?: string | null;
-  params?: Record<string, unknown> | null;
+  timeframe?: string | null;
+  market?: string | null;
+  params?: string[][] | null;
 }

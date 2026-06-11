@@ -278,7 +278,7 @@ export function SignalCenterPage() {
       size: "lg",
       content: (
         <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <div className="fg"><label>{t("signals.formSymbol")}</label><input ref={(el) => { refs.symbol = el; }} placeholder="BTC/USDT" /></div>
+          <div className="fg"><label>{t("signals.formSymbol")}</label><input ref={(el) => { refs.symbol = el; }} placeholder={t("signals.symbolPlaceholder")} /></div>
           <div className="fg">
             <label>{t("th.side")}</label>
             <select ref={(el) => { refs.direction = el; }} defaultValue="long">
@@ -287,10 +287,10 @@ export function SignalCenterPage() {
               <option value="neutral">{t(DIR_KEY.neutral)}</option>
             </select>
           </div>
-          <div className="fg"><label>{t("signals.entryPrice")}</label><input ref={(el) => { refs.entry = el; }} placeholder="68,100" /></div>
-          <div className="fg"><label>{t("signals.confidencePct")}</label><input ref={(el) => { refs.confidence = el; }} placeholder="70" /></div>
-          <div className="fg"><label>{t("signals.stopLoss")}</label><input ref={(el) => { refs.stop = el; }} placeholder="66,500" /></div>
-          <div className="fg"><label>{t("signals.takeProfit")}</label><input ref={(el) => { refs.target = el; }} placeholder="70,500" /></div>
+          <div className="fg"><label>{t("signals.entryPrice")}</label><input ref={(el) => { refs.entry = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.confidencePct")}</label><input ref={(el) => { refs.confidence = el; }} placeholder={t("signals.confidencePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.stopLoss")}</label><input ref={(el) => { refs.stop = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.takeProfit")}</label><input ref={(el) => { refs.target = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
           <div className="fg">
             <label>{t("signals.formRisk")}</label>
             <select ref={(el) => { refs.risk = el; }} defaultValue="medium">

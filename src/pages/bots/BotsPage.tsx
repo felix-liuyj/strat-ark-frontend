@@ -22,12 +22,51 @@ const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
 
 const STATUS_KEY = { running: "status.running", stopped: "status.stopped" } as const;
 
+interface BotKpis {
+  averagePnl: number | null;
+  dryCount: number;
+  liveCount: number;
+  openPositions: number | null;
+  runningCount: number;
+  runtimeCount: number;
+  totalCount: number;
+}
+
 /** 在前端基于真实数据过滤：running 看状态，dry 看运行模式，stopped 看状态。 */
 function matchesFilter(bot: BotListItem, filter: StatusFilter): boolean {
   if (filter === "all") return true;
   if (filter === "running") return bot.status === "running";
   if (filter === "dry") return bot.runMode === "dry_run";
   return bot.status === "stopped";
+}
+
+function deriveBotKpis(bots: BotListItem[]): BotKpis {
+  const pnlValues = bots.map((bot) => bot.todayPnlPct).filter((value): value is number => value !== null);
+  const positionValues = bots.map((bot) => bot.positions).filter((value): value is number => value !== null);
+  return {
+    averagePnl: pnlValues.length ? pnlValues.reduce((sum, value) => sum + value, 0) / pnlValues.length : null,
+    dryCount: bots.filter((bot) => bot.runMode === "dry_run").length,
+    liveCount: bots.filter((bot) => bot.runMode === "live").length,
+    openPositions: positionValues.length ? positionValues.reduce((sum, value) => sum + value, 0) : null,
+    runningCount: bots.filter((bot) => bot.status === "running").length,
+    runtimeCount: Math.max(pnlValues.length, positionValues.length),
+    totalCount: bots.length,
+  };
+}
+
+function metricSourceText(t: (key: string) => string, count: number): string {
+  if (count <= 0) return t("bots.runtimeUnavailable");
+  return `${count} ${t("bots.runtimeMetricCount")}`;
+}
+
+function PercentMetric({ value }: { value: number | null }) {
+  if (value === null) return <>—</>;
+  return (
+    <>
+      {value > 0 ? "+" : value < 0 ? "-" : ""}
+      <CountUp value={Math.abs(value)} dec={1} />%
+    </>
+  );
 }
 
 function BotIcon({ kind }: { kind: BotIconKind }) {
@@ -96,7 +135,7 @@ function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
     <tr
       className="row-hover"
       style={stopped ? { cursor: "pointer", opacity: 0.72 } : { cursor: "pointer" }}
-      onClick={() => navigate("/bot-detail")}
+      onClick={() => navigate(`/bot-detail?id=${bot.id}`)}
     >
       <td>
         <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
@@ -128,8 +167,8 @@ function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
           </span>
         )}
       </td>
-      <td className={`mono ${bot.pnlPositive ? "pos" : "muted"}`}>{bot.todayPnlLabel}</td>
-      <td className="mono">{bot.positions}</td>
+      <td className={`mono ${bot.todayPnlPct === null ? "muted" : bot.pnlPositive ? "pos" : "neg"}`}>{bot.todayPnlLabel}</td>
+      <td className="mono">{bot.positions ?? "—"}</td>
       <td>
         <div className="act-btns" style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
           {running ? (
@@ -171,7 +210,7 @@ function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
             className="mini-btn"
             onClick={(e) => {
               stop(e);
-              navigate("/bot-detail");
+              navigate(`/bot-detail?id=${bot.id}`);
             }}
           >
             {t("common.view")}
@@ -189,16 +228,17 @@ export function BotsPage() {
   const t = useT();
 
   const { data, loading, error, refetch } = useApi<BotListItem[]>(() => listBots(), []);
+  const allBots = data ?? [];
+  const kpis = useMemo(() => deriveBotKpis(allBots), [allBots]);
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [busyId, setBusyId] = useState<number | null>(null);
 
   const rows = useMemo(() => {
-    const bots = data ?? [];
     const keyword = query.trim().toLowerCase();
-    return bots.filter((bot) => bot.name.toLowerCase().includes(keyword) && matchesFilter(bot, filter));
-  }, [data, query, filter]);
+    return allBots.filter((bot) => bot.name.toLowerCase().includes(keyword) && matchesFilter(bot, filter));
+  }, [allBots, query, filter]);
 
   /** 启动 / 暂停 / 重启：确认后调真实接口，成功 refetch，失败 toast err.message。 */
   const runLifecycle = async (bot: BotListItem, action: "start" | "stop" | "restart") => {
@@ -251,12 +291,14 @@ export function BotsPage() {
               {t("bots.kpiActive")}
             </div>
             <div className="m-v">
-              <CountUp value={2} />
+              <CountUp value={kpis.runningCount} />
               <span className="muted" style={{ fontSize: 16 }}>
-                /3
+                /{kpis.totalCount}
               </span>
             </div>
-            <div className="m-d">{t("bots.dryLiveSummary")}</div>
+            <div className="m-d">
+              {kpis.dryCount} {t("bots.dryRunShort")} · {kpis.liveCount} {t("bots.liveShort")}
+            </div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k">
@@ -265,12 +307,10 @@ export function BotsPage() {
               </span>
               {t("bots.kpiTodayPnl")}
             </div>
-            <div className="m-v pos">
-              +<CountUp value={1.9} dec={1} />%
+            <div className={`m-v ${kpis.averagePnl === null ? "muted" : kpis.averagePnl >= 0 ? "pos" : "neg"}`}>
+              <PercentMetric value={kpis.averagePnl} />
             </div>
-            <div className="m-d">
-              <span className="pos">+$2,340</span> {t("bots.total")}
-            </div>
+            <div className="m-d">{metricSourceText(t, kpis.runtimeCount)}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
@@ -280,9 +320,9 @@ export function BotsPage() {
               {t("bots.kpiOpenTrades")}
             </div>
             <div className="m-v">
-              <CountUp value={3} />
+              {kpis.openPositions === null ? "—" : <CountUp value={kpis.openPositions} />}
             </div>
-            <div className="m-d">{t("bots.totalExposure")} $42,180</div>
+            <div className="m-d">{metricSourceText(t, kpis.runtimeCount)}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k">
@@ -293,10 +333,10 @@ export function BotsPage() {
               </span>
               {t("bots.kpiRiskStatus")}
             </div>
-            <div className="m-v" style={{ color: "var(--success)", fontSize: 22 }}>
-              {t("status.normal")}
+            <div className="m-v muted" style={{ fontSize: 22 }}>
+              {t("bots.riskByBot")}
             </div>
-            <div className="m-d">{t("bots.allNormal")}</div>
+            <div className="m-d">{t("bots.riskByBotDesc")}</div>
           </div>
         </div>
 

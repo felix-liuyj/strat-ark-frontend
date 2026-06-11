@@ -226,7 +226,7 @@ function OverviewPanel({ bot, botId, goTrades }: { bot: BotDetail; botId: number
             {bot.stakeAmount.toLocaleString()} {bot.stakeCurrency}
           </div>
           <div className="m-d">
-            <span className={bot.pnlPositive ? "pos" : "neg"}>{bot.todayPnlLabel}</span> {t("botDetail.today")}
+            <span className={bot.todayPnlPct === null ? "muted" : bot.pnlPositive ? "pos" : "neg"}>{bot.todayPnlLabel}</span> {t("botDetail.today")}
           </div>
         </div>
         <div className="panel metric" style={{ padding: 16 }}>
@@ -239,7 +239,7 @@ function OverviewPanel({ bot, botId, goTrades }: { bot: BotDetail; botId: number
         <div className="panel metric" style={{ padding: 16 }}>
           <div className="m-k">{t("botDetail.param.maxOpenTrades")}</div>
           <div className="m-v" style={{ fontSize: 22 }}>
-            {bot.positions}
+            {bot.positions ?? "—"}
           </div>
           <div className="m-d">/ {bot.maxOpenTrades}</div>
         </div>
@@ -858,7 +858,7 @@ function BotDetailBody({ botId }: { botId: number }) {
           key: "positions",
           label: (
             <>
-              {t("botDetail.tab.positions")} <span className="pt-badge">{bot.positions}</span>
+              {t("botDetail.tab.positions")} <span className="pt-badge">{bot.positions ?? "—"}</span>
             </>
           ),
           content: <PositionsPanel botId={botId} />,

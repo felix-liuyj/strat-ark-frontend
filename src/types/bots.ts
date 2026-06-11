@@ -14,10 +14,10 @@ export interface BotListItem {
   status: BotStatus;
   strategyName: string;
   exchangeName: string;
-  todayPnlPct: number;
+  todayPnlPct: number | null;
   todayPnlLabel: string;
   pnlPositive: boolean;
-  positions: number;
+  positions: number | null;
   pairs: string[];
 }
 

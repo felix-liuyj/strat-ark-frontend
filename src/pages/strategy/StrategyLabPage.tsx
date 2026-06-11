@@ -15,7 +15,7 @@ import {
   submitStrategyBacktest,
   updateStrategy,
 } from "@/api/strategy";
-import type { StrategyDetail, StrategyListItem, StrategyRisk } from "@/types/strategy";
+import type { StrategyDetail, StrategyListItem, StrategyRisk, StrategyType } from "@/types/strategy";
 import "@/pages/strategy/strategy.css";
 
 function ArrowRightIcon() {
@@ -78,7 +78,10 @@ const isPositive = (value: string) => value.trim().startsWith("+");
 interface StrategyFormDraft {
   name: string;
   description: string;
+  market: string;
   sourceCode: string;
+  strategyType: StrategyType;
+  timeframe: string;
 }
 
 /** 单个左侧列表卡。展示串（typeLabel/riskLabel/statusLabel/market）多为 i18n key，走 t()。 */
@@ -177,21 +180,22 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
       .catch(fail);
   };
 
-  /** 应用到机器人：暂无对应接口，保留确认 + 提示的前端交互。 */
+  /** 应用到机器人：未接真实接口前明确提示，不制造成功状态。 */
   const onApply = () => {
-    if (!data) return;
-    ui.confirm({
-      title: `${t("strategy.applyTitle")} ${data.name} ${t("strategy.applyToBotQ")}`,
-      body: t("strategy.applyBody"),
-      okText: t("strategy.applyTitle"),
-      toast: `${data.name} ${t("strategy.appliedToast")}`,
-    });
+    ui.toast(t("strategy.applyUnavailable"), "warn");
   };
 
   /** 编辑策略：收集名称 / 描述 → updateStrategy → 刷新详情与列表。 */
   const onEdit = () => {
     if (!data) return;
-    const draft: StrategyFormDraft = { name: data.name, description: data.description, sourceCode: "" };
+    const draft: StrategyFormDraft = {
+      name: data.name,
+      description: data.description,
+      market: data.market,
+      sourceCode: "",
+      strategyType: data.strategyType,
+      timeframe: data.timeframe,
+    };
     ui.modal({
       title: t("strategy.editTitle"),
       subtitle: t("strategy.editSubtitle"),
@@ -395,7 +399,14 @@ export function StrategyLabPage() {
 
   /** 新建策略：收集名称 / 描述 → createStrategy → 刷新列表并选中新项。 */
   const onNew = () => {
-    const draft: StrategyFormDraft = { name: "", description: "", sourceCode: "" };
+    const draft: StrategyFormDraft = {
+      name: "",
+      description: "",
+      market: "",
+      sourceCode: "",
+      strategyType: "trend",
+      timeframe: "15m",
+    };
     ui.modal({
       title: t("strategy.newTitle"),
       tone: "brand",
@@ -417,6 +428,36 @@ export function StrategyLabPage() {
               }}
             />
           </FG>
+          <FG label={t("strategy.strategyType")}>
+            <select
+              defaultValue={draft.strategyType}
+              onChange={(e) => {
+                draft.strategyType = e.target.value as StrategyType;
+              }}
+            >
+              <option value="trend">{t("strategy.typeTrend")}</option>
+              <option value="mean_reversion">{t("strategy.typeMeanRev")}</option>
+              <option value="breakout">{t("strategy.typeBreakout")}</option>
+              <option value="ai_assisted">{t("strategy.typeAi")}</option>
+              <option value="risk_guard">{t("strategy.typeRiskGuard")}</option>
+            </select>
+          </FG>
+          <FG label={t("strategy.timeframe")}>
+            <input
+              defaultValue={draft.timeframe}
+              onChange={(e) => {
+                draft.timeframe = e.target.value;
+              }}
+            />
+          </FG>
+          <FG label={t("strategy.marketSymbol")}>
+            <input
+              placeholder={t("strategy.marketPlaceholder")}
+              onChange={(e) => {
+                draft.market = e.target.value;
+              }}
+            />
+          </FG>
         </>
       ),
       buttons: [
@@ -429,7 +470,13 @@ export function StrategyLabPage() {
               ui.toast(t("strategy.nameRequired"), "warn");
               return false;
             }
-            createStrategy({ name: draft.name, description: draft.description || null })
+            createStrategy({
+              name: draft.name,
+              description: draft.description || null,
+              strategyType: draft.strategyType,
+              timeframe: draft.timeframe || "15m",
+              market: draft.market || null,
+            })
               .then((created) => {
                 ui.toast(t("strategy.createdToast"), "ok");
                 refetch();
@@ -444,7 +491,14 @@ export function StrategyLabPage() {
 
   /** 导入策略：收集名称 + 源码（.py 文本）→ importStrategy → 刷新列表并选中新项。 */
   const onImport = () => {
-    const draft: StrategyFormDraft = { name: "", description: "", sourceCode: "" };
+    const draft: StrategyFormDraft = {
+      name: "",
+      description: "",
+      market: "",
+      sourceCode: "",
+      strategyType: "trend",
+      timeframe: "15m",
+    };
     ui.modal({
       title: t("strategy.import"),
       subtitle: t("strategy.importSubtitle"),

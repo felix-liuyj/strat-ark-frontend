@@ -5,7 +5,7 @@
    ========================================================================= */
 export const dict = {
   zh: {
-    "marketDetail.subtitle": "比特币 · Binance · 现货",
+    "marketDetail.subtitle": "实时行情详情",
     "marketDetail.modeDry": "模拟盘",
     "marketDetail.backToMarket": "行情",
     "marketDetail.aiAnalysis": "AI 分析",
@@ -21,19 +21,15 @@ export const dict = {
     /* 订单簿 */
     "marketDetail.orderBook": "订单簿",
     "marketDetail.group05": "聚合 0.5",
-    "marketDetail.priceUsdt": "价格 USDT",
-    "marketDetail.sizeBtc": "数量 BTC",
     "marketDetail.cumulative": "累计",
-    "marketDetail.bids53": "买盘 53%",
     /* 订单簿买盘占比前缀（后接百分比，如「买盘 53%」） */
     "marketDetail.bids": "买盘",
     /* 成交 tape */
     "marketDetail.recentTrades": "成交",
     /* AI 快照 */
     "marketDetail.aiSnapshot": "AI 快照",
-    "marketDetail.confidence72": "信心 72%",
     "marketDetail.trendUp": "趋势向上",
-    /* AI 快照信心前缀（后接百分比，如「信心 72%」） */
+    /* AI 快照信心前缀（后接后端返回的百分比） */
     "marketDetail.confidence": "信心",
     /* AI 快照趋势前缀（后接趋势文案） */
     "marketDetail.trend": "趋势",
@@ -54,7 +50,7 @@ export const dict = {
     "marketDetail.linkedStrategy": "关联策略",
   },
   en: {
-    "marketDetail.subtitle": "Bitcoin · Binance · Spot",
+    "marketDetail.subtitle": "Live market detail",
     "marketDetail.modeDry": "Dry-run",
     "marketDetail.backToMarket": "Market",
     "marketDetail.aiAnalysis": "AI analysis",
@@ -68,14 +64,10 @@ export const dict = {
     "marketDetail.depth": "Depth",
     "marketDetail.orderBook": "Order Book",
     "marketDetail.group05": "Group 0.5",
-    "marketDetail.priceUsdt": "Price USDT",
-    "marketDetail.sizeBtc": "Size BTC",
     "marketDetail.cumulative": "Cumulative",
-    "marketDetail.bids53": "Bids 53%",
     "marketDetail.bids": "Bids",
     "marketDetail.recentTrades": "Recent Trades",
     "marketDetail.aiSnapshot": "AI Snapshot",
-    "marketDetail.confidence72": "Confidence 72%",
     "marketDetail.trendUp": "Trend up",
     "marketDetail.confidence": "Confidence",
     "marketDetail.trend": "Trend",

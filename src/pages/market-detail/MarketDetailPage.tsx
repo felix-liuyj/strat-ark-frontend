@@ -264,8 +264,8 @@ function OrderBookPanel({ data }: { data: MarketDetail }) {
         <span className="tiny muted">{t("marketDetail.group05")}</span>
       </div>
       <div className="ob-head">
-        <span>{t("marketDetail.priceUsdt")}</span>
-        <span style={{ textAlign: "right" }}>{t("marketDetail.sizeBtc")}</span>
+        <span>{t("th.price")} {data.ticker.quote}</span>
+        <span style={{ textAlign: "right" }}>{t("th.size")} {data.ticker.base}</span>
         <span style={{ textAlign: "right" }}>{t("marketDetail.cumulative")}</span>
       </div>
       <div>
@@ -407,7 +407,7 @@ function LinkedBotsPanel({ symbol }: { symbol: string }) {
             <div className="bot-meta">
               <div className="bn">{bot.name}</div>
               <div className="bs">
-                {bot.positions} {t("marketDetail.positionsUnit")} · {bot.todayPnlLabel}
+                {bot.positions ?? "—"} {t("marketDetail.positionsUnit")} · {bot.todayPnlLabel}
               </div>
             </div>
             <span className={`badge ${bot.status === "running" ? "badge-run" : "badge-neutral"}`} style={{ height: 22 }}>

@@ -66,12 +66,7 @@ export function HeroSection() {
             <div className="hv-head">
               <div>
                 <div className="hv-label">{t("home.hero.totalEquity")}</div>
-                <div className="hv-equity mono tnum">
-                  $
-                  <span data-count="248512" data-fmt="comma">
-                    0
-                  </span>
-                </div>
+                <div className="hv-equity tnum">{t("home.hero.connectAccount")}</div>
               </div>
               <span className="badge badge-run">
                 <span className="dot" />
@@ -81,16 +76,16 @@ export function HeroSection() {
             <div className="hv-stats">
               <div className="hv-stat">
                 <span className="hv-k">{t("home.hero.todayPnl")}</span>
-                <span className="hv-v pos mono">+2.84%</span>
+                <span className="hv-v">{t("home.hero.realAccountMetric")}</span>
               </div>
               <div className="hv-stat">
                 <span className="hv-k">{t("home.hero.maxDd")}</span>
-                <span className="hv-v mono">-6.2%</span>
+                <span className="hv-v">{t("home.hero.realRiskMetric")}</span>
               </div>
               <div className="hv-stat">
                 <span className="hv-k">{t("home.hero.aiBias")}</span>
                 <span className="hv-v" style={{ color: "var(--brand)" }}>
-                  {t("home.hero.trendUp")}
+                  {t("home.hero.gatewayMetric")}
                 </span>
               </div>
             </div>

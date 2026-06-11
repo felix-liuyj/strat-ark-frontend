@@ -129,22 +129,6 @@ export const dict = {
     "audit.actApplyStrategy": "应用策略到机器人",
     "audit.actTaApiScale": "TradingAgents API 服务扩容",
 
-    /* ---- 条目：target（对象）含中文部分 ---- */
-    "audit.tgtAllRunningBots": "所有运行中机器人",
-    "audit.tgtDailyReport": "2026-06-05 日报",
-    "audit.tgtEthLong31": "ETH/USDT · 多头 3.1",
-    "audit.tgtSolShort": "SOL/USDT · 空头",
-    "audit.tgtBtcLong": "BTC/USDT · 多头",
-    "audit.tgtRsiToEthMeanRev": "RSI-BB v3 应用到 ETH 均值回归",
-
-    /* ---- 条目：meta 值（含中文） ---- */
-    "audit.mvUnrealizedOverLimit": "未实现盈亏 > 单日亏损限额 3%",
-    "audit.mvExposureOverThreshold": "单币种敞口 5.1% > 阈值 5%",
-    "audit.mvNeedsReview": "需复核",
-    "audit.mvUserRevoked": "用户主动撤销",
-    "audit.mvStreak3": "3 连亏",
-    "audit.mvReplicas2To4": "2 到 4",
-
     /* ---- 后端契约：类别枚举（AuditCategory） ---- */
     "audit.categoryAuth": "认证",
     "audit.categoryBot": "机器人",
@@ -321,22 +305,6 @@ export const dict = {
     "audit.actEmergencyStopAll": "Emergency stop all",
     "audit.actApplyStrategy": "Apply strategy to bot",
     "audit.actTaApiScale": "TradingAgents API service scaled up",
-
-    /* ---- 条目：target（对象）含中文部分 ---- */
-    "audit.tgtAllRunningBots": "All running bots",
-    "audit.tgtDailyReport": "2026-06-05 daily report",
-    "audit.tgtEthLong31": "ETH/USDT · Long 3.1",
-    "audit.tgtSolShort": "SOL/USDT · Short",
-    "audit.tgtBtcLong": "BTC/USDT · Long",
-    "audit.tgtRsiToEthMeanRev": "RSI-BB v3 applied to ETH Mean Rev",
-
-    /* ---- 条目：meta 值（含中文） ---- */
-    "audit.mvUnrealizedOverLimit": "Unrealized PnL > daily loss limit 3%",
-    "audit.mvExposureOverThreshold": "Single-asset exposure 5.1% > threshold 5%",
-    "audit.mvNeedsReview": "Needs review",
-    "audit.mvUserRevoked": "Revoked by user",
-    "audit.mvStreak3": "3-loss streak",
-    "audit.mvReplicas2To4": "2 to 4",
 
     /* ---- 后端契约：类别枚举（AuditCategory） ---- */
     "audit.categoryAuth": "Auth",

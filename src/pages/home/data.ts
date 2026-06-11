@@ -56,28 +56,28 @@ export const MODULES: ModuleItem[] = [
     tabTitle: "home.module.ai.title", tabSub: "home.module.ai.sub", icon: "ai", to: "/ai-research",
     desc: "home.module.ai.desc",
     type: "rows",
-    rows: [["home.module.ai.recommendation", "status.watch"], ["home.module.ai.confidence", "72%"], ["home.module.ai.entry", "68,100 - 68,800"], ["home.module.ai.risk", "strategy.riskMed"]],
+    rows: [["home.module.ai.recommendation", "home.preview.afterAnalysis"], ["home.module.ai.confidence", "home.preview.afterGateway"], ["home.module.ai.entry", "home.preview.afterAnalysis"], ["home.module.ai.risk", "home.preview.afterRisk"]],
     feats: ["home.module.ai.agent.market", "home.module.ai.agent.technical", "home.module.ai.agent.sentiment", "home.module.ai.agent.bullBear", "home.module.ai.agent.risk", "home.module.ai.agent.portfolio"],
   },
   {
     tabTitle: "home.module.strategy.title", tabSub: "home.module.strategy.sub", icon: "strategies", to: "/strategy",
     desc: "home.module.strategy.desc",
     type: "rows",
-    rows: [["home.module.strategy.sample", "home.module.strategy.trend"], ["home.module.strategy.market", "home.module.strategy.marketValue"], ["home.module.strategy.return", "+18.4%"], ["home.module.strategy.drawdown", "-7.2%"]],
+    rows: [["home.module.strategy.draft", "home.module.strategy.trend"], ["home.module.strategy.market", "home.module.strategy.marketValue"], ["home.module.strategy.return", "home.preview.afterBacktest"], ["home.module.strategy.drawdown", "home.preview.afterBacktest"]],
     feats: ["home.tag.trend", "home.tag.range", "home.tag.breakout", "home.tag.aiAssist", "home.tag.riskStrategy", "home.tag.versioning"],
   },
   {
     tabTitle: "home.module.bot.title", tabSub: "home.module.bot.sub", icon: "bots", to: "/bots",
     desc: "home.module.bot.desc",
     type: "rows",
-    rows: [["home.module.bot.sample", "status.running"], ["home.module.bot.mode", "home.tag.dryRun"], ["home.module.bot.todayReturn", "+2.3%"], ["home.module.bot.positions", "2"]],
+    rows: [["home.module.bot.runtime", "home.preview.afterRuntime"], ["home.module.bot.mode", "home.tag.dryRun"], ["home.module.bot.todayReturn", "home.preview.afterRuntime"], ["home.module.bot.positions", "home.preview.afterRuntime"]],
     feats: ["home.tag.createStop", "home.tag.dryRun", "home.tag.equity", "home.tag.aiSummary", "home.tag.rawLogs", "home.tag.riskStatus"],
   },
   {
     tabTitle: "home.module.backtest.title", tabSub: "home.module.backtest.sub", icon: "backtests", to: "/backtest",
     desc: "home.module.backtest.desc",
     type: "bars",
-    metrics: [["home.module.backtest.totalReturn", "+23.8%"], ["home.module.backtest.maxDd", "-9.1%"], ["home.module.backtest.sharpe", "1.84"], ["home.module.backtest.winRate", "57%"]],
+    metrics: [["home.module.backtest.totalReturn", "home.preview.afterBacktest"], ["home.module.backtest.maxDd", "home.preview.afterBacktest"], ["home.module.backtest.sharpe", "home.preview.afterBacktest"], ["home.module.backtest.winRate", "home.preview.afterBacktest"]],
   },
   {
     tabTitle: "home.module.risk.title", tabSub: "home.module.risk.sub", icon: "risk", to: "/risk",
@@ -90,7 +90,7 @@ export const MODULES: ModuleItem[] = [
     tabTitle: "home.module.signal.title", tabSub: "home.module.signal.sub", icon: "signals", to: "/signals",
     desc: "home.module.signal.desc",
     type: "rows",
-    rows: [["home.module.signal.btcLong", "home.module.signal.aiStrategy"], ["home.module.signal.confidence", "72%"], ["home.hero.risk", "strategy.riskMed"], ["home.module.signal.status", "status.pending"]],
+    rows: [["home.module.signal.latest", "home.preview.afterSignal"], ["home.module.signal.confidence", "home.preview.afterReview"], ["home.hero.risk", "home.preview.afterRisk"], ["home.module.signal.status", "home.preview.afterReview"]],
     feats: ["home.tag.strategySignal", "home.tag.aiSignal", "home.tag.manual", "Webhook", "TradingView", "home.tag.stateMachine"],
   },
 ];
@@ -125,9 +125,9 @@ export interface AirZone {
   tone?: "pos" | "neg";
 }
 export const AIR_ZONES: AirZone[] = [
-  { label: "home.aiRoom.zone.entry", value: "68,100–68,800" },
-  { label: "home.aiRoom.zone.stop", value: "66,500", tone: "neg" },
-  { label: "home.aiRoom.zone.target", value: "70,500 · 72,000", tone: "pos" },
+  { label: "home.aiRoom.zone.entry", value: "home.preview.afterAnalysis" },
+  { label: "home.aiRoom.zone.stop", value: "home.preview.afterRisk", tone: "neg" },
+  { label: "home.aiRoom.zone.target", value: "home.preview.afterAnalysis", tone: "pos" },
 ];
 export interface AirAgent {
   color: string;
