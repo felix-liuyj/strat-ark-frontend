@@ -14,7 +14,6 @@ import {
   listApiKeys,
   listOAuthBindings,
   listSessions,
-  bindOAuth,
   logoutAllSessions,
   logoutSession,
   revokeApiKey,
@@ -348,12 +347,7 @@ function OAuthRow({ binding, onChanged }: { binding: OAuthBinding; onChanged: ()
   const label = PROVIDER_LABELS[provider] ?? provider;
 
   const doBind = () => {
-    bindOAuth({ provider })
-      .then(() => {
-        ui.toast(`${label} ${t("user.linkedToast")}`, "ok");
-        onChanged();
-      })
-      .catch((err) => fail(ui, err));
+    ui.toast(`${label} ${t("user.oauthLinkUnavailable")}`, "warn");
   };
 
   const onToggle = () => {
@@ -398,7 +392,7 @@ function OAuthRow({ binding, onChanged }: { binding: OAuthBinding; onChanged: ()
         <div className="oa-d">{detail}</div>
       </div>
       <button className={`mini-btn ${binding.bound ? "no" : "ok"} oa-toggle`} onClick={onToggle}>
-        {binding.bound ? t("user.unlink") : t("user.link")}
+        {binding.bound ? t("user.unlink") : t("user.oauthUnavailable")}
       </button>
     </div>
   );

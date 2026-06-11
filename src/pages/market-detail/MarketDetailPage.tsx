@@ -87,7 +87,7 @@ function DetailTitle({ symbol }: { symbol: string }) {
   );
 }
 
-/** 蜡烛图：把后端 OHLC 序列投影成 SVG 渲染（替换原静态 mock）。 */
+/** 蜡烛图：把后端 OHLC 序列投影成 SVG 渲染。 */
 function Candles({ geoms }: { geoms: CandleGeom[] }) {
   return (
     <svg viewBox={`0 0 ${CANDLE_W} ${CANDLE_H}`} preserveAspectRatio="none" style={{ width: "100%", height: 320 }}>

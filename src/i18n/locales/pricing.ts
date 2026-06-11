@@ -6,7 +6,7 @@
 export const dict = {
   zh: {
     "pricing.title": "定价",
-    "pricing.subtitle": "选择适合你的套餐 · 模拟流程，不涉及真实支付",
+    "pricing.subtitle": "选择适合你的套餐 · 付费套餐通过托管支付页结账",
     "pricing.popular": "推荐",
     "pricing.perMonth": "月",
     "pricing.currentPlan": "当前方案",
@@ -16,12 +16,11 @@ export const dict = {
     "pricing.toggleMonthly": "按月",
     "pricing.toggleYearly": "按年",
     "pricing.save2Months": "省 2 个月",
-    "pricing.demoNotice":
-      "当前为演示环境，套餐切换为模拟操作，不会产生任何真实扣费或支付。接入真实计费后，将由后端与支付服务完成下单与发票。",
+    "pricing.billingNotice": "付费套餐会跳转到托管结账页；未启用支付配置时后端会明确拒绝切换。",
   },
   en: {
     "pricing.title": "Pricing",
-    "pricing.subtitle": "Choose the plan that fits · simulated, no real payment",
+    "pricing.subtitle": "Choose the plan that fits · paid plans use Stripe Checkout",
     "pricing.popular": "Popular",
     "pricing.perMonth": "mo",
     "pricing.currentPlan": "Current plan",
@@ -31,7 +30,6 @@ export const dict = {
     "pricing.toggleMonthly": "Monthly",
     "pricing.toggleYearly": "Yearly",
     "pricing.save2Months": "Save 2 months",
-    "pricing.demoNotice":
-      "This is a demo environment, plan changes are simulated and never incur a real charge or payment. Once real billing is connected, checkout and invoicing will be handled by the backend and payment service.",
+    "pricing.billingNotice": "Paid plans redirect to Stripe Checkout. If billing is not configured, the backend rejects plan changes clearly.",
   },
 } as const;

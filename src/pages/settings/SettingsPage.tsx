@@ -576,7 +576,10 @@ function DataPanel({ data, actions }: { data: SettingsOverview; actions: PanelAc
 
   const runExport = () => {
     exportData({ fmt: "csv", scope: "all" })
-      .then((res) => actions.toast(res.message || t("settings.exportStartedToast"), "ok"))
+      .then((res) => {
+        if (res.downloadUrl) window.open(res.downloadUrl, "_blank", "noopener,noreferrer");
+        actions.toast(res.message || t("settings.exportStartedToast"), "ok");
+      })
       .catch(actions.fail);
   };
 

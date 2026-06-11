@@ -1,4 +1,4 @@
-/** 通知中心静态示例数据（与设计稿脚本严格一致）。 */
+/** 通知中心静态配置（类型、渠道与订阅矩阵定义；业务数据来自 API）。 */
 import type { ChannelKind } from "@/types/notifications";
 
 export type NotifType = "trade" | "risk" | "alert" | "bot" | "ai";

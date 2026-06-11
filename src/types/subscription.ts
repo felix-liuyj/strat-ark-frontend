@@ -69,9 +69,9 @@ export interface ChangePlanPayload {
   billingCycle: BillingCycle;
 }
 
-/** /subscription/checkout 返回：mode=checkout 跳转 checkoutUrl；mode=applied（未配 Stripe）即时生效。 */
+/** /subscription/checkout 返回：mode=checkout 跳转 Stripe；未配时后端返回业务错误。 */
 export interface CheckoutResult {
-  mode: "checkout" | "applied";
+  mode: "checkout";
   checkoutUrl: string | null;
   subscription: CurrentSubscription | null;
 }

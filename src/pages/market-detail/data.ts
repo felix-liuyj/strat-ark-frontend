@@ -1,7 +1,7 @@
 /* Market Detail 展示层辅助：K 线几何换算 + 价格/数量/时间格式化 + AI 评级映射。
    行情详情数据（ticker / candles / orderBook / tape / aiSnapshot）均改由
    /market/tickers/{symbol} 接口提供；本文件只做「数值 → 视图」的纯展示换算，
-   不再持有任何 mock 行情。 */
+   不再持有任何演示行情。 */
 
 import type { BadgeVariant } from "@/components/Badge";
 import type { Candle as ApiCandle } from "@/types/market";

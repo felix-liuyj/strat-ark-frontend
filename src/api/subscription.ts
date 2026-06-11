@@ -24,7 +24,7 @@ export async function changePlan(payload: ChangePlanPayload): Promise<CurrentSub
   return unwrap(await apiClient.post<ApiResponse<CurrentSubscription>>("/subscription/change", payload));
 }
 
-/** 发起结账：已配 Stripe 返回 mode=checkout + checkoutUrl；未配回退 mode=applied + 即时生效订阅。 */
+/** 发起结账：已配 Stripe 返回 mode=checkout + checkoutUrl；未配时后端返回业务错误。 */
 export async function createCheckout(payload: ChangePlanPayload): Promise<CheckoutResult> {
   return unwrap(await apiClient.post<ApiResponse<CheckoutResult>>("/subscription/checkout", payload));
 }

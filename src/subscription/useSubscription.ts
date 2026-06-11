@@ -7,16 +7,16 @@ import type { BillingCycle } from "@/types/subscription";
 
 /**
  * 订阅操作：切换套餐 / 取消订阅。
- * 已接 Stripe 托管页：切换走 /subscription/checkout（mode=checkout 跳转 checkoutUrl，
- * mode=applied 即时生效），取消优先走 /subscription/portal 客户门户、不可用则回退 mock 取消。
+ * 已接 Stripe 托管页：切换走 /subscription/checkout 跳转 checkoutUrl；
+ * 取消优先走 /subscription/portal 客户门户，门户不可用时走后端取消接口处理历史本地订阅。
  */
 export function useSubscription() {
   const ui = useUI();
   const { user, refreshProfile } = useAuth();
   const currentPlan: Plan = user?.plan ?? "free";
 
-  /** mock 取消流程：确认弹窗 + /subscription/cancel + 刷新 + toast（Stripe 不可用时回退）。 */
-  const cancelViaMock = () => {
+  /** 本地取消流程：确认弹窗 + /subscription/cancel + 刷新 + toast。 */
+  const cancelLocally = () => {
     ui.confirm({
       title: t("subscription.cancelPlan"),
       body: t("subscription.cancelBody"),
@@ -36,7 +36,7 @@ export function useSubscription() {
     });
   };
 
-  /** 取消订阅：优先客户门户跳转；门户不可用（未启用 Stripe / 无客户）回退 mock 取消。 */
+  /** 取消订阅：优先客户门户跳转；门户不可用时调用后端取消接口。 */
   const cancel = () => {
     void (async () => {
       try {
@@ -44,7 +44,7 @@ export function useSubscription() {
         ui.toast(t("subscription.portalOpening"), "ok");
         window.location.assign(portalUrl);
       } catch {
-        cancelViaMock();
+        cancelLocally();
       }
     })();
   };
@@ -75,8 +75,7 @@ export function useSubscription() {
               window.location.assign(result.checkoutUrl);
               return;
             }
-            await refreshProfile();
-            ui.toast(`${t("subscription.switchedTo")} ${targetName}`, "ok");
+            throw new Error(t("subscription.checkoutUnavailable"));
           } catch (err) {
             ui.toast(err instanceof Error ? err.message : t("subscription.changeFailed"), "danger");
           }

@@ -75,20 +75,23 @@ function emptyDraft(): BacktestFormDraft {
 }
 
 /** 把表单草稿转为创建请求体（数值字段解析失败则不传，交给后端默认）。 */
-function draftToPayload(draft: BacktestFormDraft): BacktestCreatePayload | null {
+function draftToPayload(draft: BacktestFormDraft, options: StrategyListItem[]): BacktestCreatePayload | null {
   if (draft.strategyId == null) return null;
+  const strategy = options.find((item) => item.id === draft.strategyId);
+  if (!strategy) return null;
   const capital = Number.parseFloat(draft.initialCapital);
   const fee = Number.parseFloat(draft.fee);
   const slippage = Number.parseFloat(draft.slippage);
   return {
     strategyId: draft.strategyId,
+    strategyName: strategy.name,
     symbol: draft.symbol.trim(),
     timeframe: draft.timeframe,
     startDate: draft.startDate,
     endDate: draft.endDate,
-    initialCapital: Number.isFinite(capital) ? capital : undefined,
-    fee: Number.isFinite(fee) ? fee / 100 : undefined,
-    slippage: Number.isFinite(slippage) ? slippage / 100 : undefined,
+    initialBalance: Number.isFinite(capital) ? capital : undefined,
+    feeRate: Number.isFinite(fee) ? fee / 100 : undefined,
+    slippageRate: Number.isFinite(slippage) ? slippage / 100 : undefined,
   };
 }
 
@@ -107,7 +110,7 @@ function NewBacktestForm({ onCreated }: { onCreated: (detail: BacktestDetail) =>
   }, [options, draft]);
 
   const submit = () => {
-    const payload = draftToPayload(draft);
+    const payload = draftToPayload(draft, options);
     if (!payload) {
       ui.toast(t("backtest.strategyRequired"), "warn");
       return;

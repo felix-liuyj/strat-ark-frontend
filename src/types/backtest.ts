@@ -82,11 +82,12 @@ export interface BacktestDetail {
 
 export interface BacktestCreatePayload {
   strategyId: number;
+  strategyName: string;
   symbol: string;
   timeframe: string;
   startDate: string;
   endDate: string;
-  initialCapital?: number;
-  fee?: number;
-  slippage?: number | null;
+  initialBalance?: number;
+  feeRate?: number;
+  slippageRate?: number | null;
 }
