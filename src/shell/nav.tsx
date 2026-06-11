@@ -1,9 +1,12 @@
 /** 侧边导航数据；业务计数必须来自接口，不能在导航结构里写静态数字。 */
 import type { ReactNode } from "react";
+import type { NavigationBadgeKey } from "@/types/navigation";
 
 export interface NavItem {
   key: string;
   to: string;
+  /** badge 语义 key，实际数字由 /navigation/counts 提供。 */
+  badgeKey?: NavigationBadgeKey;
   /** 仅管理员可见（引擎管理 / 审计日志）。 */
   adminOnly?: boolean;
 }
@@ -26,7 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
     key: "research",
     items: [
       { key: "ai", to: "/ai-research" },
-      { key: "signals", to: "/signals" },
+      { key: "signals", to: "/signals", badgeKey: "signals" },
       { key: "strategies", to: "/strategy" },
       { key: "backtests", to: "/backtest" },
     ],
@@ -34,7 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: "trading",
     items: [
-      { key: "bots", to: "/bots" },
+      { key: "bots", to: "/bots", badgeKey: "bots" },
       { key: "trades", to: "/trades" },
       { key: "risk", to: "/risk" },
     ],
@@ -45,7 +48,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "exchanges", to: "/exchanges" },
       { key: "engines", to: "/engines", adminOnly: true },
       { key: "audit", to: "/audit", adminOnly: true },
-      { key: "notifications", to: "/notifications" },
+      { key: "notifications", to: "/notifications", badgeKey: "notifications" },
       { key: "settings", to: "/settings" },
     ],
   },
