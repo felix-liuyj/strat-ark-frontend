@@ -87,7 +87,8 @@ export interface BacktestCreatePayload {
   timeframe: string;
   startDate: string;
   endDate: string;
+  // 三者后端均为非空 float（带默认值）：省略即用后端默认，勿显式传 null（类型校验会 422）。
   initialBalance?: number;
   feeRate?: number;
-  slippageRate?: number | null;
+  slippageRate?: number;
 }

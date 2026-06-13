@@ -1,6 +1,7 @@
 /** 后端 /auth 域契约类型（camelCase，对齐 responses/auth.py）。 */
 
-export type UserType = "admin" | "user";
+/** 后端 UserProfileResponseData.userType 原始取值（对齐 models.account.UserTypeEnum）；前端经 auth.tsx mapRole 收敛为 Role（"admin" | "user"）。 */
+export type UserType = "admin" | "staff" | "client" | "guest";
 export type PlanCode = "free" | "pro" | "team";
 export type OAuthProvider = "google" | "microsoft";
 
@@ -9,7 +10,7 @@ export interface UserProfile {
   id: number;
   email: string;
   displayName: string;
-  userType: string;
+  userType: UserType;
   plan: PlanCode;
   isAdmin: boolean;
   isVerified: boolean;

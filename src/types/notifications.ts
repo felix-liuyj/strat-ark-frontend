@@ -20,6 +20,7 @@ export interface NotificationList {
 }
 
 export interface NotificationChannel {
+  /** 后端响应恒返回 int；本地新建草稿未持久化时为空，Channels.tsx 据其有无分流 create / update，持久化后由后端回填。 */
   id?: number;
   channelKind: ChannelKind;
   displayName: string;

@@ -1,5 +1,6 @@
 /** 设置域契约类型，对齐 responses/settings.py 与 forms/settings.py。 */
 
+/** 仅含经 /settings/group 读写的 4 个配置组；后端 SystemConfigGroupEnum 另有 prompt，但 Prompt 模板走独立的 promptTemplates 端点、不经本类型。 */
 export type SettingsGroup = "general" | "llm" | "appearance" | "data";
 
 export interface PromptTemplate {
