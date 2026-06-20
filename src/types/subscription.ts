@@ -69,7 +69,7 @@ export interface ChangePlanPayload {
   billingCycle: BillingCycle;
 }
 
-/** /subscription/checkout 返回：mode=checkout 跳转 Stripe；未配时后端返回业务错误。 */
+/** /subscription/checkout 返回：mode=checkout 跳转 Stripe；未完整配置时后端返回业务错误。 */
 export interface CheckoutResult {
   mode: "checkout";
   checkoutUrl: string | null;

@@ -20,6 +20,7 @@ export async function getSubscription(): Promise<CurrentSubscription> {
   return unwrap(await apiClient.get<ApiResponse<CurrentSubscription>>("/subscription"));
 }
 
+/** 兼容旧入口：付费套餐会被后端拒绝，真实切换必须走 createCheckout。 */
 export async function changePlan(payload: ChangePlanPayload): Promise<CurrentSubscription> {
   return unwrap(await apiClient.post<ApiResponse<CurrentSubscription>>("/subscription/change", payload));
 }

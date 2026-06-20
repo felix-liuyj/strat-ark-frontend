@@ -73,7 +73,7 @@ OAuth 登录使用 Public PKCE + 后端 exchange。配置 `VITE_OAUTH_GOOGLE_CLI
 `VITE_OAUTH_MICROSOFT_CLIENT_ID` 后，登录页才显示对应入口；回调地址默认为
 `/callback`，可用 `VITE_OAUTH_REDIRECT_URI` 显式指定。
 
-> `/engines`、`/audit` 由 `RequireAdmin` 守卫，非管理员访问重定向至仪表盘；套餐在定价页 `/pricing` 经 Stripe 托管页切换（未配 Stripe 时后端即时生效）。身份与套餐持久化在 `stratark-access` / `stratark-refresh` / `stratark-user`。
+> `/engines`、`/audit` 由 `RequireAdmin` 守卫，非管理员访问重定向至仪表盘；套餐在定价页 `/pricing` 经 Stripe 托管页切换（未完整配置 Stripe 时后端明确拒绝付费切换）。身份与套餐持久化在 `stratark-access` / `stratark-refresh` / `stratark-user`。
 
 ## 项目结构
 
@@ -140,7 +140,7 @@ strat-ark-frontend/
 - **i18n（中 / 英）**：共同 key 式 `t()`（`locales/*.ts` 分片同时提供 `zh / en` 同 key 文案），驱动 `<html lang>` 与 wordmark，渲染前 `applyLang()`。
 - **主题（深 / 浅 / 自动）**：`theme.ts` + index.html FOUC 预解析，持久化 `stratark-theme`。
 - **弹窗系统 StratArkUI**：`UIProvider` 统一 modal / confirm / toast，GSAP 进出场。
-- **订阅（真实 Stripe）**：`GET /plans` 套餐目录 + `useSubscription` 调 `/subscription/checkout` 跳转 Stripe 托管页、`/subscription/portal` 客户门户、`/subscription/cancel`；未配置 Stripe 时后端回退为本地即时生效。
+- **订阅（真实 Stripe）**：`GET /plans` 套餐目录 + `useSubscription` 调 `/subscription/checkout` 跳转 Stripe 托管页、`/subscription/portal` 客户门户、`/subscription/cancel`；未完整配置 Stripe 时后端明确拒绝付费切换。
 - **GSAP 动画**：入场（`useReveal` / `data-rise`）、数字滚动（`CountUp`）、弹窗进出场；含后台标签页 rAF 节流兜底（`gsap.ticker.frame < 6` 时强制落到最终态），并适配 `prefers-reduced-motion`。
 - **设计系统 1:1**：移植自设计稿的 `stratark.css` / `app.css` / `controls.css`，页面专属样式 scope 到 `.pg-<slug>`（非 Tailwind / MUI，确保与设计稿一致）。
 

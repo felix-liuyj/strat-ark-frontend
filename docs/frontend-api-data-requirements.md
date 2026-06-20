@@ -27,7 +27,7 @@
 | 登录与 session | `src/auth/auth.tsx`、`src/pages/login/LoginPage.tsx`、`src/pages/oauth/OAuthCallbackPage.tsx` | 登录、注册、验证码、OAuth callback、刷新 token、当前用户资料、角色、套餐、退出 | 后端 session + localStorage | 已有：`POST /auth/login`、`POST /oauth/exchange`、`POST /auth/register`、`POST /auth/otp`、`POST /auth/refresh`、`GET /auth/me`；待补：登出或复用会话退出 |
 | 角色与路由权限 | `src/App.tsx`、`src/shell/nav.ts`、`src/shell/Sidebar.tsx` | `admin/user` 映射、管理员页面可见性、按钮权限 | `GET /auth/me` | 已有：`GET /auth/me`；待补：操作级权限枚举或 `permissions` 字段 |
 | 顶栏与侧栏账户 | `src/shell/AccountMenu.tsx`、`src/shell/Topbar.tsx` | 用户名、邮箱、头像、角色、套餐、未读通知数、语言、主题 | 后端 session + localStorage | 已有：`GET /auth/me`、`GET /subscription`、`GET /notifications`；主题语言可用 `GET/PUT /settings` |
-| 订阅与额度 | `src/subscription/plans.ts`、`src/subscription/useSubscription.ts` | 套餐目录、当前订阅、升级、降级、取消、用量、发票 | mock 常量 + localStorage | 已有：`GET /plans`、`GET /subscription`、`POST /subscription/change`、`POST /subscription/cancel`、`GET /subscription/usage`、`GET /invoices`、`GET /invoices/{id}/download` |
+| 订阅与额度 | `src/subscription/plans.ts`、`src/subscription/useSubscription.ts` | 套餐目录、当前订阅、升级、降级、取消、用量、发票 | 后端套餐 / Stripe 托管页 | 已有：`GET /plans`、`GET /subscription`、`POST /subscription/checkout`、`POST /subscription/portal`、`POST /subscription/cancel`、`GET /subscription/usage`、`GET /invoices`、`GET /invoices/{id}/download`；`/subscription/change` 仅保留兼容 |
 | 通用上传 | 用户头像、报告、导出物后续上传入口 | OSS presign、confirm、publicUrl 回写 | 未接入 | 已有：`POST /common/oss/presign`、`POST /common/oss/confirm` |
 
 ## 页面数据点
@@ -199,7 +199,7 @@
 |---|---|---|---|
 | 套餐卡 | Free/Pro/Team、价格、年付价、特性、额度、推荐态 | `PLANS` | 已有：`GET /plans` |
 | 当前套餐状态 | 当前用户 plan、按钮态 | auth mock | 已有：`GET /subscription` |
-| 升级/降级/取消 | 套餐切换确认 | localStorage setPlan | 已有：`POST /subscription/change`、`POST /subscription/cancel` |
+| 升级/降级/取消 | 套餐切换确认 | Stripe Checkout / Customer Portal | 已有：`POST /subscription/checkout`、`POST /subscription/portal`、`POST /subscription/cancel`；付费切换不做本地即时回退 |
 
 ### `/engines` 引擎管理
 
@@ -255,7 +255,7 @@
 | OAuth 绑定 | Google、Microsoft、GitHub、Apple 绑定状态与解绑 | `OAUTH_PROVIDERS` | 已有：`GET /user/oauth-bindings`、`POST /user/oauth-bindings/bind`、`POST /user/oauth-bindings/{provider}/unbind` |
 | 活跃会话 | 设备、地点、当前会话、单个/全部退出 | `SESSIONS` | 已有：`GET /user/sessions`、`POST /user/sessions/{session_id}/logout`、`POST /user/sessions/logout-all` |
 | 平台 API Key | 列表、创建、仅一次展示明文、撤销 | `API_KEYS` | 已有：`GET /user/api-keys`、`POST /user/api-keys`、`POST /user/api-keys/{key_id}/revoke` |
-| 套餐与用量 | 当前套餐、用量条、账单、发票下载、取消订阅 | `PLANS` + `usageForPlan()` | 已有：`GET /subscription`、`GET /subscription/usage`、`GET /invoices`、`GET /invoices/{invoice_id}/download`、`POST /subscription/cancel` |
+| 套餐与用量 | 当前套餐、用量条、账单、发票下载、取消订阅 | 后端 `/plans` + `/subscription*` | 已有：`GET /subscription`、`GET /subscription/usage`、`GET /invoices`、`GET /invoices/{invoice_id}/download`、`POST /subscription/portal`、`POST /subscription/cancel` |
 
 ### 其它路由
 
