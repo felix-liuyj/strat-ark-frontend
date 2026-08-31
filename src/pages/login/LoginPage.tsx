@@ -231,19 +231,26 @@ export function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
                   />
-                  <span className="eye" id="eye" aria-label={t("a11y.togglePassword")} onClick={() => setShowPw((v) => !v)}>
+                  <button
+                    type="button"
+                    className="eye"
+                    id="eye"
+                    aria-label={t("a11y.togglePassword")}
+                    aria-pressed={showPw}
+                    onClick={() => setShowPw((v) => !v)}
+                  >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
                       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>
-                  </span>
+                  </button>
                 </div>
               </div>
               <div className="lo-row" data-lf>
                 <label>
                   <input type="checkbox" style={{ accentColor: "var(--brand)" }} defaultChecked /> {t("login.remember")}
                 </label>
-                <a href="#">{t("login.forgot")}</a>
+                <Link to="/forgot-password">{t("login.forgot")}</Link>
               </div>
               <button type="submit" className="btn btn-primary" data-lf style={{ width: "100%" }} disabled={submitting}>
                 {submitting ? t("login.submitting") : t("login.submit")}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createNotificationChannel,
   listNotificationChannels,
@@ -14,6 +14,29 @@ import { useUI } from "@/ui/UIProvider";
 import type { ChannelKind, NotificationChannel } from "@/types/notifications";
 
 const STORE_PREFIX = "stratark:notification-channels";
+
+/** 渠道 config 中的敏感密钥，禁止落地 localStorage（对齐敏感信息不入本地存储的约定）。 */
+const SENSITIVE_CONFIG_KEYS = [
+  "botToken",
+  "secret",
+  "apiKey",
+  "password",
+  "token",
+  "restApiToken",
+  "url",
+  "webhookUrl",
+  "deviceToken",
+];
+
+/** 剔除 config 中的敏感密钥，仅保留展示型配置用于本地缓存。 */
+function sanitizeConfig(config: Record<string, unknown>): Record<string, unknown> {
+  const safe: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(config)) {
+    if (SENSITIVE_CONFIG_KEYS.includes(key)) continue;
+    safe[key] = value;
+  }
+  return safe;
+}
 
 function SettingsIcon({ size = 16 }: { size?: number }) {
   return (
@@ -69,7 +92,9 @@ function readStoredChannels(userId: string): NotificationChannel[] {
 
 function writeStoredChannels(userId: string, channels: NotificationChannel[]): void {
   try {
-    localStorage.setItem(`${STORE_PREFIX}:${userId}`, JSON.stringify(channels));
+    // 落地前剔除敏感密钥，避免明文 token/secret 残留 localStorage。
+    const safe = channels.map((channel) => ({ ...channel, config: sanitizeConfig(channel.config) }));
+    localStorage.setItem(`${STORE_PREFIX}:${userId}`, JSON.stringify(safe));
   } catch {
     /* ignore */
   }
@@ -99,8 +124,8 @@ function deriveSubtitle(kind: ChannelKind, config: Record<string, unknown>, fall
   if (kind === "telegram") return textConfig(config, "chatId") || fallback;
   if (kind === "sms") return textConfig(config, "phone") || fallback;
   if (kind === "slack") return textConfig(config, "channel") || fallback;
-  if (kind === "webhook") return textConfig(config, "url") || fallback;
-  if (["lark", "discord"].includes(kind)) return textConfig(config, "webhookUrl") || fallback;
+  if (kind === "webhook") return textConfig(config, "url") ? "notif.chConfigured" : fallback;
+  if (["lark", "discord"].includes(kind)) return textConfig(config, "webhookUrl") ? "notif.chConfigured" : fallback;
   return fallback;
 }
 
@@ -329,15 +354,22 @@ export function ChannelsCard() {
   const t = useT();
   const userId = user?.id ?? "";
   const [channels, setChannels] = useState<NotificationChannel[]>(() => readStoredChannels(userId));
+  const [syncError, setSyncError] = useState(false);
+  const savingKinds = useRef(new Set<ChannelKind>());
 
   useEffect(() => {
     let canceled = false;
     setChannels(readStoredChannels(userId));
     listNotificationChannels()
       .then((remote) => {
-        if (!canceled) setChannels(normalizeChannels(remote));
+        if (!canceled) {
+          setChannels(normalizeChannels(remote));
+          setSyncError(false);
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!canceled) setSyncError(true);
+      });
     return () => {
       canceled = true;
     };
@@ -351,8 +383,9 @@ export function ChannelsCard() {
     setChannels((current) => current.map((channel) => (channel.channelKind === next.channelKind ? next : channel)));
   };
 
-  const persistChannel = async (channel: NotificationChannel) => {
-    replaceChannel(channel);
+  const persistChannel = async (channel: NotificationChannel): Promise<boolean> => {
+    if (savingKinds.current.has(channel.channelKind)) return false;
+    savingKinds.current.add(channel.channelKind);
     try {
       const saved = channel.id
         ? await updateNotificationChannel(channel.id, {
@@ -368,8 +401,14 @@ export function ChannelsCard() {
             subtitle: channel.subtitle,
           });
       replaceChannel(saved);
+      setSyncError(false);
+      return true;
     } catch {
-      /* 后端暂不可达时保留本地草稿（localStorage 已写入），下次进入页面以远端为准。 */
+      setSyncError(true);
+      ui.toast(t("notif.channelSaveFailed"), "danger");
+      return false;
+    } finally {
+      savingKinds.current.delete(channel.channelKind);
     }
   };
 
@@ -387,8 +426,13 @@ export function ChannelsCard() {
         {
           label: t("notif.sendTest"),
           onClick: () => {
-            if (channel.id) void sendNotificationChannelTest(channel.id).catch(() => undefined);
-            ui.toast(`${label} · ${t("notif.testSentToast")}`, "ok");
+            if (!channel.id) {
+              ui.toast(t("notif.saveBeforeTest"), "warn");
+              return false;
+            }
+            void sendNotificationChannelTest(channel.id)
+              .then((result) => ui.toast(result.message, result.ok ? "ok" : "danger"))
+              .catch(() => ui.toast(t("notif.channelTestFailed"), "danger"));
             return false;
           },
         },
@@ -397,8 +441,12 @@ export function ChannelsCard() {
           primary: true,
           onClick: () => {
             const subtitle = deriveSubtitle(channel.channelKind, draft, channel.subtitle);
-            void persistChannel({ ...channel, config: draft, subtitle });
-            ui.toast(`${label} · ${t("notif.configSavedToast")}`, "ok");
+            void persistChannel({ ...channel, config: draft, subtitle }).then((saved) => {
+              if (!saved) return;
+              ui.toast(`${label} · ${t("notif.configSavedToast")}`, "ok");
+              ui.close();
+            });
+            return false;
           },
         },
       ],
@@ -410,6 +458,11 @@ export function ChannelsCard() {
       <div className="card-head">
         <h3>{t("notif.channels")}</h3>
       </div>
+      {syncError && (
+        <div className="tiny neg" role="status" style={{ padding: "0 20px 12px" }}>
+          {t("notif.channelsUnavailable")}
+        </div>
+      )}
       {CHANNELS.map((row) => {
         const channel = channelMap.get(row.kind) ?? defaultChannel(row);
         const label = channelLabel(channel, t);

@@ -2,6 +2,7 @@ import { useUI } from "@/ui/UIProvider";
 import { useAuth, type Plan } from "@/auth/auth";
 import { t } from "@/i18n/i18n";
 import { PLAN_ORDER } from "@/subscription/plans";
+import { resolveStripeHostedUrl } from "@/subscription/stripe-url";
 import { cancelSubscription, createCheckout, openBillingPortal } from "@/api/subscription";
 import type { BillingCycle } from "@/types/subscription";
 
@@ -41,8 +42,10 @@ export function useSubscription() {
     void (async () => {
       try {
         const { portalUrl } = await openBillingPortal();
+        const targetUrl = resolveStripeHostedUrl(portalUrl);
+        if (!targetUrl) throw new Error(t("subscription.invalidHostedUrl"));
         ui.toast(t("subscription.portalOpening"), "ok");
-        window.location.assign(portalUrl);
+        window.location.assign(targetUrl);
       } catch {
         cancelLocally();
       }
@@ -71,8 +74,10 @@ export function useSubscription() {
           try {
             const result = await createCheckout({ targetPlan: target, billingCycle });
             if (result.mode === "checkout" && result.checkoutUrl) {
+              const targetUrl = resolveStripeHostedUrl(result.checkoutUrl);
+              if (!targetUrl) throw new Error(t("subscription.invalidHostedUrl"));
               ui.toast(t("subscription.redirecting"), "ok");
-              window.location.assign(result.checkoutUrl);
+              window.location.assign(targetUrl);
               return;
             }
             throw new Error(t("subscription.checkoutUnavailable"));

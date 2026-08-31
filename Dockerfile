@@ -1,5 +1,7 @@
 # StratArk 前端镜像（Vite 构建 → nginx 静态托管，SPA history 回退）
-FROM node:20-alpine AS build
+ARG NODE_BASE_IMAGE=node:20-alpine
+ARG NGINX_BASE_IMAGE=nginxinc/nginx-unprivileged:alpine
+FROM ${NODE_BASE_IMAGE} AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -29,7 +31,7 @@ ENV VITE_OAUTH_REDIRECT_URI=$VITE_OAUTH_REDIRECT_URI
 RUN npm run build
 
 # 非 root 运行：unprivileged 镜像以 nginx(101) 用户启动，监听 8080（非特权端口）
-FROM nginxinc/nginx-unprivileged:alpine
+FROM ${NGINX_BASE_IMAGE}
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=nginx:nginx --from=build /app/dist /usr/share/nginx/html
 COPY --chmod=755 docker/40-runtime-env.sh /docker-entrypoint.d/40-runtime-env.sh

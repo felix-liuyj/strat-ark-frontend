@@ -7,6 +7,7 @@ import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import { accountTagline, useAuth } from "@/auth/auth";
 import { useSubscription } from "@/subscription/useSubscription";
+import { resolveStripeHostedUrl } from "@/subscription/stripe-url";
 import {
   createApiKey,
   getTwoFactor,
@@ -827,7 +828,12 @@ function PlanPanel() {
     downloadInvoice(invoiceId)
       .then((result) => {
         if (result.url) {
-          window.open(result.url, "_blank");
+          const url = resolveStripeHostedUrl(result.url);
+          if (!url) {
+            ui.toast(t("subscription.invoiceUnavailable"), "danger");
+            return;
+          }
+          window.open(url, "_blank", "noopener,noreferrer");
           return;
         }
         if (result.contentBase64) {

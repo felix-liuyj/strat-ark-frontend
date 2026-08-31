@@ -53,6 +53,7 @@ export const dict = {
     /* Stripe 托管页跳转 / 客户门户 / 结账回跳 */
     "subscription.redirecting": "正在跳转支付…",
     "subscription.checkoutUnavailable": "未返回可用的托管结账链接",
+    "subscription.invalidHostedUrl": "支付服务返回了无效的托管地址，请稍后重试",
     "subscription.checkoutSuccess": "订阅已更新",
     "subscription.checkoutCanceled": "已取消支付",
     "subscription.invoiceUnavailable": "发票文件暂不可用",
@@ -98,6 +99,7 @@ export const dict = {
     "subscription.invoice.subscription": "Subscription",
     "subscription.redirecting": "Redirecting to checkout…",
     "subscription.checkoutUnavailable": "No Stripe checkout link was returned",
+    "subscription.invalidHostedUrl": "The payment service returned an invalid hosted URL. Please try again.",
     "subscription.checkoutSuccess": "Subscription updated",
     "subscription.checkoutCanceled": "Checkout canceled",
     "subscription.invoiceUnavailable": "Invoice file is not available yet",

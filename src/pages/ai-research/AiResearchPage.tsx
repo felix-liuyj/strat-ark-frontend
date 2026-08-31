@@ -12,7 +12,13 @@ import "@/pages/ai-research/ai-research.css";
 /** 置信度环总弧长（半径 40 的圆周，对应原 data-len）。 */
 const ARC_LEN = 251;
 
-const TIMEFRAMES = ["15m", "1H", "4H", "1D"] as const;
+/** 周期选项：value 为后端契约要求的小写周期值，label 仅用于展示。 */
+const TIMEFRAMES: { value: string; label: string }[] = [
+  { value: "15m", label: "15m" },
+  { value: "1h", label: "1H" },
+  { value: "4h", label: "4H" },
+  { value: "1d", label: "1D" },
+];
 
 /** 历史报告类型筛选项（值用于 listReports 的 reportType 参数，all 表示不传）。 */
 type ReportTypeFilter = "all" | AgentReportType;
@@ -368,7 +374,7 @@ export function AiResearchPage() {
   const t = useT();
 
   const [symbol, setSymbol] = useState<string>("BTC/USDT");
-  const [timeframe, setTimeframe] = useState<string>("1H");
+  const [timeframe, setTimeframe] = useState<string>("1h");
   const [typeFilter, setTypeFilter] = useState<ReportTypeFilter>("all");
 
   const [report, setReport] = useState<AgentReport | null>(null);
@@ -527,8 +533,8 @@ export function AiResearchPage() {
               <label>{t("aiResearch.timeframe")}</label>
               <div className="tf-seg">
                 {TIMEFRAMES.map((tf) => (
-                  <button key={tf} className={timeframe === tf ? "on" : ""} onClick={() => setTimeframe(tf)}>
-                    {tf}
+                  <button key={tf.value} className={timeframe === tf.value ? "on" : ""} onClick={() => setTimeframe(tf.value)}>
+                    {tf.label}
                   </button>
                 ))}
               </div>

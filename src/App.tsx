@@ -6,6 +6,9 @@ import { useAuth } from "@/auth/auth";
 const HomePage = lazy(() => import("@/pages/home/HomePage").then((m) => ({ default: m.HomePage })));
 const LoginPage = lazy(() => import("@/pages/login/LoginPage").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("@/pages/login/RegisterPage").then((m) => ({ default: m.RegisterPage })));
+const ForgotPasswordPage = lazy(() =>
+  import("@/pages/login/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })),
+);
 const OAuthCallbackPage = lazy(() => import("@/pages/oauth/OAuthCallbackPage").then((m) => ({ default: m.OAuthCallbackPage })));
 const PricingPage = lazy(() => import("@/pages/pricing/PricingPage").then((m) => ({ default: m.PricingPage })));
 const Placeholder = lazy(() => import("@/pages/Placeholder").then((m) => ({ default: m.Placeholder })));
@@ -42,6 +45,7 @@ export function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/callback" element={<OAuthCallbackPage />} />
 
         {/* 应用骨架内的所有模块 */}
