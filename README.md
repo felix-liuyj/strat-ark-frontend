@@ -10,7 +10,7 @@
 ## 目录
 
 - [快速开始](#快速开始)
-- [登录与演示账号](#登录与演示账号)
+- [登录与账号](#登录与账号)
 - [项目结构](#项目结构)
 - [页面与路由](#页面与路由)
 - [核心能力](#核心能力)
@@ -25,11 +25,11 @@
 
 ### 方式一：Docker Compose（推荐，一键全栈）
 
-在仓库上层根目录（`strat-ark/`，含 `docker-compose.yml`）执行：
+在后端子仓库目录（`strat-ark-backend/`，含 `docker-compose.yml`）执行：
 
 ```sh
 docker compose up -d --build
-docker compose exec backend python -m scripts.seed   # 后端演示账号 + 内置策略（可选）
+docker compose exec backend python -m scripts.seed   # 幂等补齐套餐、引擎目录与内置策略；不创建账号
 ```
 
 - 前端：<http://localhost:3000>
@@ -59,15 +59,9 @@ npm run dev:public # 公网调试用 Vite dev，适合宝塔 Node 服务初期�
 npm start          # 以 Node 静态服务托管 dist，供宝塔 Node 网站服务使用
 ```
 
-## 登录与演示账号
+## 登录与账号
 
-前端登录走后端 `/auth/login`、`/auth/refresh` 与 `/auth/me`。登录页保留三个演示账号快捷入口，账号由后端 `scripts/seed` 写入，统一密码为 `strategy123`：
-
-| 账号 | 邮箱 | 角色 | 套餐 | 可见范围 |
-|---|---|---|---|---|
-| Alex Chen | `alex@stratark.io` | 管理员 admin | Pro | 全部，含引擎管理 / 审计日志（默认登录账号） |
-| Wei Zhang | `wei@stratark.io` | 普通用户 user | Free | 普通页面（无引擎 / 审计） |
-| Lin Yu | `lin@stratark.io` | 订阅用户 user | Pro | 普通页面 + 订阅权益 |
+前端登录走后端 `/auth/login`、`/auth/refresh` 与 `/auth/me`。后端 `scripts/seed` 只幂等补齐套餐、引擎目录和内置策略，**不创建演示账号**；账号统一通过注册流程创建。邮箱命中后端 `ADMIN_EMAIL_SUFFIXES` 白名单时自动获得管理员角色，可访问 `/engines` 与 `/audit`。
 
 OAuth 登录使用 Public PKCE + 后端 exchange。配置 `VITE_OAUTH_GOOGLE_CLIENT_ID` 或
 `VITE_OAUTH_MICROSOFT_CLIENT_ID` 后，登录页才显示对应入口；回调地址默认为
@@ -187,7 +181,7 @@ React 18 · TypeScript（strict）· Vite 6 · React Router 6 · GSAP + @gsap/re
 
 - 本地预览：`npm run build && npm run preview`
 - 容器化：[`Dockerfile`](Dockerfile)（`node:20` 构建 → `nginx:alpine` 托管），[`nginx.conf`](nginx.conf) 提供 SPA history 回退与静态资源缓存
-- 全栈编排（仓库上层根目录，base / 引擎 / 生产 override 三份）：
+- 全栈编排（`strat-ark-backend/`，base / 引擎 / 生产 override 三份）：
   - `docker-compose.yml` — base：postgres + redis + backend + frontend
   - `docker-compose.engines.yml` — Freqtrade 执行引擎独立编排，已按生产全面加固（非 root / read_only / 资源限制等），可单跑 `docker compose -f docker-compose.engines.yml up -d`
   - `docker-compose.prod.yml` — 主栈生产化 override，经 `include` 自动引入 Freqtrade，并直接部署 `tradingagents-api` API 服务（`docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`）
