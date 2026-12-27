@@ -34,8 +34,8 @@ export async function bindOAuth(payload: OAuthBindPayload): Promise<OAuthBinding
   return unwrap(await apiClient.post<ApiResponse<OAuthBinding>>("/user/oauth-bindings/bind", payload));
 }
 
-export async function unbindOAuth(provider: OAuthProvider): Promise<void> {
-  expectOk(await apiClient.post<ApiResponse<null>>(`/user/oauth-bindings/${provider}/unbind`));
+export async function unbindOAuth(provider: OAuthProvider, password: string): Promise<void> {
+  expectOk(await apiClient.post<ApiResponse<null>>(`/user/oauth-bindings/${provider}/unbind`, { password }));
 }
 
 export async function listSessions(): Promise<UserSession[]> {

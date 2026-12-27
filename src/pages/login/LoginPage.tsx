@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { useAuth } from "@/auth/auth";
+import { VerificationRequired } from "@/api/auth";
+import { LoginVerification } from "@/pages/login/LoginVerification";
 import { startOAuthLogin } from "@/auth/oauth";
 import { getEnabledOAuthProviders } from "@/config/oauth";
 import { useUI } from "@/ui/UIProvider";
@@ -81,6 +83,8 @@ export function LoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [challenge, setChallenge] = useState("");
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [oauthSubmitting, setOauthSubmitting] = useState<OAuthProvider | null>(null);
   const navigate = useNavigate();
@@ -90,13 +94,18 @@ export function LoginPage() {
   const oauthProviders = getEnabledOAuthProviders();
 
   const signIn = async (emailValue: string, passwordValue: string) => {
-    if (submitting) return;
+    if (submitting || oauthSubmitting) return;
     setSubmitting(true);
     try {
-      await login({ email: emailValue, password: passwordValue });
+      await login({ email: emailValue, password: passwordValue }, remember);
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      ui.toast(err instanceof Error ? err.message : t("login.failed"), "danger");
+      if (err instanceof VerificationRequired) {
+        setPassword("");
+        setChallenge(err.challenge);
+      } else {
+        ui.toast(err instanceof TypeError || err instanceof DOMException ? t("login.connection") : resolveErrorMessage(err, t), "danger");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -108,7 +117,7 @@ export function LoginPage() {
   };
 
   const loginWithOAuth = async (provider: OAuthProvider) => {
-    if (oauthSubmitting) return;
+    if (submitting || oauthSubmitting) return;
     setOauthSubmitting(provider);
     try {
       await startOAuthLogin(provider);
@@ -171,7 +180,8 @@ export function LoginPage() {
             <ArrowLeftIcon />
             {t("login.backHome")}
           </Link>
-          <div className="lo-form">
+          {challenge && <LoginVerification challenge={challenge} remember={remember} onCancel={() => setChallenge("")} />}
+          <div className="lo-form" hidden={!!challenge}>
             <h2 data-lf>{t("login.welcome")}</h2>
             <p className="sub" data-lf>
               {t("login.subtitle")}
@@ -201,7 +211,7 @@ export function LoginPage() {
 
             <form onSubmit={onSubmit}>
               <div className="field" data-lf>
-                <label>{t("login.email")}</label>
+                <label htmlFor="login-email">{t("login.email")}</label>
                 <div className="inp">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
                     <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -209,6 +219,8 @@ export function LoginPage() {
                   </svg>
                   <input
                     type="email"
+                    id="login-email"
+                    required
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -217,7 +229,7 @@ export function LoginPage() {
                 </div>
               </div>
               <div className="field" data-lf>
-                <label>{t("login.password")}</label>
+                <label htmlFor="pw">{t("login.password")}</label>
                 <div className="inp">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
                     <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -226,6 +238,7 @@ export function LoginPage() {
                   <input
                     type={showPw ? "text" : "password"}
                     id="pw"
+                    required
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -248,11 +261,12 @@ export function LoginPage() {
               </div>
               <div className="lo-row" data-lf>
                 <label>
-                  <input type="checkbox" style={{ accentColor: "var(--brand)" }} defaultChecked /> {t("login.remember")}
+                  <input type="checkbox" style={{ accentColor: "var(--brand)" }} checked={remember}
+                    onChange={(event) => setRemember(event.currentTarget.checked)} /> {t("login.remember")}
                 </label>
                 <Link to="/forgot-password">{t("login.forgot")}</Link>
               </div>
-              <button type="submit" className="btn btn-primary" data-lf style={{ width: "100%" }} disabled={submitting}>
+              <button type="submit" className="btn btn-primary" data-lf style={{ width: "100%" }} disabled={submitting || Boolean(oauthSubmitting)}>
                 {submitting ? t("login.submitting") : t("login.submit")}
                 <ArrowRightIcon />
               </button>

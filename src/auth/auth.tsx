@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ensureRefresh } from "@/config/api-client";
 import { login as apiLogin, logout as apiLogout, fetchMe, register as apiRegister } from "@/api/auth";
 import {
   clearSession,
   getRefreshToken,
   getStoredUser,
   isAuthenticated as hasToken,
+  sessionScope,
   setSession,
   setUser as persistUser,
   subscribeSession,
@@ -12,7 +14,7 @@ import {
 import type { LoginPayload, RegisterPayload, UserProfile } from "@/types/auth";
 
 /* =========================================================================
-   鉴权层：自家 session（accessToken / refreshToken）为唯一登录凭证，落 localStorage。
+   鉴权层：自家 session（accessToken / refreshToken）为唯一登录凭证，按记住登录选项持久化。
    user 由 /auth/me 提供，映射为前端 Account；管理员判定以后端 isAdmin 为准。
    ========================================================================= */
 export type Role = "admin" | "user";
@@ -60,7 +62,7 @@ function toAccount(profile: UserProfile): Account {
     name: display,
     email: profile.email,
     letter: display.charAt(0).toUpperCase(),
-    role: profile.isAdmin ? "admin" : mapRole(profile.userType),
+    role: profile.isAdmin ? "admin" : "user",
     plan: profile.plan,
     avatarUrl: profile.avatarUrl,
   };
@@ -71,12 +73,12 @@ let _acctCache: Account | null = null;
 let _acctKey = "";
 function resolveAccount(): Account | null {
   const profile = getStoredUser();
-  if (!profile) {
+  if (!profile || !hasToken()) {
     _acctCache = null;
     _acctKey = "";
     return null;
   }
-  const key = `${profile.id}:${profile.plan}:${profile.displayName}:${profile.isAdmin}:${profile.avatarUrl ?? ""}`;
+  const key = `${sessionScope()}:${profile.id}:${profile.email}:${profile.plan}:${profile.displayName}:${profile.isAdmin}:${profile.avatarUrl ?? ""}`;
   if (_acctCache && _acctKey === key) return _acctCache;
   _acctKey = key;
   _acctCache = toAccount(profile);
@@ -88,7 +90,7 @@ export interface AuthApi {
   isAdmin: boolean;
   isAuthenticated: boolean;
   loading: boolean;
-  login: (payload: LoginPayload) => Promise<void>;
+  login: (payload: LoginPayload, remember?: boolean) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
@@ -98,22 +100,27 @@ const AuthContext = createContext<AuthApi | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const user = useSyncExternalStore(subscribeSession, resolveAccount, () => null);
-  // 有 token 但无缓存用户时需先校验恢复登录态；其余情况直接就绪并后台刷新。
-  const [loading, setLoading] = useState<boolean>(() => hasToken() && getStoredUser() === null);
+  const [loading, setLoading] = useState(hasToken);
 
   useEffect(() => {
     if (!hasToken()) {
       setLoading(false);
       return;
     }
-    fetchMe()
-      .then(persistUser)
-      .catch(() => clearSession())
-      .finally(() => setLoading(false));
+    const scope = sessionScope();
+    let active = true;
+    ensureRefresh()
+      .then(() => active && sessionScope() === scope && hasToken() ? fetchMe() : null)
+      .then((profile) => { if (active && profile && sessionScope() === scope) persistUser(profile); })
+      .catch(() => {
+        // 明确失效由请求层清除，断网不应撤销仍有效的会话。
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  const login = useCallback(async (payload: LoginPayload) => {
-    setSession(await apiLogin(payload));
+  const login = useCallback(async (payload: LoginPayload, remember = true) => {
+    setSession(await apiLogin(payload), remember);
   }, []);
 
   const register = useCallback(async (payload: RegisterPayload) => {
@@ -130,7 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    persistUser(await fetchMe());
+    const scope = sessionScope();
+    const profile = await fetchMe();
+    if (sessionScope() === scope) persistUser(profile);
   }, []);
 
   const api = useMemo<AuthApi>(

@@ -1,5 +1,5 @@
 /* =========================================================================
-   会话存储：accessToken / refreshToken / 用户档案，持久化到 localStorage。
+   会话存储：accessToken / refreshToken / 用户档案，按“记住我”选择 localStorage 或当前标签页。
    被 api-client（注入 Authorization、401 刷新）与 auth.tsx（AuthProvider）共用，
    不反向依赖 api-client，避免循环引用。状态变更经 CustomEvent 驱动 React 重渲染。
    ========================================================================= */
@@ -24,9 +24,20 @@ export function subscribeSession(cb: () => void): () => void {
   };
 }
 
+const SCOPE_KEY = "stratark-session-id";
+const TAB_KEY = "stratark-tab-session";
+
+function storage(): Storage {
+  return sessionStorage.getItem(TAB_KEY) ? sessionStorage : localStorage;
+}
+
+export function sessionScope(): string {
+  return readString(SCOPE_KEY) ?? String(getStoredUser()?.id ?? "");
+}
+
 function readString(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return storage().getItem(key);
   } catch {
     return null;
   }
@@ -70,42 +81,34 @@ export function getStoredUser(): UserProfile | null {
 }
 
 export function setUser(user: UserProfile): void {
-  try {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-  } catch {
-    /* ignore */
-  }
+  storage().setItem(USER_KEY, JSON.stringify(user));
   emit();
 }
 
-export function setSession(tokens: AuthTokens): void {
-  try {
-    localStorage.setItem(ACCESS_KEY, tokens.accessToken);
-    localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
-    localStorage.setItem(USER_KEY, JSON.stringify(tokens.user));
-  } catch {
-    /* ignore */
+export function setSession(tokens: AuthTokens, remember = true): void {
+  const target = remember ? localStorage : sessionStorage;
+  if (remember) {
+    for (const key of [ACCESS_KEY, REFRESH_KEY, USER_KEY, SCOPE_KEY, TAB_KEY]) sessionStorage.removeItem(key);
+  } else {
+    sessionStorage.setItem(TAB_KEY, "1");
   }
+  target.setItem(SCOPE_KEY, crypto.randomUUID());
+  target.setItem(ACCESS_KEY, tokens.accessToken);
+  target.setItem(REFRESH_KEY, tokens.refreshToken);
+  target.setItem(USER_KEY, JSON.stringify(tokens.user));
   emit();
 }
 
 export function setTokens(accessToken: string, refreshToken: string): void {
-  try {
-    localStorage.setItem(ACCESS_KEY, accessToken);
-    localStorage.setItem(REFRESH_KEY, refreshToken);
-  } catch {
-    /* ignore */
-  }
+  const target = storage();
+  target.setItem(ACCESS_KEY, accessToken);
+  target.setItem(REFRESH_KEY, refreshToken);
 }
 
 export function clearSession(): void {
-  try {
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem(REFRESH_KEY);
-    localStorage.removeItem(USER_KEY);
-  } catch {
-    /* ignore */
-  }
+  const target = storage();
+  for (const key of [ACCESS_KEY, REFRESH_KEY, USER_KEY, SCOPE_KEY]) target.removeItem(key);
+  // 保留标签页隔离标志，避免退出后恢复到其他窗口中的账号。
   emit();
 }
 

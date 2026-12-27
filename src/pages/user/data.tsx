@@ -54,14 +54,6 @@ export const PROVIDER_LABELS: Record<OAuthProvider, string> = {
   apple: "Apple",
 };
 
-/** provider 未绑定时的副文案 i18n key。 */
-export const PROVIDER_UNBOUND_KEY: Record<OAuthProvider, string> = {
-  google: "user.unbound.google",
-  microsoft: "user.unbound.microsoft",
-  github: "user.unbound.github",
-  apple: "user.unbound.apple",
-};
-
 /** 后端 provider 顺序（绑定区渲染顺序固定，避免后端返回顺序波动）。 */
 export const PROVIDER_ORDER: OAuthProvider[] = ["google", "microsoft", "github", "apple"];
 

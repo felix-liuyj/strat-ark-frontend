@@ -58,10 +58,7 @@ export interface ApiKeyCreatePayload {
   expiryDays?: number | null;
 }
 
-export interface OAuthBindPayload {
-  provider: OAuthProvider;
-  accountLabel?: string;
-}
+export type OAuthBindPayload = import("@/types/auth").OAuthExchangePayload & { userId: number };
 
 export interface TwoFactorUpdatePayload {
   totpEnabled: boolean;

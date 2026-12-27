@@ -5,6 +5,7 @@
    ========================================================================= */
 export const dict = {
   zh: {
+    "login.verifyAgain": "验证未完成，请重新登录并输入最新的验证码。",
     "login.eyebrow": "AI 加密交易平台",
     "login.heroTitle1": "以 AI 投研与量化策略，",
     "login.heroTitle2": "稳健穿越加密市场",
@@ -41,6 +42,7 @@ export const dict = {
     "login.oauthCallbackSub": "系统正在完成授权校验并签发登录会话。",
     "login.oauthProcessing": "正在完成登录",
     "login.oauthProcessingSub": "请稍候，完成后将自动进入控制台。",
+    "login.connection": "暂时无法连接，请检查网络后重试",
     "login.failed": "登录失败，请检查邮箱与密码",
     "login.noAccount": "还没有账户？",
     "login.register": "注册",
@@ -68,6 +70,7 @@ export const dict = {
     "register.toLogin": "去登录",
   },
   en: {
+    "login.verifyAgain": "Verification could not be completed. Sign in again with a new code.",
     "login.eyebrow": "AI Crypto Trading Platform",
     "login.heroTitle1": "AI research and quant strategy",
     "login.heroTitle2": "for disciplined crypto trading",
@@ -105,6 +108,7 @@ export const dict = {
     "login.oauthCallbackSub": "The system is validating authorization and issuing your session.",
     "login.oauthProcessing": "Completing sign-in",
     "login.oauthProcessingSub": "Please wait. You will enter the console automatically.",
+    "login.connection": "Check your connection and try again.",
     "login.failed": "Sign-in failed, check email and password",
     "login.noAccount": "No account yet?",
     "login.register": "Sign up",

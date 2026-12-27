@@ -1,5 +1,5 @@
 import { appEnv } from "@/config/env";
-import { clearSession, getAccessToken, getAccessTokenExpiry, getRefreshToken, setTokens } from "@/auth/session";
+import { clearSession, getAccessToken, getAccessTokenExpiry, getRefreshToken, sessionScope, setTokens } from "@/auth/session";
 
 type QueryValue = boolean | number | string | null | undefined;
 
@@ -13,7 +13,7 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
 function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   const baseUrl = `${appEnv.apiBaseUrl.replace(/\/+$/, "")}/`;
   const apiPath = path.replace(/^\/+/, "");
-  const url = new URL(apiPath, baseUrl);
+  const url = new URL(apiPath, new URL(baseUrl, window.location.origin));
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   }
@@ -47,38 +47,49 @@ async function readErrorMessage(response: Response): Promise<string> {
 }
 
 /* ---- 401 静默刷新：并发请求共享同一 inflight Promise，避免 rotation 互相失效 ---- */
-let refreshInflight: Promise<boolean> | null = null;
+const refreshInflight = new Map<string, Promise<boolean>>();
 
-async function refreshSession(): Promise<boolean> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
+async function refreshSession(refreshToken: string): Promise<boolean> {
+  if (refreshToken !== getRefreshToken()) return Boolean(getRefreshToken());
   const response = await fetch(buildUrl("/auth/refresh"), {
     method: "POST",
+    signal: AbortSignal.timeout(15000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refreshToken }),
   });
-  if (!response.ok) return false;
+  if (refreshToken !== getRefreshToken()) return Boolean(getRefreshToken());
+  if (!response.ok) {
+    if (response.status === 401) clearSession();
+    return false;
+  }
   const payload = (await response.json()) as { code?: string; data?: { accessToken: string; refreshToken: string } | null };
-  if (payload.code !== "0000" || !payload.data) return false;
+  if (refreshToken !== getRefreshToken()) return Boolean(getRefreshToken());
+  if (payload.code !== "0000" || !payload.data) {
+    if (payload.code === "2002") clearSession();
+    return false;
+  }
   setTokens(payload.data.accessToken, payload.data.refreshToken);
   return true;
 }
 
-function ensureRefresh(): Promise<boolean> {
-  if (!refreshInflight) {
-    refreshInflight = refreshSession()
-      .catch(() => false)
-      .finally(() => {
-        refreshInflight = null;
-      });
-  }
-  return refreshInflight;
+export function ensureRefresh(): Promise<boolean> {
+  const token = getRefreshToken();
+  if (!token) return Promise.resolve(false);
+  const pending = refreshInflight.get(token);
+  if (pending) return pending;
+  const refresh = () => refreshSession(token);
+  const task = (navigator.locks ? navigator.locks.request("stratark-refresh", refresh) : refresh())
+    .catch(() => false)
+    .finally(() => refreshInflight.delete(token));
+  refreshInflight.set(token, task);
+  return task;
 }
 
 async function rawFetch(path: string, options: ApiRequestOptions, withAuth: boolean): Promise<Response> {
   const { body, headers, query, skipAuth: _skip, ...init } = options;
   return fetch(buildUrl(path, query), {
     ...init,
+    signal: init.signal ?? AbortSignal.timeout(60000),
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: buildHeaders(headers, body, withAuth),
   });
@@ -95,22 +106,36 @@ function accessTokenExpiring(): boolean {
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const withAuth = !options.skipAuth;
+  const scope = sessionScope();
+  const checkScope = () => {
+    if (withAuth && scope !== sessionScope()) throw new DOMException("Session changed", "AbortError");
+  };
   if (withAuth && getRefreshToken() && accessTokenExpiring()) {
     await ensureRefresh();
   }
+  checkScope();
+  let sentToken = getAccessToken();
   let response = await rawFetch(path, options, withAuth);
 
+  checkScope();
   if (response.status === 401 && withAuth && getRefreshToken()) {
-    const refreshed = await ensureRefresh();
+    const refreshed = sentToken !== getAccessToken() || await ensureRefresh();
+    checkScope();
     if (refreshed) {
+      sentToken = getAccessToken();
       response = await rawFetch(path, options, true);
-    } else {
-      clearSession();
     }
   }
-
-  if (!response.ok) throw new Error(await readErrorMessage(response));
-  return parseJson<T>(response);
+  checkScope();
+  if (!response.ok) {
+    const message = await readErrorMessage(response);
+    checkScope();
+    if (response.status === 401 && withAuth && sentToken === getAccessToken() && !getRefreshToken()) clearSession();
+    throw new Error(message);
+  }
+  const result = await parseJson<T>(response);
+  checkScope();
+  return result;
 }
 
 export const apiClient = {

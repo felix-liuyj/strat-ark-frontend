@@ -14,16 +14,37 @@ import type {
 
 const NO_AUTH = { skipAuth: true } as const;
 
+export class VerificationRequired extends Error {
+  constructor(readonly challenge: string) {
+    super("user.twoFactorSection");
+  }
+}
+
+type LoginResult = AuthTokens | { challenge: string };
+
+function loginResult(response: ApiResponse<LoginResult>): AuthTokens {
+  if (response.code === "2107" && response.data && "challenge" in response.data) {
+    throw new VerificationRequired(response.data.challenge);
+  }
+  const result = unwrap(response);
+  if (!("accessToken" in result)) throw new Error("login.failed");
+  return result;
+}
+
+export async function verifyLogin(challenge: string, totpCode: string): Promise<AuthTokens> {
+  return unwrap(await apiClient.post<ApiResponse<AuthTokens>>("/auth/login/verification", { challenge, totpCode }, NO_AUTH));
+}
+
 export async function requestOtp(payload: OtpPayload): Promise<void> {
   expectOk(await apiClient.post<ApiResponse<null>>("/auth/otp", payload, NO_AUTH));
 }
 
 export async function login(payload: LoginPayload): Promise<AuthTokens> {
-  return unwrap(await apiClient.post<ApiResponse<AuthTokens>>("/auth/login", payload, NO_AUTH));
+  return loginResult(await apiClient.post<ApiResponse<LoginResult>>("/auth/login", payload, NO_AUTH));
 }
 
 export async function exchangeOAuthCode(payload: OAuthExchangePayload): Promise<AuthTokens> {
-  return unwrap(await apiClient.post<ApiResponse<AuthTokens>>("/oauth/exchange", payload, NO_AUTH));
+  return loginResult(await apiClient.post<ApiResponse<LoginResult>>("/oauth/exchange", payload, NO_AUTH));
 }
 
 export async function register(payload: RegisterPayload): Promise<AuthTokens> {

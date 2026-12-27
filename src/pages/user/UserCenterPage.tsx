@@ -6,6 +6,8 @@ import { useApi } from "@/hooks/useApi";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import { accountTagline, useAuth } from "@/auth/auth";
+import { startOAuthLogin } from "@/auth/oauth";
+import { getEnabledOAuthProviders } from "@/config/oauth";
 import { useSubscription } from "@/subscription/useSubscription";
 import { resolveStripeHostedUrl } from "@/subscription/stripe-url";
 import {
@@ -41,7 +43,7 @@ import { Meter } from "@/components/Meter";
 import { Switch } from "@/components/Switch";
 import { Ptabs } from "@/components/Ptabs";
 import type { PtabItem } from "@/components/Ptabs";
-import { PROVIDER_ICONS, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_UNBOUND_KEY, SessionIcon } from "@/pages/user/data";
+import { PROVIDER_ICONS, PROVIDER_LABELS, PROVIDER_ORDER, SessionIcon } from "@/pages/user/data";
 import "@/pages/user/user.css";
 
 type Translate = (key: string) => string;
@@ -341,34 +343,54 @@ function TwoFactorCard() {
 
 /* ============================ 第三方账号绑定 ============================ */
 
-function OAuthRow({ binding, onChanged }: { binding: OAuthBinding; onChanged: () => void }) {
+function OAuthRow({ binding, last, onChanged }: { binding: OAuthBinding; last: boolean; onChanged: () => void }) {
   const ui = useUI();
   const t = useT();
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const password = useRef<HTMLInputElement>(null);
   const provider = binding.provider as OAuthProvider;
   const label = PROVIDER_LABELS[provider] ?? provider;
 
   const doBind = () => {
-    ui.toast(`${label} ${t("user.oauthLinkUnavailable")}`, "warn");
+    if (!user || (provider !== "google" && provider !== "microsoft")) return;
+    setBusy(true);
+    void startOAuthLogin(provider, Number(user.id)).catch(() => {
+      setBusy(false);
+      ui.toast(t("login.oauthFailed"), "danger");
+    });
   };
 
   const onToggle = () => {
     if (binding.bound) {
       ui.confirm({
         title: `${t("user.unlink")} ${label} ${t("user.accountQ")}`,
-        body: `${t("user.unlinkBodyPre")} ${label} ${t("user.unlinkBodySuf")}`,
+        body: <>
+          <p>{t("user.unlinkBodyPre")} {label} {t("user.unlinkBodySuf")}</p>
+          {last && <label className="fg">{t("user.unlinkPassword")}
+            <input type="password" ref={password} autoComplete="current-password" />
+          </label>}
+        </>,
         okText: t("user.unlink"),
         danger: true,
         onConfirm: () => {
-          unbindOAuth(provider)
+          setBusy(true);
+          unbindOAuth(provider, password.current?.value ?? "")
             .then(() => {
-              ui.toast(`${label} ${t("user.unlinkedToast")}`, "danger");
+              ui.toast(`${label} ${t("user.unlinkedToast")}`);
               onChanged();
             })
-            .catch((err) => fail(ui, err));
+            .catch((err) => fail(ui, err))
+            .finally(() => setBusy(false));
         },
       });
     } else {
-      doBind();
+      ui.confirm({
+        title: `${t("user.link")} ${label}`,
+        body: t("user.linkConfirm"),
+        okText: t("user.link"),
+        onConfirm: doBind,
+      });
     }
   };
 
@@ -376,7 +398,7 @@ function OAuthRow({ binding, onChanged }: { binding: OAuthBinding; onChanged: ()
     ? binding.accountLabel
       ? `${binding.accountLabel} · ${t("user.linkedOn")} ${formatWhen(binding.linkedAt, "")}`.trim()
       : t("user.linkedNoLabel")
-    : t(PROVIDER_UNBOUND_KEY[provider] ?? "user.notLinked");
+    : t("user.notLinked");
 
   return (
     <div className="oa-row" data-provider={label}>
@@ -392,8 +414,8 @@ function OAuthRow({ binding, onChanged }: { binding: OAuthBinding; onChanged: ()
         </div>
         <div className="oa-d">{detail}</div>
       </div>
-      <button className={`mini-btn ${binding.bound ? "no" : "ok"} oa-toggle`} onClick={onToggle}>
-        {binding.bound ? t("user.unlink") : t("user.oauthUnavailable")}
+      <button className={`mini-btn ${binding.bound ? "no" : "ok"} oa-toggle`} onClick={onToggle} disabled={busy}>
+        {busy ? t("common.loading") : binding.bound ? t("user.unlink") : t("user.link")}
       </button>
     </div>
   );
@@ -403,24 +425,25 @@ function ConnectedAccountsCard() {
   const t = useT();
   const { data, loading, error, refetch } = useApi<OAuthBinding[]>(() => listOAuthBindings(), []);
   const byProvider = new Map((data ?? []).map((b) => [b.provider, b]));
-  const ordered = PROVIDER_ORDER.map((p) => byProvider.get(p)).filter((b): b is OAuthBinding => !!b);
+  const providers = getEnabledOAuthProviders();
+  const ordered = PROVIDER_ORDER.map((p) => byProvider.get(p)).filter(
+    (b): b is OAuthBinding => !!b && (b.bound || providers.some((item) => item.provider === b.provider)),
+  );
+  const last = ordered.filter((item) => item.bound).length === 1;
 
   return (
     <div className="panel card" style={{ marginBottom: 16 }}>
       <div className="card-head">
-        <h3>{t("user.connectedAccountsSection")} · Connected Accounts</h3>
+        <h3>{t("user.connectedAccountsSection")}</h3>
       </div>
-      <p className="tiny muted" style={{ marginBottom: 8 }}>
-        {t("user.connectedAccountsDesc")}
-      </p>
       {loading && <div className="tiny muted">{t("common.loading")}</div>}
       {error && !loading && <div className="tiny neg">{error}</div>}
       {!loading && !error && (
         <div id="oauthList">
           {ordered.length === 0 ? (
-            <div className="tiny muted">{t("common.empty")}</div>
+            <div className="tiny muted">{t("login.oauthNotConfigured")}</div>
           ) : (
-            ordered.map((b) => <OAuthRow key={b.provider} binding={b} onChanged={refetch} />)
+            ordered.map((b) => <OAuthRow key={b.provider} binding={b} last={last} onChanged={refetch} />)
           )}
         </div>
       )}
@@ -976,6 +999,8 @@ function buildTabs(t: Translate): PtabItem[] {
 }
 
 export function UserCenterPage() {
+  const [params] = useSearchParams();
+  const initialTab = params.get("tab") ?? "";
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
@@ -1002,7 +1027,7 @@ export function UserCenterPage() {
 
         <div data-rise data-order={2}>
           <div style={{ maxWidth: 880 }}>
-            <Ptabs items={buildTabs(t)} defaultKey="profile" />
+            <Ptabs items={buildTabs(t)} defaultKey={["security", "apikey", "plan"].includes(initialTab) ? initialTab : "profile"} />
           </div>
         </div>
       </div>

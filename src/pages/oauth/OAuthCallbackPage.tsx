@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { exchangeOAuthCode } from "@/api/auth";
+import { exchangeOAuthCode, VerificationRequired } from "@/api/auth";
+import { LoginVerification } from "@/pages/login/LoginVerification";
+import { bindOAuth } from "@/api/user";
 import { consumeOAuthCallback } from "@/auth/oauth";
-import { setSession } from "@/auth/session";
+import { getStoredUser, setSession } from "@/auth/session";
 import { useT } from "@/i18n/i18n";
 import { useUI } from "@/ui/UIProvider";
 import "@/pages/login/login.css";
@@ -18,6 +20,7 @@ export function OAuthCallbackPage() {
   const t = useT();
   const ui = useUI();
   const consumed = useRef(false);
+  const [challenge, setChallenge] = useState("");
 
   useEffect(() => {
     if (consumed.current) return;
@@ -26,13 +29,29 @@ export function OAuthCallbackPage() {
   }, []);
 
   async function finishLogin(): Promise<void> {
+    const security = "/user?tab=security";
+    let fallback = getStoredUser() ? security : "/login";
+    window.history.replaceState(window.history.state, "", window.location.pathname);
     try {
-      const payload = consumeOAuthCallback(location.search);
+      const { linkUserId, ...payload } = consumeOAuthCallback(location.search);
+      if (linkUserId !== undefined) {
+        if (getStoredUser()?.id !== linkUserId) throw new Error("login.oauthExpired");
+        const result = await bindOAuth({ ...payload, userId: linkUserId });
+        if (!result.bound || getStoredUser()?.id !== linkUserId) throw new Error("login.oauthExpired");
+        ui.toast(t("user.linkedToast"));
+        navigate(security, { replace: true });
+        return;
+      }
+      fallback = "/login";
       setSession(await exchangeOAuthCode(payload));
       navigate("/dashboard", { replace: true });
     } catch (err) {
+      if (err instanceof VerificationRequired) {
+        setChallenge(err.challenge);
+        return;
+      }
       ui.toast(resolveErrorMessage(err, t), "danger");
-      navigate("/login", { replace: true });
+      navigate(fallback, { replace: true });
     }
   }
 
@@ -65,10 +84,10 @@ export function OAuthCallbackPage() {
           </div>
         </div>
         <div className="lo-form-wrap">
-          <div className="lo-form">
+          {challenge ? <LoginVerification challenge={challenge} onCancel={() => navigate("/login", { replace: true })} /> : <div className="lo-form">
             <h2>{t("login.oauthProcessing")}</h2>
             <p className="sub">{t("login.oauthProcessingSub")}</p>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

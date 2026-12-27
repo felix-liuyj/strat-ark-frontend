@@ -19,7 +19,7 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, user } = useAuth();
 
   // 路由切换后自动收起移动端抽屉
   useEffect(() => {
@@ -46,7 +46,7 @@ export function AppShell() {
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   return (
-    <ShellContext.Provider value={api}>
+    <ShellContext.Provider key={user?.id} value={api}>
       <div className={`app ${collapsed ? "side-collapsed" : ""}`}>
         <Sidebar mobileOpen={mobileOpen} onToggleCollapse={toggleCollapse} />
         <div className="main">

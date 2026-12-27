@@ -5,6 +5,7 @@ const PENDING_KEY = "stratark-oauth-pending";
 const PENDING_MAX_AGE_MS = 10 * 60 * 1000;
 
 interface OAuthPendingFlow {
+  linkUserId?: number;
   provider: OAuthProvider;
   state: string;
   codeVerifier: string;
@@ -12,27 +13,30 @@ interface OAuthPendingFlow {
   createdAt: number;
 }
 
-export async function startOAuthLogin(provider: OAuthProvider): Promise<void> {
+export async function startOAuthLogin(provider: OAuthProvider, linkUserId?: number): Promise<void> {
   const config = getOAuthProviderConfig(provider);
   if (!config) throw new Error("login.oauthNotConfigured");
   const codeVerifier = randomBase64Url(64);
   const state = randomBase64Url(32);
   const redirectUri = getOAuthRedirectUri();
   const challenge = await sha256Base64Url(codeVerifier);
-  storePending({ provider, state, codeVerifier, redirectUri, createdAt: Date.now() });
-  window.location.assign(buildAuthorizeUrl(config, redirectUri, state, challenge));
+  storePending({ provider, state, codeVerifier, redirectUri, createdAt: Date.now(), linkUserId });
+  const url = new URL(buildAuthorizeUrl(config, redirectUri, state, challenge));
+  if (linkUserId !== undefined) url.searchParams.set("prompt", "select_account");
+  window.location.assign(url.toString());
 }
 
-export function consumeOAuthCallback(search: string): OAuthExchangePayload {
+export function consumeOAuthCallback(search: string): OAuthExchangePayload & { linkUserId?: number } {
   const params = new URLSearchParams(search);
+  const pending = readPending();
+  clearPending();
   const error = params.get("error");
   if (error) throw new Error("login.oauthCanceled");
   const code = params.get("code") || "";
   const state = params.get("state") || "";
-  const pending = readPending();
-  clearPending();
   assertPending(pending, state, code);
   return {
+    linkUserId: pending.linkUserId,
     provider: pending.provider,
     code,
     redirectUri: pending.redirectUri,
@@ -60,7 +64,17 @@ function storePending(flow: OAuthPendingFlow): void {
 function readPending(): OAuthPendingFlow {
   const raw = sessionStorage.getItem(PENDING_KEY);
   if (!raw) throw new Error("login.oauthExpired");
-  return JSON.parse(raw) as OAuthPendingFlow;
+  try {
+    const flow = JSON.parse(raw) as OAuthPendingFlow;
+    if (!flow?.state || !flow.codeVerifier || !Number.isFinite(flow.createdAt) ||
+        flow.redirectUri !== getOAuthRedirectUri() || !getOAuthProviderConfig(flow.provider)) {
+      throw new Error();
+    }
+    return flow;
+  } catch {
+    clearPending();
+    throw new Error("login.oauthExpired");
+  }
 }
 
 function clearPending(): void {
