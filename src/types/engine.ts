@@ -1,7 +1,7 @@
 /** 引擎管理域契约类型（管理员），对齐 responses/engine.py 与 forms/engine.py。 */
 
 export type EngineKind = "freqtrade" | "tradingagents";
-export type EngineStatus = "running" | "degraded" | "stopped" | "deploying";
+export type EngineStatus = "unknown" | "running" | "degraded" | "stopped" | "deploying";
 export type EngineOpType =
   | "test_connection"
   | "restart"
@@ -38,7 +38,7 @@ export interface EngineMonitor {
   connected: boolean;
   serviceUrl: string;
   latencyMs: number | null;
-  queueDepth: number;
+  queueDepth: number | null;
   errorRate: string;
   syncedAt: string;
   metrics: Record<string, string>[];

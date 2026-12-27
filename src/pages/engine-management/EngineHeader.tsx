@@ -16,6 +16,7 @@ export interface EngineFact {
 
 /* 运行时状态 → Badge 变体 + 状态文案 key。 */
 const RUNTIME_BADGE: Record<string, { variant: BadgeVariant; key: string }> = {
+  unknown: { variant: "neutral", key: "engine.status.unknown" },
   running: { variant: "run", key: "engine.status.runningHealthy" },
   degraded: { variant: "warn", key: "engine.status.degraded" },
   stopped: { variant: "neutral", key: "engine.status.stopped" },
@@ -46,7 +47,7 @@ export function EngineHeader(props: EngineHeaderProps) {
   const ui = useUI();
   const t = useT();
   const { flash, node } = useFlash();
-  const badge = RUNTIME_BADGE[props.runtimeStatus] ?? RUNTIME_BADGE.running;
+  const badge = RUNTIME_BADGE[props.runtimeStatus] ?? RUNTIME_BADGE.unknown;
 
   const openModal = (view: ReactNode, title: string, tone: Tone) =>
     ui.modal({
@@ -67,9 +68,9 @@ export function EngineHeader(props: EngineHeaderProps) {
       okText: t("engine.estopBtn"),
       danger: true,
       onConfirm: () => {
-        executeEngineOp(props.kind, { opType: "emergency_stop" })
+        return executeEngineOp(props.kind, { opType: "emergency_stop" })
           .then((op) => {
-            ui.toast(op.message, "danger");
+            ui.toast(op.message, op.status === "success" ? "ok" : "danger");
             props.onChanged?.();
           })
           .catch((err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger"));
@@ -105,7 +106,7 @@ export function EngineHeader(props: EngineHeaderProps) {
       </div>
 
       <div className="eng-actions">
-        <HealthCheckButton kind={props.kind} flash={flash} />
+        <HealthCheckButton kind={props.kind} flash={flash} onChanged={props.onChanged} />
         <button className="btn btn-ghost btn-sm" onClick={() => openModal(props.connectView, "engine.modalConnect", "brand")}>
           {t("engine.connectBtn")}
         </button>

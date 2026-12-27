@@ -75,8 +75,10 @@ export function UIProvider({ children }: { children: ReactNode }) {
             primary: !o.danger,
             danger: o.danger,
             onClick: () => {
-              o.onConfirm?.();
-              if (o.toast) toast(o.toast, o.danger ? "danger" : "ok");
+              const result = o.onConfirm?.();
+              const notify = () => { if (o.toast) toast(o.toast, o.danger ? "danger" : "ok"); };
+              if (result instanceof Promise) return result.then(notify);
+              notify();
             },
           },
         ],
@@ -226,10 +228,10 @@ function ModalView({
             <button
               key={i}
               className={`btn btn-sm ${b.danger ? "btn-danger" : b.primary ? "btn-primary" : "btn-ghost"}`}
-              disabled={pending} aria-busy={pending && b.primary}
+              disabled={pending} aria-busy={pending && (b.primary || b.danger)}
               onClick={() => handleButton(b)}
             >
-              {pending && b.primary ? t("common.loading") : b.label}
+              {pending && (b.primary || b.danger) ? t("common.loading") : b.label}
             </button>
           ))}
         </div>

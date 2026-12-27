@@ -91,9 +91,9 @@ function ConnectionPanel({ data }: { data: EngineMonitor }) {
       </div>
       <KvRow label={t("engine.serviceUrl")} value={data.serviceUrl || "—"} mono />
       <KvRow label={t("engine.latency")} value={data.latencyMs != null ? `${data.latencyMs}ms` : "—"} mono />
-      <KvRow label={t("th.status")} value={data.runtimeStatus} mono />
-      <KvRow label={t("engine.fact.queue")} value={String(data.queueDepth)} mono />
-      <KvRow label={t("engine.fact.errorRate")} value={data.errorRate} mono />
+      <KvRow label={t("th.status")} value={t(`engine.status.${data.runtimeStatus}`)} mono />
+      <KvRow label={t("engine.fact.queue")} value={String(data.queueDepth ?? "—")} mono />
+      <KvRow label={t("engine.fact.errorRate")} value={data.errorRate || "—"} mono />
       <KvRow label={t("engine.fact.synced")} value={data.syncedAt.slice(11, 19)} mono />
     </div>
   );

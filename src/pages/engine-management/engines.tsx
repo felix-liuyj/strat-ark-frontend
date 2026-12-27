@@ -12,7 +12,7 @@ import {
   FREQTRADE_OPERATIONS,
   TRADINGAGENTS_OPERATIONS,
 } from "@/pages/engine-management/data";
-import type { Engine, EngineMonitor } from "@/types/engine";
+import type { Engine, EngineKind, EngineMonitor } from "@/types/engine";
 
 const FreqtradeLogo = (
   <svg width="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7}>
@@ -36,8 +36,8 @@ function snapshotFacts(monitor: EngineMonitor, t: (key: string) => string): Engi
     : t("engine.disconnected");
   return [
     { k: "engine.fact.connection", v: connectionValue, pos: monitor.connected },
-    { k: "engine.fact.queue", v: String(monitor.queueDepth) },
-    { k: "engine.fact.errorRate", v: monitor.errorRate, pos: monitor.errorRate.startsWith("0") },
+    { k: "engine.fact.queue", v: String(monitor.queueDepth ?? "—") },
+    { k: "engine.fact.errorRate", v: monitor.errorRate || "—", pos: monitor.errorRate.startsWith("0") },
     { k: "engine.fact.synced", v: monitor.syncedAt.slice(11, 19) },
   ];
 }
@@ -73,17 +73,20 @@ const ENGINE_VIEWS: Record<Engine["engineKind"], EngineViewConfig> = {
   },
 };
 
-/** 单个引擎：拉取监控聚合，渲染服务头 + 监控视图；连接 / 配置 / 高级操作走真实接口。 */
-export function EnginePanel({ engine }: { engine: Engine }) {
-  const t = useT();
+export function useMonitor(kind: EngineKind) {
   const [logLevel, setLogLevel] = useState("all");
-  const { data, loading, error, refetch } = useApi<EngineMonitor>(
-    () => getEngineMonitor(engine.engineKind, logLevel === "all" ? undefined : logLevel),
-    [engine.engineKind, logLevel],
+  const state = useApi<EngineMonitor>(
+    () => getEngineMonitor(kind, logLevel === "all" ? undefined : logLevel),
+    [kind, logLevel],
   );
+  return { ...state, logLevel, setLogLevel };
+}
 
+export function EnginePanel({ engine, monitor }: { engine: Engine; monitor: ReturnType<typeof useMonitor> }) {
+  const t = useT();
+  const { data, loading, error, refetch, logLevel, setLogLevel } = monitor;
   if (loading && !data) return <div className="panel panel-pad">{t("common.loading")}</div>;
-  if (error && !data) return <div className="panel panel-pad neg">{error}</div>;
+  if (error) return <div className="panel panel-pad neg">{error}</div>;
   if (!data) return <div className="panel panel-pad muted">{t("common.empty")}</div>;
 
   const view = ENGINE_VIEWS[engine.engineKind];

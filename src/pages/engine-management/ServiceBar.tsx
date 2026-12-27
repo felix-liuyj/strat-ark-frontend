@@ -4,6 +4,7 @@ import type { Engine } from "@/types/engine";
 
 /* 引擎运行状态 → Badge 变体 + 状态文案 key。 */
 const STATUS_BADGE: Record<string, { variant: BadgeVariant; key: string }> = {
+  unknown: { variant: "neutral", key: "engine.status.unknown" },
   running: { variant: "run", key: "engine.status.healthy" },
   degraded: { variant: "warn", key: "engine.status.degraded" },
   stopped: { variant: "neutral", key: "engine.status.stopped" },
@@ -30,7 +31,7 @@ export function ServiceBar({ engines }: { engines: Engine[] }) {
       </div>
       <div style={{ width: 1, height: 30, background: "var(--line)" }} />
       {engines.map((engine) => {
-        const badge = STATUS_BADGE[engine.status] ?? STATUS_BADGE.running;
+        const badge = STATUS_BADGE[engine.status] ?? STATUS_BADGE.unknown;
         return (
           <div className="sb-svc" key={engine.id}>
             <Badge variant={badge.variant} height={22}>

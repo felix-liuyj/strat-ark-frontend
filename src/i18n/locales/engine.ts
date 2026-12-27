@@ -14,13 +14,14 @@ export const dict = {
     "engine.tabTradingAgents": "TradingAgents 投研引擎",
     "engine.refreshedToast": "已刷新服务状态",
     "engine.serviceName": "服务组 prod-sg-1",
+    "engine.status.unknown": "未确认",
     "engine.status.running": "运行中",
     "engine.status.healthy": "健康",
     "engine.status.degraded": "降级",
     "engine.status.stopped": "已停止",
     "engine.status.syncing": "同步中",
     "engine.status.dryRun": "模拟盘",
-    "engine.status.runningHealthy": "运行中 · 健康",
+    "engine.status.runningHealthy": "服务可用",
     "engine.fact.bots": "机器人",
     "engine.fact.agents": "智能体",
     "engine.fact.uptime": "运行时长",
@@ -31,7 +32,7 @@ export const dict = {
     /* ---- 服务状态条 / ServiceBar ---- */
     "engine.serviceScope": "服务连接",
     "engine.serviceSummary": "内网服务域 · Freqtrade 执行引擎 & TradingAgents 投研引擎",
-    "engine.serviceLastCheck": "实时状态来自集群运行时",
+    "engine.serviceLastCheck": "服务连接状态",
 
     /* ---- 引擎头：操作按钮 / 模态标题 ---- */
     "engine.connectBtn": "连接设置",
@@ -47,10 +48,10 @@ export const dict = {
     "engine.ftStatusTiny": "交易执行 · 回测 · 机器人管理",
     "engine.taStatusTiny": "多智能体投研 · 信号解释 · 风险摘要",
     "engine.ftEstopTitle": "紧急停机 Freqtrade 引擎？",
-    "engine.ftEstopBody": "将立即停止该引擎及其托管的全部机器人，挂起运行任务。此操作影响实盘交易，请谨慎。",
+    "engine.ftEstopBody": "向配置的目标服务请求停机。请逐一核对机器人、持仓和挂单状态。",
     "engine.ftEstopToast": "Freqtrade 引擎已紧急停机",
     "engine.taEstopTitle": "紧急停机 TradingAgents 引擎？",
-    "engine.taEstopBody": "将立即停止该引擎，丢弃队列中未完成的分析任务。",
+    "engine.taEstopBody": "向配置的目标服务请求停机。请逐一核对机器人、持仓和挂单状态。",
     "engine.taEstopToast": "TradingAgents 引擎已紧急停机",
 
     /* ---- ActionButtons flash 文案 ---- */
@@ -183,8 +184,8 @@ export const dict = {
     /* 危险操作项 */
     "engine.opEstopTitle": "紧急停机",
     "engine.opEstopMsg": "已紧急停机",
-    "engine.opEstopFtDesc": "立即停止该引擎及其托管的全部机器人，挂起运行任务。",
-    "engine.opEstopTaDesc": "立即停止该引擎，丢弃队列中未完成的分析任务。",
+    "engine.opEstopFtDesc": "向配置的目标服务请求停机。请逐一核对机器人、持仓和挂单状态。",
+    "engine.opEstopTaDesc": "向配置的目标服务请求停机。请逐一核对机器人、持仓和挂单状态。",
     "engine.opTearDownTitle": "销毁并重建服务",
     "engine.opTearDown": "销毁重建",
     "engine.opTearDownMsg": "已开始重建服务",
@@ -316,7 +317,7 @@ export const dict = {
 
     /* ---- 运维操作：结果 ---- */
     "engine.opTestConnMsg": "连接测试完成",
-    "engine.opEstopDangerDesc": "立即将该引擎副本缩为 0 并挂起全部运行任务，影响实盘交易。此操作不可撤销，请确认后继续。",
+    "engine.opEstopDangerDesc": "向配置的目标服务请求停机。请逐一核对机器人、持仓和挂单状态。",
     "engine.opTearDownDangerDesc": "删除并按配置重建该引擎，期间服务完全不可用。此操作不可撤销，请确认后继续。",
 
     /* ---- 运维流水 ---- */
@@ -335,13 +336,14 @@ export const dict = {
     "engine.tabTradingAgents": "TradingAgents Research Engine",
     "engine.refreshedToast": "Service status refreshed",
     "engine.serviceName": "Service group prod-sg-1",
+    "engine.status.unknown": "Unconfirmed",
     "engine.status.running": "Running",
     "engine.status.healthy": "Healthy",
     "engine.status.degraded": "Degraded",
     "engine.status.stopped": "Stopped",
     "engine.status.syncing": "Syncing",
     "engine.status.dryRun": "Dry-run",
-    "engine.status.runningHealthy": "Running · Healthy",
+    "engine.status.runningHealthy": "Service reachable",
     "engine.fact.bots": "Bots",
     "engine.fact.agents": "Agents",
     "engine.fact.uptime": "Uptime",
@@ -352,7 +354,7 @@ export const dict = {
     /* ---- 服务状态条 / ServiceBar ---- */
     "engine.serviceScope": "Service connection",
     "engine.serviceSummary": "Internal domain · Freqtrade execution engine & TradingAgents research engine",
-    "engine.serviceLastCheck": "Live status from cluster runtime",
+    "engine.serviceLastCheck": "Service connections",
 
     /* ---- 引擎头：操作按钮 / 模态标题 ---- */
     "engine.connectBtn": "Connection",
@@ -368,12 +370,10 @@ export const dict = {
     "engine.ftStatusTiny": "Trade execution · backtesting · bot management",
     "engine.taStatusTiny": "Multi-agent research · signal explanation · risk summary",
     "engine.ftEstopTitle": "Emergency stop the Freqtrade engine?",
-    "engine.ftEstopBody":
-      "Immediately stops this engine and all bots it hosts, suspending running tasks. This affects live trading; proceed with caution.",
+    "engine.ftEstopBody": "Request a stop for the configured service. Verify bots, positions and open orders separately.",
     "engine.ftEstopToast": "Freqtrade engine emergency-stopped",
     "engine.taEstopTitle": "Emergency stop the TradingAgents engine?",
-    "engine.taEstopBody":
-      "Immediately stops this engine and discards unfinished analysis tasks in the queue.",
+    "engine.taEstopBody": "Request a stop for the configured service. Verify bots, positions and open orders separately.",
     "engine.taEstopToast": "TradingAgents engine emergency-stopped",
 
     /* ---- ActionButtons flash 文案 ---- */
@@ -504,8 +504,8 @@ export const dict = {
     "engine.opReloadPromptsDesc": "Reload agent prompt templates from the config center.",
     "engine.opEstopTitle": "Emergency Stop",
     "engine.opEstopMsg": "Emergency-stopped",
-    "engine.opEstopFtDesc": "Immediately stops this engine and all bots it hosts, suspending running tasks.",
-    "engine.opEstopTaDesc": "Immediately stops this engine and discards unfinished analysis tasks in the queue.",
+    "engine.opEstopFtDesc": "Request a stop for the configured service. Verify bots, positions and open orders separately.",
+    "engine.opEstopTaDesc": "Request a stop for the configured service. Verify bots, positions and open orders separately.",
     "engine.opTearDownTitle": "Tear Down & Rebuild",
     "engine.opTearDown": "Tear down",
     "engine.opTearDownMsg": "Service rebuild started",
@@ -643,8 +643,7 @@ export const dict = {
 
     /* ---- Operations: results ---- */
     "engine.opTestConnMsg": "Connection test complete",
-    "engine.opEstopDangerDesc":
-      "Immediately scales this engine to 0 replicas and suspends all running tasks, affecting live trading. This cannot be undone, confirm to proceed.",
+    "engine.opEstopDangerDesc": "Request a stop for the configured service. Verify bots, positions and open orders separately.",
     "engine.opTearDownDangerDesc":
       "Delete and rebuild this engine from config; the service is fully unavailable during this time. This cannot be undone, confirm to proceed.",
 

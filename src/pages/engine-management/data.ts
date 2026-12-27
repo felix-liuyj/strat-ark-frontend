@@ -89,14 +89,3 @@ export const ENGINE_DANGER_OPERATIONS: OperationRow[] = [
   { opType: "emergency_stop", titleKey: "engine.opEstopTitle", descKey: "engine.opEstopDangerDesc", buttonKey: "engine.estopBtn", danger: true },
   { opType: "tear_down", titleKey: "engine.opTearDownTitle", descKey: "engine.opTearDownDangerDesc", buttonKey: "engine.opTearDown", danger: true },
 ];
-
-/* 运维操作类型 → 结果 toast 文案 key（成功时）。 */
-export const OP_TOAST_KEY: Record<EngineOpType, string> = {
-  test_connection: "engine.opTestConnMsg",
-  restart: "engine.opRestartMsg",
-  reload: "engine.opReloadMsg",
-  drain: "engine.opDrainMsg",
-  clear_queue: "engine.opClearMsg",
-  emergency_stop: "engine.opEstopMsg",
-  tear_down: "engine.opTearDownMsg",
-};

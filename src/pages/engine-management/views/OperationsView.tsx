@@ -3,7 +3,7 @@ import { useUI } from "@/ui/UIProvider";
 import { useApi } from "@/hooks/useApi";
 import { useT } from "@/i18n/i18n";
 import { executeEngineOp, listEngineOps } from "@/api/engine";
-import { OP_TOAST_KEY, type OperationRow } from "@/pages/engine-management/data";
+import type { OperationRow } from "@/pages/engine-management/data";
 import type { EngineKind, EngineOp, EngineOpType } from "@/types/engine";
 
 /* 运维操作结果状态 → Badge 变体。 */
@@ -87,9 +87,9 @@ export function OperationsView({
 
   /** 实际下发：成功 toast + 刷新监控与流水；失败 toast danger。 */
   const dispatch = (opType: EngineOpType) => {
-    executeEngineOp(kind, { opType })
+    return executeEngineOp(kind, { opType })
       .then((op) => {
-        ui.toast(op.status === "success" ? t(OP_TOAST_KEY[opType]) : op.message, op.status === "success" ? "ok" : "danger");
+        ui.toast(op.message, op.status === "success" ? "ok" : "danger");
         refetch();
         onChanged?.();
       })

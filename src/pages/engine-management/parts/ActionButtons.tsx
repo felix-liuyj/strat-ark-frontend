@@ -6,7 +6,7 @@ import { executeEngineOp } from "@/api/engine";
 import type { EngineKind } from "@/types/engine";
 
 /** 引擎头部「健康检查」：调真实 test_connection 运维操作，结果落 flash。 */
-export function HealthCheckButton({ kind, flash }: { kind: EngineKind; flash: FlashApi["flash"] }) {
+export function HealthCheckButton({ kind, flash, onChanged }: { kind: EngineKind; flash: FlashApi["flash"]; onChanged?: () => void }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   return (
@@ -17,7 +17,10 @@ export function HealthCheckButton({ kind, flash }: { kind: EngineKind; flash: Fl
         setBusy(true);
         flash(t("engine.checking"), "muted");
         executeEngineOp(kind, { opType: "test_connection" })
-          .then((op) => flash(`${t("engine.flashHealthy")} · ${op.message}`, op.status === "success" ? "" : "muted"))
+          .then((op) => {
+            flash(op.message, op.status === "success" ? "" : "muted");
+            onChanged?.();
+          })
           .catch((err: unknown) => flash(err instanceof Error ? err.message : String(err), "muted"))
           .finally(() => setBusy(false));
       }}

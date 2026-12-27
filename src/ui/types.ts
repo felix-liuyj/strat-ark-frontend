@@ -28,7 +28,7 @@ export interface ConfirmOptions {
   cancelText?: string;
   danger?: boolean;
   tone?: Tone;
-  onConfirm?: () => void;
+  onConfirm?: () => void | Promise<void>;
   toast?: string;
 }
 
