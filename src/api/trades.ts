@@ -1,8 +1,11 @@
 import { expectOk, unwrap } from "@/api/_response";
 import { apiClient } from "@/config/api-client";
+import type { BotRunMode } from "@/types/bots";
 import type { ApiResponse } from "@/types/api";
 import type {
+  CancelOrderPayload,
   OpenOrder,
+  TradeOverview,
   Position,
   Trade,
   TradeExport,
@@ -22,8 +25,12 @@ export async function getTradeStats(): Promise<TradeStats> {
   return unwrap(await apiClient.get<ApiResponse<TradeStats>>("/trades/stats"));
 }
 
-export async function exportTrades(): Promise<TradeExport> {
-  return unwrap(await apiClient.get<ApiResponse<TradeExport>>("/trades/export"));
+export async function getTradeOverview(mode: BotRunMode): Promise<TradeOverview> {
+  return unwrap(await apiClient.get<ApiResponse<TradeOverview>>("/trades/overview", { query: { run_mode: mode } }));
+}
+
+export async function exportTrades(mode: BotRunMode): Promise<TradeExport> {
+  return unwrap(await apiClient.get<ApiResponse<TradeExport>>("/trades/export", { query: { run_mode: mode } }));
 }
 
 export async function listPositions(): Promise<Position[]> {
@@ -34,6 +41,6 @@ export async function listOpenOrders(): Promise<OpenOrder[]> {
   return unwrap(await apiClient.get<ApiResponse<OpenOrder[]>>("/orders"));
 }
 
-export async function cancelOrder(orderRef: string, reason?: string | null): Promise<void> {
-  expectOk(await apiClient.post<ApiResponse<null>>(`/orders/${orderRef}/cancel`, { reason }));
+export async function cancelOrder(orderRef: string, payload: CancelOrderPayload): Promise<void> {
+  expectOk(await apiClient.post<ApiResponse<null>>(`/orders/${orderRef}/cancel`, payload));
 }

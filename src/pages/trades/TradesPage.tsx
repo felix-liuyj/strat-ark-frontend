@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -6,10 +7,9 @@ import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import { CountUp } from "@/components/CountUp";
 import { Badge } from "@/components/Badge";
-import { getTradeStats, listTrades, exportTrades } from "@/api/trades";
-import { listBots } from "@/api/bots";
-import type { Trade, TradeStats, TradeStatusFilter } from "@/types/trades";
-import type { BotListItem } from "@/types/bots";
+import { getTradeOverview, cancelOrder, exportTrades } from "@/api/trades";
+import type { OpenOrder, Trade, TradeStats } from "@/types/trades";
+import type { BotRunMode } from "@/types/bots";
 import { TRADE_FILTERS, type TradeFilter } from "@/pages/trades/data";
 import "@/pages/trades/trades.css";
 
@@ -29,12 +29,12 @@ const SIDE_LABELS = {
 /** 价格 / 数量等数值的千分位展示；空值（平仓价持仓中为 null）回退占位符。 */
 function formatNumber(value: number | null, dec: number): string {
   if (value === null || Number.isNaN(value)) return "-";
-  return value.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return value.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: 8 });
 }
 
 /** 触发浏览器下载导出的 CSV 文本。 */
 function downloadCsv(filename: string, contentType: string, csv: string) {
-  const blob = new Blob([csv], { type: contentType || "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF", csv], { type: contentType || "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -42,11 +42,10 @@ function downloadCsv(filename: string, contentType: string, csv: string) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** 顶栏右侧：Dry-run 标签 + 导出 CSV（拉取 /trades/export 后 Blob 下载）。 */
-function TopbarActions() {
+function TopbarActions({ mode, disabled }: { mode: BotRunMode; disabled: boolean }) {
   const ui = useUI();
   const t = useT();
   const [exporting, setExporting] = useState(false);
@@ -55,7 +54,7 @@ function TopbarActions() {
     if (exporting) return;
     setExporting(true);
     try {
-      const result = await exportTrades();
+      const result = await exportTrades(mode);
       downloadCsv(result.filename, result.contentType, result.csv);
       ui.toast(t("trades.exportedToast"), "ok");
     } catch (err) {
@@ -67,12 +66,8 @@ function TopbarActions() {
 
   return (
     <>
-      <span className="mode-pill mode-dry">
-        <span className="dot" />
-        <span>{t("trades.modeDry")}</span>
-      </span>
-      <button className="btn btn-ghost btn-sm" onClick={onExport} disabled={exporting}>
-        {t("common.exportCsv")}
+      <button className="btn btn-ghost btn-sm" onClick={onExport} disabled={disabled || exporting} aria-busy={exporting}>
+        {t(exporting ? "common.loading" : "trades.export")}
       </button>
     </>
   );
@@ -82,34 +77,30 @@ function TopbarActions() {
 function StatCards({ stats }: { stats: TradeStats | null }) {
   const t = useT();
   const netPositive = (stats?.netPnl ?? 0) >= 0;
-  const pctPositive = (stats?.netPnlPct ?? 0) >= 0;
+  const amount = Math.abs(stats?.netPnl ?? 0);
   return (
     <div className="grid g-4" style={{ marginBottom: 18 }}>
       <div className="panel metric" data-rise data-order={1}>
         <div className="m-k">{t("trades.kpiTotal")}</div>
         <div className="m-v">{stats ? <CountUp value={stats.totalTrades} /> : "—"}</div>
-        <div className="m-d">{stats?.window ?? t("trades.kpiTotalDesc")}</div>
+        <div className="m-d">{t("trades.kpiTotalDesc")}</div>
       </div>
       <div className="panel metric" data-rise data-order={1}>
         <div className="m-k">{t("trades.kpiWinRate")}</div>
-        <div className="m-v">{stats ? `${stats.winRate.toFixed(1)}%` : "—"}</div>
+        <div className="m-v">{stats?.totalTrades ? `${stats.winRate.toFixed(1)}%` : "—"}</div>
         <div className="m-d">{stats ? `${stats.winCount} W / ${stats.lossCount} L` : t("trades.kpiWinRateDesc")}</div>
       </div>
       <div className="panel metric" data-rise data-order={2}>
         <div className="m-k">{t("trades.kpiProfitFactor")}</div>
-        <div className="m-v">{stats ? stats.profitFactor.toFixed(2) : "—"}</div>
+        <div className="m-v">{stats?.profitFactor != null ? stats.profitFactor.toFixed(2) : "—"}</div>
         <div className="m-d">{t("trades.kpiProfitFactorDesc")}</div>
       </div>
       <div className="panel metric" data-rise data-order={2}>
         <div className="m-k">{t("trades.kpiNetPnl")}</div>
         <div className={`m-v ${netPositive ? "pos" : "neg"}`}>
-          {stats ? `${netPositive ? "+" : "-"}$${formatNumber(Math.abs(stats.netPnl), 0)}` : "—"}
+          {stats ? `${netPositive ? "+" : "-"}$${amount.toLocaleString("en-US", { notation: amount >= 100000 ? "compact" : "standard", maximumSignificantDigits: 5 })}` : "—"}
         </div>
-        <div className="m-d">
-          <span className={pctPositive ? "pos" : "neg"}>
-            {stats ? `${pctPositive ? "+" : ""}${stats.netPnlPct.toFixed(1)}%` : "—"}
-          </span>
-        </div>
+        <div className="m-d">{stats?.netPnlPct != null ? `${stats.netPnlPct.toFixed(1)}%` : t("trades.kpiTotalDesc")}</div>
       </div>
     </div>
   );
@@ -122,15 +113,15 @@ function TradeTableRow({ row }: { row: Trade }) {
   const open = row.status === "open";
   return (
     <tr className="row-hover">
-      <td className="mono tiny">{row.openedAt}</td>
+      <td className="mono tiny">{new Date(row.openedAt).toLocaleString()}</td>
       <td className="sym">{row.symbol}</td>
       <td className={row.side === "long" ? "pos" : "neg"}>{t(SIDE_LABELS[row.side])}</td>
-      <td className="tiny muted">{row.botName}</td>
+      <td className="tiny muted">{row.botName} · {t(row.runMode === "live" ? "trades.modeLive" : "trades.modeDry")}</td>
       <td className="mono">{formatNumber(row.openPrice, 0)}</td>
       <td className={`mono ${row.closePrice === null ? "muted" : ""}`.trim()}>{formatNumber(row.closePrice, 0)}</td>
       <td className="mono">{formatNumber(row.quantity, 2)}</td>
       <td className={`mono ${pos ? "pos" : "neg"}`}>
-        {pos ? "+" : "-"}${formatNumber(Math.abs(row.pnl), 0)} ({pos ? "+" : ""}
+        {pos ? "+" : "-"}${formatNumber(Math.abs(row.pnl), 2)} ({pos ? "+" : ""}
         {row.pnlPct}%)
       </td>
       <td className={`tiny ${open ? "" : "muted"}`.trim()}>{open ? t("trades.holding") : row.duration}</td>
@@ -149,61 +140,128 @@ function TradeTableRow({ row }: { row: Trade }) {
   );
 }
 
+function OrderPanel({ orders, requiresTotp, locked, refresh }: {
+  orders: OpenOrder[];
+  requiresTotp: boolean;
+  locked: boolean;
+  refresh: () => void;
+}) {
+  const ui = useUI();
+  const t = useT();
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("");
+  const showCancel = (order: OpenOrder) => {
+    let totpCode: string | undefined;
+    const mode = t(order.runMode === "live" ? "trades.modeLive" : "trades.modeDry");
+    ui.modal({
+      title: t("trades.cancelTitle"), tone: "warn",
+      subtitle: [mode, order.botName, order.symbol, t(`trades.${order.action}`)].join(" · "),
+      content: <>
+        <p>{t("trades.limit")} {order.price} · {t("th.size")} {order.quantity} · {t("trades.filled")} {order.filledPct}%</p>
+        {requiresTotp && <label>{t("risk.code")}
+          <input autoComplete="one-time-code" inputMode="numeric" maxLength={6}
+            onChange={(e) => { totpCode = e.target.value.trim(); }} />
+        </label>}
+      </>,
+      buttons: [{ label: t("common.cancel") }, {
+        label: t("trades.cancel"), danger: true, onClick: async () => {
+          if (requiresTotp && !/^\d{6}$/.test(totpCode ?? "")) {
+            ui.toast(t("risk.code"), "danger");
+            return false;
+          }
+          setPending(true);
+          setNotice("");
+          try {
+            await cancelOrder(order.orderRef, { confirmed: true, totpCode });
+            ui.toast(t("trades.cancelled"), "ok");
+          } catch (err) {
+            const reason = err instanceof Error && err.name === "Error" ? err.message : "";
+            setNotice([reason, t("trades.verifyOrder")].filter(Boolean).join(" · "));
+          } finally {
+            refresh();
+            setPending(false);
+          }
+        },
+      }],
+    });
+  };
+  return (
+    <section className="panel card trade-orders">
+      <h3>{t("trades.orders")} ({orders.length})</h3>
+      {notice && <p role="alert" className="neg">{notice}</p>}
+      {orders.map((order) => (
+        <div className="trade-order" key={order.orderRef}>
+          <div>
+            <strong>{order.symbol} · {t(`trades.${order.action}`)} · {t(`trades.${order.orderType}`)}</strong>
+            <div className="tiny muted">{order.botName} · {t(order.runMode === "live" ? "trades.modeLive" : "trades.modeDry")}</div>
+          </div>
+          <div className="mono">{order.quantity} × {order.price} · {t("trades.filled")} {order.filledPct}%</div>
+          {order.cancelable ? <button className="btn btn-ghost btn-sm" disabled={pending || locked}
+            onClick={() => showCancel(order)}>{t("trades.cancel")}</button>
+            : <span className="tiny muted">{t("trades.readOnly")}</span>}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function matches(row: Trade, filter: TradeFilter) {
+  if (filter === "profit") return row.pnl > 0;
+  if (filter === "loss") return row.pnl < 0;
+  return filter === "all" || row.status === filter;
+}
+
 export function TradesPage() {
+  const [params, setParams] = useSearchParams();
+  const mode = params.get("mode") === "live" ? "live" : "dry_run";
+  return <ModeTrades key={mode} mode={mode} change={(next) => setParams({ mode: next })} />;
+}
+
+function ModeTrades({ mode, change }: { mode: BotRunMode; change: (mode: BotRunMode) => void }) {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
-
   const t = useT();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<TradeFilter>("all");
-  // Bot 多选筛选：null 表示「未筛选 = 全选」，避免依赖列表加载时序。
-  const [bots, setBots] = useState<Set<string> | null>(null);
-
-  const { data: botList } = useApi<BotListItem[]>(() => listBots(), []);
-  const botNames = useMemo(() => (botList ?? []).map((bot) => bot.name), [botList]);
-
+  const [hidden, setHidden] = useState(new Set<string>());
+  const [limit, setLimit] = useState(50);
+  const { data, loading, error, refetch } = useApi(() => getTradeOverview(mode), [mode]);
+  const botNames = useMemo(() => Array.from(new Set(data?.trades.map((row) => row.botName))), [data]);
+  const rows = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return data?.trades.filter((row) => !hidden.has(row.botName) && matches(row, filter)
+      && row.symbol.toLowerCase().includes(search));
+  }, [data, query, filter, hidden]);
   const toggleBot = (name: string) => {
-    setBots((prev) => {
-      const next = new Set(prev ?? botNames);
+    setHidden((prev) => {
+      const next = new Set(prev);
       if (next.has(name)) next.delete(name);
       else next.add(name);
       return next;
     });
+    setLimit(50);
   };
-
-  const { data: stats } = useApi<TradeStats>(() => getTradeStats(), []);
-
-  // 选中的 bot 逗号拼接为后端 bots 过滤参数；全选（含未筛选）时传 undefined 表示不过滤。
-  const botsParam = useMemo(() => {
-    if (bots === null) return undefined;
-    const selected = botNames.filter((b) => bots.has(b));
-    if (selected.length === 0) return "";
-    if (selected.length === botNames.length) return undefined;
-    return selected.join(",");
-  }, [bots, botNames]);
-
-  const trimmedQuery = query.trim();
-  const statusFilter = filter as TradeStatusFilter;
-
-  const {
-    data: rows,
-    loading,
-    error,
-  } = useApi<Trade[]>(
-    () =>
-      listTrades({
-        query: trimmedQuery || undefined,
-        statusFilter,
-        bots: botsParam,
-      }),
-    [trimmedQuery, statusFilter, botsParam],
-  );
 
   return (
     <>
-      <Topbar title={t("trades.title")} subtitle={t("trades.subtitle")} right={<TopbarActions />} />
+      <Topbar title={t("trades.title")} subtitle={t("trades.subtitle")}
+        right={<TopbarActions mode={mode} disabled={!data || loading || !!error || !data.stats.totalTrades} />} />
       <div className="content pg-trades" ref={contentRef}>
-        <StatCards stats={stats ?? null} />
+        <div className="trade-modes">
+          {(["dry_run", "live"] as const).map((kind) => (
+            <button key={kind} className={mode === kind ? "btn btn-primary btn-sm" : "btn btn-ghost btn-sm"}
+              aria-pressed={mode === kind} onClick={() => { if (mode !== kind) change(kind); }}>
+              {t(kind === "live" ? "trades.modeLive" : "trades.modeDry")}
+            </button>
+          ))}
+          <button className="btn btn-ghost btn-sm" disabled={loading} aria-busy={loading} onClick={refetch}>
+            {t(loading ? "common.loading" : "trades.reload")}
+          </button>
+        </div>
+        {error && <p role="alert" className="neg">{error}</p>}
+        <StatCards stats={error ? null : data?.stats ?? null} />
+        {data && !error && <OrderPanel orders={data.orders} requiresTotp={data.requiresTotp}
+          locked={loading} refresh={refetch} />}
 
         <div className="toolbar" data-rise data-order={3}>
           <div className="search">
@@ -211,38 +269,38 @@ export function TradesPage() {
               <circle cx="11" cy="11" r="7" />
               <path d="m21 21-4-4" />
             </svg>
-            <input placeholder={t("trades.searchPair")} value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input aria-label={t("trades.searchPair")} placeholder={t("trades.searchPair")} value={query} onChange={(e) => { setQuery(e.target.value); setLimit(50); }} />
           </div>
           <div className="chips">
             {TRADE_FILTERS.map((f) => (
-              <span
+              <button
                 key={f}
                 className={`chip ${filter === f ? "on" : ""}`}
-                role="button"
-                onClick={() => setFilter(f)}
+                aria-pressed={filter === f}
+                onClick={() => { setFilter(f); setLimit(50); }}
               >
                 {t(TRADE_FILTER_LABELS[f])}
-              </span>
+              </button>
             ))}
           </div>
           <div className="spacer" />
           {botNames.length > 0 && (
             <div className="chips" data-multi>
               {botNames.map((b) => (
-                <span
+                <button
                   key={b}
-                  className={`chip ${bots === null || bots.has(b) ? "on" : ""}`}
-                  role="button"
+                  className={`chip ${!hidden.has(b) ? "on" : ""}`}
+                  aria-pressed={!hidden.has(b)}
                   onClick={() => toggleBot(b)}
                 >
                   {b}
-                </span>
+                </button>
               ))}
             </div>
           )}
         </div>
 
-        <div className="panel card" data-rise data-order={4}>
+        <div className="panel card trade-table" data-rise data-order={4}>
           <table className="tbl">
             <thead>
               <tr>
@@ -259,7 +317,7 @@ export function TradesPage() {
               </tr>
             </thead>
             <tbody>
-              {loading && (
+              {loading && !data && (
                 <tr>
                   <td colSpan={10} className="muted" style={{ textAlign: "center", padding: "26px 0" }}>
                     {t("common.loading")}
@@ -280,11 +338,10 @@ export function TradesPage() {
                   </td>
                 </tr>
               )}
-              {!loading &&
-                !error &&
-                rows?.map((row) => <TradeTableRow key={row.tradeRef} row={row} />)}
+              {!error && rows?.slice(0, limit).map((row) => <TradeTableRow key={row.tradeRef} row={row} />)}
             </tbody>
           </table>
+          {!error && rows && rows.length > limit && <button className="btn btn-sm" onClick={() => setLimit(limit + 50)}>{t("trades.more")}</button>}
         </div>
       </div>
     </>

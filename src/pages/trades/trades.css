@@ -1,2 +1,15 @@
-/* Trades 页面无独立 <style>；样式全部来自全局 app.css / stratark.css。
-   预留 scope 入口（.pg-trades），如后续需页面专属样式在此追加。 */
+.pg-trades .trade-modes, .pg-trades .trade-order { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pg-trades .trade-modes, .pg-trades .trade-orders { margin-bottom: 16px; }
+.pg-trades .trade-modes > :last-child { margin-left: auto; }
+.pg-trades .trade-order { padding: 12px 0; margin-top: 10px; border-top: 1px solid var(--line); justify-content: space-between; overflow-wrap: anywhere; }
+.pg-trades .trade-table { overflow-x: auto; }
+.pg-trades .trade-table td { white-space: nowrap; }
+.pg-trades .toolbar, .pg-trades .chips { flex-wrap: wrap; }
+.pg-trades button.chip { font-family: inherit; max-width: 100%; overflow-wrap: anywhere; }
+.pg-trades .metric .m-v { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .pg-trades .grid.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-trades .metric .m-v { font-size: clamp(16px, 4.3vw, 24px); }
+  .pg-trades .toolbar .search { width: 100%; }
+  .pg-trades .trade-order { align-items: flex-start; flex-direction: column; }
+}

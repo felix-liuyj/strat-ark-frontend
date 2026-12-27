@@ -1,3 +1,5 @@
+import type { BotRunMode } from "@/types/bots";
+
 /** 交易域契约类型，对齐 responses/trade.py 与 forms/trade.py。 */
 
 export type TradeSide = "long" | "short";
@@ -12,6 +14,7 @@ export interface Trade {
   symbol: string;
   side: TradeSide;
   botName: string;
+  runMode: BotRunMode;
   openPrice: number;
   closePrice: number | null;
   quantity: number;
@@ -26,6 +29,7 @@ export interface Position {
   symbol: string;
   side: TradeSide;
   botName: string;
+  runMode: BotRunMode;
   openPrice: number;
   currentPrice: number;
   quantity: number;
@@ -36,9 +40,12 @@ export interface Position {
 
 export interface OpenOrder {
   orderRef: string;
+  cancelable: boolean;
+  action: "buy" | "sell" | "stoploss";
   symbol: string;
   side: TradeSide;
   botName: string;
+  runMode: BotRunMode;
   orderType: OrderType;
   status: OrderStatus;
   price: number;
@@ -52,9 +59,9 @@ export interface TradeStats {
   winCount: number;
   lossCount: number;
   winRate: number;
-  profitFactor: number;
+  profitFactor: number | null;
   netPnl: number;
-  netPnlPct: number;
+  netPnlPct: number | null;
   window: string;
 }
 
@@ -71,5 +78,14 @@ export interface TradeListFilters {
 }
 
 export interface CancelOrderPayload {
+  confirmed: boolean;
+  totpCode?: string;
   reason?: string | null;
+}
+
+export interface TradeOverview {
+  trades: Trade[];
+  orders: OpenOrder[];
+  stats: TradeStats;
+  requiresTotp: boolean;
 }
