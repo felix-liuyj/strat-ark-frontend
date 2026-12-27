@@ -96,8 +96,12 @@ export const dict = {
     /* ---- Data ---- */
     "settings.data": "数据",
     "settings.exportTrades": "导出交易记录",
-    "settings.exportTradesDesc": "下载全部交易与回测数据（CSV / JSON）。",
-    "settings.exportStartedToast": "已开始导出 · 数据将打包下载",
+    "settings.exportTradesDesc": "下载交易与回测记录。",
+    "settings.exportStartedToast": "已请求下载文件",
+    "settings.tabGeneral": "通用",
+    "settings.exporting": "正在导出",
+    "settings.clearing": "正在清除",
+    "settings.exportFailed": "无法下载文件，请稍后重试",
     "settings.clearCache": "清除行情缓存",
     "settings.clearCacheDesc": "清除本地缓存的 K 线与指标数据。",
     "settings.clearCacheTitle": "清除行情缓存？",
@@ -111,12 +115,12 @@ export const dict = {
 
     /* ---- Danger Zone ---- */
     "settings.clearAllBots": "清除全部机器人与策略",
-    "settings.clearAllBotsDesc": "永久删除所有机器人与策略配置，不可撤销。",
+    "settings.clearAllBotsDesc": "请先停止机器人并移除已创建的实例。",
     "settings.clearAllBotsTitle": "清除全部机器人与策略？",
-    "settings.clearAllBotsBody": "将永久删除所有机器人与策略配置，此操作不可撤销。",
+    "settings.clearAllBotsBody": "将永久删除你的机器人、自定义策略及版本。交易和回测记录会保留。",
     "settings.clearAllBtn": "清除全部",
     "settings.clearAllOk": "全部清除",
-    "settings.clearedAllToast": "已清除全部机器人与策略",
+    "settings.clearedAllToast": "已清除机器人和自定义策略",
     "settings.dangerZone": "危险操作",
   },
   en: {
@@ -211,8 +215,12 @@ export const dict = {
     /* ---- Data ---- */
     "settings.data": "Data",
     "settings.exportTrades": "Export trades",
-    "settings.exportTradesDesc": "Download all trade and backtest data (CSV / JSON).",
-    "settings.exportStartedToast": "Export started · data will be packaged for download",
+    "settings.exportTradesDesc": "Download trade and backtest history.",
+    "settings.exportStartedToast": "Download requested",
+    "settings.tabGeneral": "General",
+    "settings.exporting": "Exporting",
+    "settings.clearing": "Clearing",
+    "settings.exportFailed": "Could not download the file. Try again.",
     "settings.clearCache": "Clear market cache",
     "settings.clearCacheDesc": "Clear locally cached candlestick and indicator data.",
     "settings.clearCacheTitle": "Clear market cache?",
@@ -226,12 +234,12 @@ export const dict = {
 
     /* ---- Danger Zone ---- */
     "settings.clearAllBots": "Clear all bots & strategies",
-    "settings.clearAllBotsDesc": "Permanently deletes all bots and strategy configs. This cannot be undone.",
+    "settings.clearAllBotsDesc": "Stop your bots and remove their instances first.",
     "settings.clearAllBotsTitle": "Clear all bots & strategies?",
-    "settings.clearAllBotsBody": "Permanently deletes all bots and strategy configs. This cannot be undone.",
+    "settings.clearAllBotsBody": "Permanently deletes your bots, custom strategies and versions. Trade and backtest history is retained.",
     "settings.clearAllBtn": "Clear all",
     "settings.clearAllOk": "Clear all",
-    "settings.clearedAllToast": "All bots & strategies cleared",
+    "settings.clearedAllToast": "Bots and custom strategies cleared",
     "settings.dangerZone": "Danger Zone",
   },
 } as const;

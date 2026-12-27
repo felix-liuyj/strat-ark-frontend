@@ -31,10 +31,36 @@ export async function getHeatmap(): Promise<HeatmapCell[]> {
   return unwrap(await apiClient.get<ApiResponse<HeatmapCell[]>>("/market/heatmap", NO_AUTH));
 }
 
+// 只缓存公开行情。清空后，之前的请求不能再写回缓存。
+const details = new Map<string, { data: MarketDetail; expiry: number }>();
+const pending = new Map<string, Promise<MarketDetail>>();
+
+export function clearMarketCache(): void {
+  details.clear();
+  pending.clear();
+}
+
 export async function getMarketDetail(symbol: string, timeframe?: CandleTimeframe): Promise<MarketDetail> {
-  return unwrap(
-    await apiClient.get<ApiResponse<MarketDetail>>(`/market/tickers/${symbol}`, { ...NO_AUTH, query: { timeframe } }),
-  );
+  const key = JSON.stringify([symbol, timeframe]);
+  const entry = details.get(key);
+  if (entry && entry.expiry > Date.now()) return entry.data;
+  const inflight = pending.get(key);
+  if (inflight) return inflight;
+  const request = apiClient.get<ApiResponse<MarketDetail>>(`/market/tickers/${encodeURIComponent(symbol)}`, {
+    ...NO_AUTH, query: { timeframe },
+  }).then(unwrap);
+  pending.set(key, request);
+  try {
+    const data = await request;
+    if (pending.get(key) === request) {
+      details.delete(key);
+      if (details.size >= 32) details.delete(details.keys().next().value!);
+      details.set(key, { data, expiry: Date.now() + 10000 });
+    }
+    return data;
+  } finally {
+    if (pending.get(key) === request) pending.delete(key);
+  }
 }
 
 export async function getWatchlist(): Promise<MarketTicker[]> {

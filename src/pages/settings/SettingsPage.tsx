@@ -1,4 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { clearMarketCache } from "@/api/market";
+import { downloadExport } from "@/pages/settings/download";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -24,7 +26,6 @@ import {
   ACCENT_COLORS,
   AUDIT_RETENTION_OPTIONS,
   CLEAR_TARGET_BOTS,
-  CLEAR_TARGET_MARKET,
   COLOR_MODE_OPTIONS,
   DENSITY_OPTIONS,
   EXCHANGE_OPTIONS,
@@ -574,22 +575,36 @@ function DataPanel({ data, actions }: { data: SettingsOverview; actions: PanelAc
     saveGroup("data", { auditRetention: value }, actions);
   };
 
-  const runExport = () => {
-    exportData({ fmt: "csv", scope: "all" })
-      .then((res) => {
-        if (res.downloadUrl) window.open(res.downloadUrl, "_blank", "noopener,noreferrer");
-        actions.toast(res.message || t("settings.exportStartedToast"), "ok");
-      })
-      .catch(actions.fail);
+  const [exporting, setExporting] = useState<"csv" | "json" | null>(null);
+  const [exportFeedback, setExportFeedback] = useState("");
+  const [clearing, setClearing] = useState(false);
+
+  const runExport = async (fmt: "csv" | "json") => {
+    if (exporting) return;
+    setExporting(fmt);
+    setExportFeedback("");
+    try {
+      const res = await exportData({ fmt, scope: "all" });
+      if (!downloadExport(res.downloadUrl, fmt)) throw new Error();
+      setExportFeedback(t("settings.exportStartedToast"));
+    } catch {
+      setExportFeedback(t("settings.exportFailed"));
+    } finally {
+      setExporting(null);
+    }
   };
 
-  const runClear = (target: string, toastKey: string) => {
-    clearData({ target })
-      .then((res) => {
-        actions.toast(res.message || t(toastKey), "danger");
-        actions.refetch();
-      })
-      .catch(actions.fail);
+  const runClear = async () => {
+    if (clearing) return;
+    setClearing(true);
+    try {
+      await clearData({ target: CLEAR_TARGET_BOTS });
+      actions.toast(t("settings.clearedAllToast"), "ok");
+    } catch (err) {
+      actions.fail(err);
+    } finally {
+      setClearing(false);
+    }
   };
 
   return (
@@ -601,11 +616,16 @@ function DataPanel({ data, actions }: { data: SettingsOverview; actions: PanelAc
         <div className="set-row">
           <div className="sr-main">
             <div className="sr-t">{t("settings.exportTrades")}</div>
-            <div className="sr-d">{t("settings.exportTradesDesc")}</div>
+            <div className="sr-d" role="status">{exportFeedback || t("settings.exportTradesDesc")}</div>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={runExport}>
-            {t("common.export")}
-          </button>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {(["csv", "json"] as const).map((fmt) => (
+              <button key={fmt} className="btn btn-ghost btn-sm" disabled={!!exporting}
+                aria-label={`${t("common.export")} ${fmt.toUpperCase()}`} onClick={() => void runExport(fmt)}>
+                {exporting === fmt ? t("settings.exporting") : fmt.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="set-row">
           <div className="sr-main">
@@ -619,7 +639,10 @@ function DataPanel({ data, actions }: { data: SettingsOverview; actions: PanelAc
                 title: t("settings.clearCacheTitle"),
                 body: t("settings.clearCacheBody"),
                 okText: t("common.clear"),
-                onConfirm: () => runClear(CLEAR_TARGET_MARKET, "settings.cacheClearedToast"),
+                onConfirm: () => {
+                  clearMarketCache();
+                  actions.toast(t("settings.cacheClearedToast"));
+                },
               })
             }
           >
@@ -645,17 +668,18 @@ function DataPanel({ data, actions }: { data: SettingsOverview; actions: PanelAc
           </div>
           <button
             className="btn btn-danger btn-sm"
+            disabled={clearing}
             onClick={() =>
               ui.confirm({
                 title: t("settings.clearAllBotsTitle"),
                 body: t("settings.clearAllBotsBody"),
                 okText: t("settings.clearAllOk"),
                 danger: true,
-                onConfirm: () => runClear(CLEAR_TARGET_BOTS, "settings.clearedAllToast"),
+                onConfirm: runClear,
               })
             }
           >
-            {t("settings.clearAllBtn")}
+            {t(clearing ? "settings.clearing" : "settings.clearAllBtn")}
           </button>
         </div>
       </div>
@@ -666,7 +690,7 @@ function DataPanel({ data, actions }: { data: SettingsOverview; actions: PanelAc
 function buildTabs(data: SettingsOverview, actions: PanelActions): PtabItem[] {
   const t = actions.t;
   return [
-    { key: "general", label: "General", content: <GeneralPanel data={data} actions={actions} /> },
+    { key: "general", label: t("settings.tabGeneral"), content: <GeneralPanel data={data} actions={actions} /> },
     { key: "llm", label: t("settings.tabLlm"), content: <LlmPanel data={data} actions={actions} /> },
     { key: "prompt", label: t("settings.tabPrompt"), content: <PromptPanel data={data} actions={actions} /> },
     { key: "appearance", label: t("settings.tabAppearance"), content: <AppearancePanel data={data} actions={actions} /> },
@@ -693,9 +717,9 @@ export function SettingsPage() {
     <>
       <Topbar title={t("settings.title")} subtitle={t("settings.subtitle")} />
       <div className="content pg-settings" ref={contentRef}>
-        {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
+        {loading && !data && <div className="panel panel-pad">{t("common.loading")}</div>}
         {error && !loading && <div className="panel panel-pad neg">{error}</div>}
-        {data && !loading && (
+        {data && (
           <div data-rise data-order={1} style={{ maxWidth: 860 }}>
             <Ptabs items={buildTabs(data, actions)} defaultKey="general" />
           </div>

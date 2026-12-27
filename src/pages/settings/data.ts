@@ -75,7 +75,6 @@ export const AUDIT_RETENTION_OPTIONS: SettingsOption[] = [
 ];
 
 /** 清除目标（与后端 ClearDataForm.target 对齐）。 */
-export const CLEAR_TARGET_MARKET = "market_cache";
 export const CLEAR_TARGET_BOTS = "bots_strategies";
 
 /** 读取分组某键的字符串值；缺失回退默认。 */
