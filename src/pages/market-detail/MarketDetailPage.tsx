@@ -412,7 +412,7 @@ function LinkedBotsPanel({ symbol }: { symbol: string }) {
             </div>
             <span className={`badge ${bot.status === "running" ? "badge-run" : "badge-neutral"}`} style={{ height: 22 }}>
               <span className="dot" />
-              {t(bot.status === "running" ? "status.running" : "status.stopped")}
+              {t(bot.status === "unknown" ? "bots.unknown" : bot.status === "running" ? "status.running" : "status.stopped")}
             </span>
           </div>
         ))

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useBotConfirmation } from "@/pages/bots/useBotConfirmation";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -122,6 +123,7 @@ function TopbarTitle({ bot }: { bot: BotDetail | null }) {
 
 /** 头部控制操作集合（确认 + 真实接口 + 成功 refetch + 失败 toast）。 */
 interface ControlActions {
+  busy: boolean;
   removing: boolean;
   pause: () => void;
   restart: () => void;
@@ -149,7 +151,7 @@ function BotHeader({ bot, actions }: { bot: BotDetail; actions: ControlActions }
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <h1 style={{ fontSize: 23 }}>{bot.name}</h1>
-          <Badge variant={running ? "run" : "neutral"}>{t(running ? "status.running" : "status.stopped")}</Badge>
+          <Badge variant={running ? "run" : "neutral"}>{t(actions.busy ? "bots.pending" : bot.status === "unknown" ? "bots.unknown" : running ? "status.running" : "status.stopped")}</Badge>
           <Badge variant={live ? "live" : "dry"}>{bot.runModeLabel}</Badge>
         </div>
         <div className="tiny muted" style={{ marginTop: 5 }}>
@@ -157,22 +159,22 @@ function BotHeader({ bot, actions }: { bot: BotDetail; actions: ControlActions }
         </div>
       </div>
       <div className="ctl-btns">
-        {running ? (
-          <button className="ctl" onClick={actions.pause}>
+        {bot.status !== "stopped" ? (
+          <button className="ctl" disabled={actions.busy} onClick={actions.pause}>
             <InlineIcon name="pause" />
             {t("common.pause")}
           </button>
         ) : (
-          <button className="ctl" onClick={actions.start}>
+          <button className="ctl" disabled={actions.busy} onClick={actions.start}>
             <InlineIcon name="restart" />
             {t("common.start")}
           </button>
         )}
-        <button className="ctl" onClick={actions.restart}>
+        <button className="ctl" disabled={actions.busy || !running} onClick={actions.restart}>
           <InlineIcon name="restart" />
           {t("botDetail.restart")}
         </button>
-        <button className="estop" onClick={actions.emergencyStop}>
+        <button className="estop" disabled={actions.busy} onClick={actions.emergencyStop}>
           <InlineIcon name="stop" />
           {t("botDetail.emergencyStopFull")}
         </button>
@@ -195,7 +197,7 @@ function LiveBanner({ actions }: { actions: ControlActions }) {
           {t("botDetail.liveBannerDesc")}
         </div>
       </div>
-      <button className="btn btn-ghost btn-sm" onClick={actions.switchLive}>
+      <button className="btn btn-ghost btn-sm" disabled={actions.busy} onClick={actions.switchLive}>
         {t("botDetail.switchToLive")}
         <InlineIcon name="arrowRight" />
       </button>
@@ -749,7 +751,7 @@ function SettingsPanel({ bot, actions }: { bot: BotDetail; actions: ControlActio
             <div className="sr-t">{t("botDetail.allowLive")}</div>
             <div className="sr-d">{t("botDetail.allowLiveDesc")}</div>
           </div>
-          <Switch checked={bot.liveEnabled} onChange={() => actions.switchLive()} />
+          <Switch aria-label={t("botDetail.allowLive")} disabled={actions.busy || bot.status !== "stopped"} checked={bot.liveEnabled} onChange={() => actions.switchLive()} />
         </div>
       </div>
       <div className="panel card" style={{ borderColor: "rgba(239,68,68,.25)" }}>
@@ -798,22 +800,30 @@ function BotDetailBody({ botId }: { botId: number }) {
     }
   }
 
+  const confirmAction = useBotConfirmation();
+  const [busy, setBusy] = useState(false);
   // 通用：执行写操作 → 成功 toast + refetch；失败 toast danger。
   const run = async (fn: () => Promise<unknown>, okToast: string): Promise<boolean> => {
+    if (busy || removing || !contentRef.current) return false;
+    setBusy(true);
     try {
       await fn();
-      ui.toast(okToast, "ok");
-      refetch();
+      if (contentRef.current) ui.toast(okToast, "ok");
       return true;
     } catch (err: unknown) {
       ui.toast(err instanceof Error ? err.message : String(err), "danger");
       return false;
+    } finally {
+      setBusy(false);
+      refetch();
     }
   };
 
   const name = bot?.name ?? "";
 
+  const live = bot?.runMode === "live";
   const actions: ControlActions = {
+    busy: busy || removing || loading,
     removing,
     pause: () =>
       ui.confirm({
@@ -822,20 +832,10 @@ function BotDetailBody({ botId }: { botId: number }) {
         okText: t("common.pause"),
         onConfirm: () => void run(() => stopBot(botId), `${name} ${t("botDetail.pausedToast")}`),
       }),
-    start: () =>
-      ui.confirm({
-        title: `${t("common.start")} ${name}`,
-        body: t("botDetail.restartBody"),
-        okText: t("common.start"),
-        onConfirm: () => void run(() => startBot(botId), `${name} ${t("botDetail.restartingToast")}`),
-      }),
-    restart: () =>
-      ui.confirm({
-        title: `${t("botDetail.restart")} ${name}`,
-        body: t("botDetail.restartBody"),
-        okText: t("botDetail.restart"),
-        onConfirm: () => void run(() => restartBot(botId), `${name} ${t("botDetail.restartingToast")}`),
-      }),
+    start: () => confirmAction(`${t("common.start")} ${name}`, t(live ? "bots.liveBody" : "bots.startBody"),
+      t("common.start"), live, (form) => void run(() => startBot(botId, form), t("bots.startedToast"))),
+    restart: () => confirmAction(`${t("botDetail.restart")} ${name}`, t(live ? "bots.liveBody" : "bots.restartBody"),
+      t("botDetail.restart"), live, (form) => void run(() => restartBot(botId, form), t("bots.restartedToast"))),
     emergencyStop: () =>
       ui.confirm({
         title: `${t("botDetail.emergencyStop")} ${name}`,
@@ -844,14 +844,12 @@ function BotDetailBody({ botId }: { botId: number }) {
         danger: true,
         onConfirm: () => void run(() => stopBot(botId), `${name} ${t("botDetail.emergencyStoppedToast")}`),
       }),
-    switchLive: () =>
-      ui.confirm({
-        title: t("botDetail.switchToLiveTitle"),
-        body: t("botDetail.switchToLiveBody"),
-        okText: t("botDetail.switchToLiveOk"),
-        danger: true,
-        onConfirm: () => void run(() => enableBotLive(botId), t("botDetail.switchSubmittedToast")),
-      }),
+    switchLive: () => confirmAction(
+      t(live ? "bots.switchDry" : "botDetail.switchToLiveTitle"),
+      t(live ? "bots.switchDryBody" : "botDetail.switchToLiveBody"),
+      t(live ? "common.confirm" : "botDetail.switchToLiveOk"), !live,
+      (form) => void run(() => enableBotLive(botId, { ...form, enabled: !live }),
+        t(live ? "bots.switchedDry" : "botDetail.switchSubmittedToast"))),
     saveParams: (payload) => run(() => updateBot(botId, payload), t("botDetail.paramsUpdatedToast")),
     saveSettings: (payload) => void run(() => updateBotSettings(botId, payload), t("botDetail.paramsUpdatedToast")),
     remove: () =>
@@ -865,10 +863,10 @@ function BotDetailBody({ botId }: { botId: number }) {
   };
 
   const subtitle = bot
-    ? `${t("botDetail.botIdPrefix")}: ${bot.id} · ${t(bot.status === "running" ? "botDetail.containerRunning" : "botDetail.containerStopped")}`
+    ? `${t("botDetail.botIdPrefix")}: ${bot.id} · ${t(bot.status === "unknown" ? "bots.unknown" : bot.status === "running" ? "botDetail.containerRunning" : "botDetail.containerStopped")}`
     : t("botDetail.subtitle");
 
-  const showLiveBanner = bot != null && bot.runMode === "dry_run";
+  const showLiveBanner = bot?.status === "stopped" && !live;
 
   const items: TabItem[] = bot
     ? [
@@ -895,9 +893,9 @@ function BotDetailBody({ botId }: { botId: number }) {
     <>
       <Topbar title={<TopbarTitle bot={bot} />} subtitle={subtitle} right={<TopbarRight bot={bot} />} />
       <div className="content pg-bot-detail" ref={contentRef}>
-        {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
+        {loading && !bot && <div className="panel panel-pad">{t("common.loading")}</div>}
         {error && !loading && <div className="panel panel-pad neg">{error}</div>}
-        {!loading && !error && bot && (
+        {bot && (
           <>
             <BotHeader bot={bot} actions={actions} />
             {showLiveBanner && <LiveBanner actions={actions} />}
@@ -911,7 +909,7 @@ function BotDetailBody({ botId }: { botId: number }) {
             </div>
 
             <div data-rise data-order={4}>
-              {items.map((it) => (
+              {items.filter((it) => it.key === tab).map((it) => (
                 <div key={it.key} className={`ptab-panel ${tab === it.key ? "on" : ""}`}>
                   {it.content}
                 </div>

@@ -8,7 +8,8 @@ import { useT } from "@/i18n/i18n";
 import { CountUp } from "@/components/CountUp";
 import { Badge } from "@/components/Badge";
 import { listBots, startBot, stopBot, restartBot } from "@/api/bots";
-import type { BotListItem } from "@/types/bots";
+import { useBotConfirmation } from "@/pages/bots/useBotConfirmation";
+import type { BotAction, BotListItem } from "@/types/bots";
 import { STATUS_FILTERS, botIconKind, type BotIconKind, type StatusFilter } from "@/pages/bots/data";
 import "@/pages/bots/bots.css";
 
@@ -20,7 +21,7 @@ const STATUS_FILTER_KEY: Record<StatusFilter, string> = {
   stopped: "bots.filterStopped",
 };
 
-const STATUS_KEY = { running: "status.running", stopped: "status.stopped" } as const;
+const STATUS_KEY = { unknown: "bots.unknown", running: "status.running", stopped: "status.stopped" } as const;
 
 interface BotKpis {
   averagePnl: number | null;
@@ -104,10 +105,6 @@ function TopbarActions() {
   const t = useT();
   return (
     <>
-      <span className="mode-pill mode-dry">
-        <span className="dot" />
-        <span>{t("bots.modeDry")}</span>
-      </span>
       <Link className="btn btn-primary btn-sm" to="/bot-wizard">
         {t("bots.createBot")}
       </Link>
@@ -149,7 +146,7 @@ function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
         </div>
       </td>
       <td>
-        <Badge variant="dry" height={22}>
+        <Badge variant={bot.runMode === "live" ? "live" : "dry"} height={22}>
           {bot.runModeLabel}
         </Badge>
       </td>
@@ -158,12 +155,12 @@ function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
       <td>
         {running ? (
           <Badge variant="run" height={22}>
-            {t(STATUS_KEY[bot.status])}
+            {busy ? t("bots.pending") : t(STATUS_KEY[bot.status])}
           </Badge>
         ) : (
           <span className="badge badge-neutral" style={{ height: 22 }}>
             <span className="dot" style={{ background: "var(--text-mut)" }} />
-            {t(STATUS_KEY[bot.status])}
+            {busy ? t("bots.pending") : t(STATUS_KEY[bot.status])}
           </span>
         )}
       </td>
@@ -171,7 +168,7 @@ function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
       <td className="mono">{bot.positions ?? "—"}</td>
       <td>
         <div className="act-btns" style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-          {running ? (
+          {!stopped ? (
             <>
               <button
                 className="mini-btn"
@@ -185,7 +182,7 @@ function BotTableRow({ bot, index, busy, onLifecycle }: BotRowProps) {
               </button>
               <button
                 className="mini-btn"
-                disabled={busy}
+                disabled={busy || !running}
                 onClick={(e) => {
                   stop(e);
                   onLifecycle(bot, "restart");
@@ -233,7 +230,8 @@ export function BotsPage() {
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<StatusFilter>("all");
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyIds, setBusyIds] = useState<number[]>([]);
+  const confirmAction = useBotConfirmation();
 
   const rows = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -241,20 +239,21 @@ export function BotsPage() {
   }, [allBots, query, filter]);
 
   /** 启动 / 暂停 / 重启：确认后调真实接口，成功 refetch，失败 toast err.message。 */
-  const runLifecycle = async (bot: BotListItem, action: "start" | "stop" | "restart") => {
-    setBusyId(bot.id);
+  const runLifecycle = async (bot: BotListItem, action: "start" | "stop" | "restart", form: BotAction) => {
+    if (busyIds.includes(bot.id)) return;
+    setBusyIds((ids) => [...ids, bot.id]);
     try {
-      if (action === "start") await startBot(bot.id);
+      if (action === "start") await startBot(bot.id, form);
       else if (action === "stop") await stopBot(bot.id);
-      else await restartBot(bot.id);
+      else await restartBot(bot.id, form);
       const toastKey =
         action === "start" ? "bots.startedToast" : action === "stop" ? "bots.pausedToast" : "bots.restartedToast";
       ui.toast(`${bot.name} ${t(toastKey)}`, "ok");
-      refetch();
     } catch (err: unknown) {
       ui.toast(err instanceof Error ? err.message : String(err), "danger");
     } finally {
-      setBusyId(null);
+      refetch();
+      setBusyIds((ids) => ids.filter((id) => id !== bot.id));
     }
   };
 
@@ -264,14 +263,9 @@ export function BotsPage() {
       action === "start" ? t("common.start") : action === "stop" ? t("common.pause") : t("bots.restart");
     const body =
       action === "start" ? t("bots.startBody") : action === "stop" ? t("bots.pauseBody") : t("bots.restartBody");
-    ui.confirm({
-      title: `${actionLabel} ${bot.name}${t("bots.actionQuestion")}`,
-      body,
-      okText: actionLabel,
-      onConfirm: () => {
-        void runLifecycle(bot, action);
-      },
-    });
+    const live = action !== "stop" && bot.runMode === "live";
+    confirmAction(`${actionLabel} ${bot.name}${t("bots.actionQuestion")}`, live ? t("bots.liveBody") : body,
+      actionLabel, live, (form) => void runLifecycle(bot, action, form));
   };
 
   return (
@@ -377,7 +371,7 @@ export function BotsPage() {
               </tr>
             </thead>
             <tbody>
-              {loading && (
+              {loading && !data && (
                 <tr>
                   <td colSpan={8} className="muted" style={{ textAlign: "center", padding: "26px 0" }}>
                     {t("common.loading")}
@@ -398,14 +392,12 @@ export function BotsPage() {
                   </td>
                 </tr>
               )}
-              {!loading &&
-                !error &&
-                rows.map((bot, index) => (
+              {rows.map((bot, index) => (
                   <BotTableRow
                     key={bot.id}
                     bot={bot}
                     index={index}
-                    busy={busyId === bot.id}
+                    busy={busyIds.includes(bot.id) || loading}
                     onLifecycle={handleLifecycle}
                   />
                 ))}

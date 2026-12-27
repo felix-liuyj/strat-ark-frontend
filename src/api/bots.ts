@@ -1,3 +1,4 @@
+import type { BotAction } from "@/types/bots";
 import { expectOk, unwrap } from "@/api/_response";
 import { apiClient } from "@/config/api-client";
 import type { ApiResponse } from "@/types/api";
@@ -40,20 +41,20 @@ export async function deleteBot(botId: number): Promise<void> {
   expectOk(await apiClient.delete<ApiResponse<null>>(`/bots/${botId}`));
 }
 
-export async function startBot(botId: number): Promise<BotLifecycle> {
-  return unwrap(await apiClient.post<ApiResponse<BotLifecycle>>(`/bots/${botId}/start`));
+export async function startBot(botId: number, action: BotAction = {}): Promise<BotLifecycle> {
+  return unwrap(await apiClient.post<ApiResponse<BotLifecycle>>(`/bots/${botId}/start`, action));
 }
 
 export async function stopBot(botId: number): Promise<BotLifecycle> {
   return unwrap(await apiClient.post<ApiResponse<BotLifecycle>>(`/bots/${botId}/stop`));
 }
 
-export async function restartBot(botId: number): Promise<BotLifecycle> {
-  return unwrap(await apiClient.post<ApiResponse<BotLifecycle>>(`/bots/${botId}/restart`));
+export async function restartBot(botId: number, action: BotAction = {}): Promise<BotLifecycle> {
+  return unwrap(await apiClient.post<ApiResponse<BotLifecycle>>(`/bots/${botId}/restart`, action));
 }
 
-export async function enableBotLive(botId: number): Promise<BotLiveEnable> {
-  return unwrap(await apiClient.post<ApiResponse<BotLiveEnable>>(`/bots/${botId}/live-enable`));
+export async function enableBotLive(botId: number, action: BotAction = {}): Promise<BotLiveEnable> {
+  return unwrap(await apiClient.post<ApiResponse<BotLiveEnable>>(`/bots/${botId}/live-enable`, action));
 }
 
 export async function getBotTrades(botId: number): Promise<BotTrade[]> {

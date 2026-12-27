@@ -2,7 +2,13 @@
 
 export type BotTradeMode = "futures" | "spot";
 export type BotRunMode = "dry_run" | "live";
-export type BotStatus = "running" | "stopped";
+export type BotStatus = "running" | "stopped" | "unknown";
+
+export interface BotAction {
+  confirmedLive?: boolean;
+  totpCode?: string;
+  enabled?: boolean;
+}
 
 export interface BotListItem {
   id: number;
@@ -46,7 +52,7 @@ export interface BotLifecycle {
   id: number;
   status: BotStatus;
   runtimeStatus: string;
-  containerRef: string;
+  containerRef: string | null;
   message: string;
 }
 

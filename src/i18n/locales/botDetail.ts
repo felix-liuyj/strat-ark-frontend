@@ -28,7 +28,7 @@ export const dict = {
     "botDetail.pausedToast": "已暂停",
     "botDetail.emergencyStoppedToast": "已紧急停止",
     "botDetail.deletedToast": "已删除",
-    "botDetail.pauseBody": "将暂停该机器人，当前持仓保持不变，可随时恢复。",
+    "botDetail.pauseBody": "将暂停机器人，请到交易所核对持仓与挂单。",
     "botDetail.restartBody": "将重启该机器人容器，短暂中断后恢复运行。",
     "botDetail.emergencyStopBody":
       "停止机器人后，交易所的持仓和挂单仍可能有效。请到交易所核对并处理。",
@@ -41,7 +41,7 @@ export const dict = {
     "botDetail.switchToLiveBody":
       "实盘将产生真实订单与资金风险。需完成回测、通过风控检查并确认风险声明后方可开启。",
     "botDetail.switchToLiveOk": "我已知晓，切换实盘",
-    "botDetail.switchSubmittedToast": "已提交实盘切换 · 等待风控与 2FA 确认",
+    "botDetail.switchSubmittedToast": "已切换实盘，机器人尚未启动",
     /* Overview 面板 */
     "botDetail.today": "今日",
     "botDetail.kpi.equity": "机器人权益",
@@ -157,7 +157,7 @@ export const dict = {
     "botDetail.pausedToast": "Paused",
     "botDetail.emergencyStoppedToast": "Emergency-stopped",
     "botDetail.deletedToast": "Deleted",
-    "botDetail.pauseBody": "Pauses this bot; open positions are unchanged and can resume anytime.",
+    "botDetail.pauseBody": "Check positions and orders on the exchange after pausing.",
     "botDetail.restartBody": "Restarts this bot's container, a brief interruption, then resumes.",
     "botDetail.emergencyStopBody":
       "Positions and orders can remain active after stopping. Check them on the exchange.",
@@ -169,7 +169,7 @@ export const dict = {
     "botDetail.switchToLiveBody":
       "Live trading places real orders and carries real capital risk. It can only be enabled after a completed backtest, passing risk checks and confirming the risk disclosure.",
     "botDetail.switchToLiveOk": "I understand, switch to live",
-    "botDetail.switchSubmittedToast": "Live switch submitted · awaiting risk and 2FA confirmation",
+    "botDetail.switchSubmittedToast": "Live mode enabled. Bot has not started.",
     "botDetail.today": "Today",
     "botDetail.kpi.equity": "Bot Equity",
     "botDetail.kpi.totalReturn": "Total Return",

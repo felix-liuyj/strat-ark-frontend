@@ -198,7 +198,7 @@ function TwoFactorCard() {
   const t = useT();
   const { data, loading, error, refetch } = useApi<TwoFactor>(() => getTwoFactor(), []);
   // mode：idle 仅展示；enabling 绑定中（含 setup 数据）；disabling 待输入验证码关闭。
-  const [mode, setMode] = useState<"idle" | "enabling" | "disabling">("idle");
+  const [mode, setMode] = useState<"idle" | "enabling" | "disabling" | "relaxing">("idle");
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -209,15 +209,20 @@ function TwoFactorCard() {
     setCode("");
   };
 
-  // 仅调整 requireForLiveActions（不涉及 TOTP 开关，无需验证码）。
   const applyRequireForLive = (on: boolean) => {
-    if (!data) return;
+    if (!data || busy || mode !== "idle") return;
+    if (!on && data.totpEnabled) {
+      setMode("relaxing");
+      return;
+    }
+    setBusy(true);
     updateTwoFactor({ totpEnabled: data.totpEnabled, requireForLiveActions: on })
       .then(() => {
         ui.toast(t("user.twoFactorUpdated"), "ok");
         refetch();
       })
-      .catch((err) => fail(ui, err));
+      .catch((err) => fail(ui, err))
+      .finally(() => setBusy(false));
   };
 
   // 切换 TOTP 开关：开启先取绑定信息展开录入区，关闭展开验证码确认区。
@@ -242,8 +247,8 @@ function TwoFactorCard() {
     if (!data || busy) return;
     setBusy(true);
     updateTwoFactor({
-      totpEnabled: mode === "enabling",
-      requireForLiveActions: data.requireForLiveActions,
+      totpEnabled: mode !== "disabling",
+      requireForLiveActions: mode === "relaxing" ? false : data.requireForLiveActions,
       totpCode: code.trim(),
     })
       .then(() => {
@@ -271,7 +276,8 @@ function TwoFactorCard() {
             </div>
             <Switch
               aria-label={t("user.totp")}
-              checked={data.totpEnabled || mode === "enabling"}
+              checked={data.totpEnabled}
+              disabled={busy || mode !== "idle"}
               onChange={onToggleTotp}
             />
           </div>
@@ -301,9 +307,9 @@ function TwoFactorCard() {
             </div>
           )}
 
-          {mode === "disabling" && (
+          {(mode === "disabling" || mode === "relaxing") && (
             <div className="set-row" style={{ display: "block" }}>
-              <div className="sr-d" style={{ marginBottom: 8 }}>{t("user.totpDisableHint")}</div>
+              <div className="sr-d" style={{ marginBottom: 8 }}>{t(mode === "relaxing" ? "bots.disableHint" : "user.totpDisableHint")}</div>
               <div className="inp" style={{ marginBottom: 10 }}>
                 <input
                   inputMode="numeric"
@@ -332,6 +338,7 @@ function TwoFactorCard() {
             <Switch
               aria-label={t("user.require2fa")}
               checked={data.requireForLiveActions}
+              disabled={busy || mode !== "idle"}
               onChange={applyRequireForLive}
             />
           </div>
