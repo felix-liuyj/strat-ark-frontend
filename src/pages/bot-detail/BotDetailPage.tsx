@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -122,6 +122,7 @@ function TopbarTitle({ bot }: { bot: BotDetail | null }) {
 
 /** 头部控制操作集合（确认 + 真实接口 + 成功 refetch + 失败 toast）。 */
 interface ControlActions {
+  removing: boolean;
   pause: () => void;
   restart: () => void;
   start: () => void;
@@ -760,8 +761,8 @@ function SettingsPanel({ bot, actions }: { bot: BotDetail; actions: ControlActio
             <div className="sr-t">{t("botDetail.deleteBot")}</div>
             <div className="sr-d">{t("botDetail.deleteBotDesc")}</div>
           </div>
-          <button className="btn btn-danger btn-sm" onClick={actions.remove}>
-            {t("botDetail.deleteBot")}
+          <button className="btn btn-danger btn-sm" onClick={actions.remove} disabled={actions.removing || bot.status !== "stopped"}>
+            {t(actions.removing ? "botDetail.deleting" : "botDetail.deleteBot")}
           </button>
         </div>
       </div>
@@ -779,6 +780,24 @@ function BotDetailBody({ botId }: { botId: number }) {
   const { data: bot, loading, error, refetch } = useApi<BotDetail>(() => getBot(botId), [botId]);
   const [tab, setTab] = useState("overview");
 
+  const navigate = useNavigate();
+  const [removing, setRemoving] = useState(false);
+
+  async function removeBot() {
+    if (removing) return;
+    setRemoving(true);
+    try {
+      await deleteBot(botId);
+      if (!contentRef.current) return;
+      ui.toast(`${name} ${t("botDetail.deletedToast")}`);
+      navigate("/bots", { replace: true });
+    } catch (err) {
+      if (contentRef.current) ui.toast(err instanceof Error && !(err instanceof TypeError || err instanceof DOMException) ? err.message : t("botDetail.deleteUnconfirmed"), "danger");
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   // 通用：执行写操作 → 成功 toast + refetch；失败 toast danger。
   const run = async (fn: () => Promise<unknown>, okToast: string): Promise<boolean> => {
     try {
@@ -795,6 +814,7 @@ function BotDetailBody({ botId }: { botId: number }) {
   const name = bot?.name ?? "";
 
   const actions: ControlActions = {
+    removing,
     pause: () =>
       ui.confirm({
         title: `${t("common.pause")} ${name}`,
@@ -840,7 +860,7 @@ function BotDetailBody({ botId }: { botId: number }) {
         body: t("botDetail.deleteBotDesc"),
         okText: t("common.delete"),
         danger: true,
-        onConfirm: () => void run(() => deleteBot(botId), `${name} ${t("botDetail.deletedToast")}`),
+        onConfirm: removeBot,
       }),
   };
 

@@ -31,7 +31,7 @@ export const dict = {
     "botDetail.pauseBody": "将暂停该机器人，当前持仓保持不变，可随时恢复。",
     "botDetail.restartBody": "将重启该机器人容器，短暂中断后恢复运行。",
     "botDetail.emergencyStopBody":
-      "将立即停止该机器人并挂起全部持仓与挂单。紧急停止用于风险事件，请确认。",
+      "停止机器人后，交易所的持仓和挂单仍可能有效。请到交易所核对并处理。",
     /* 实盘切换横幅 */
     "botDetail.liveBannerTitle": "当前为模拟盘 · 切换实盘需强确认",
     "botDetail.liveBannerDesc":
@@ -123,7 +123,9 @@ export const dict = {
     "botDetail.allowLiveDesc": "需完成回测、风控检查并二次确认。当前未启用。",
     "botDetail.dangerZone": "危险操作",
     "botDetail.deleteBot": "删除机器人",
-    "botDetail.deleteBotDesc": "将停止容器并永久删除该机器人的配置与数据，操作不可撤销。",
+    "botDetail.deleting": "正在删除",
+    "botDetail.deleteUnconfirmed": "暂时无法确认删除结果，请返回列表核对。",
+    "botDetail.deleteBotDesc": "请先停止机器人。删除后配置无法恢复，交易记录会保留。",
     /* Tabs */
     "botDetail.tab.overview": "概览",
     "botDetail.tab.trades": "交易",
@@ -158,7 +160,7 @@ export const dict = {
     "botDetail.pauseBody": "Pauses this bot; open positions are unchanged and can resume anytime.",
     "botDetail.restartBody": "Restarts this bot's container, a brief interruption, then resumes.",
     "botDetail.emergencyStopBody":
-      "Immediately stops this bot and suspends all positions and open orders. Emergency stop is for risk events; please confirm.",
+      "Positions and orders can remain active after stopping. Check them on the exchange.",
     "botDetail.liveBannerTitle": "Currently Dry-run paper trading · switching to live needs strong confirmation",
     "botDetail.liveBannerDesc":
       "Live Mode can only be enabled after at least one backtest, passing risk checks, and confirming API permissions and the risk disclosure.",
@@ -243,8 +245,10 @@ export const dict = {
       "Requires a completed backtest, risk checks and a second confirmation. Currently disabled.",
     "botDetail.dangerZone": "Danger Zone",
     "botDetail.deleteBot": "Delete Bot",
+    "botDetail.deleting": "Deleting",
+    "botDetail.deleteUnconfirmed": "Deletion could not be confirmed. Check the bot list.",
     "botDetail.deleteBotDesc":
-      "Stops the container and permanently deletes this bot's config and data. This cannot be undone.",
+      "Stop the bot first. Its configuration will be permanently deleted. Trade records are retained.",
     "botDetail.tab.overview": "Overview",
     "botDetail.tab.trades": "Trades",
     "botDetail.tab.positions": "Positions",
