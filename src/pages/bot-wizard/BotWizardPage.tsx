@@ -103,7 +103,7 @@ export function BotWizardPage() {
   const exchanges = useApi<ExchangeAccount[]>(() => listExchanges(), []);
   const strategies = useApi<StrategyListItem[]>(() => listStrategies(), []);
   const exchangeList = exchanges.data ?? [];
-  const strategyList = strategies.data ?? [];
+  const strategyList = (strategies.data ?? []).filter((s) => s.runnable !== false);
 
   // 向导步骤与表单状态。
   const [cur, setCur] = useState(0);

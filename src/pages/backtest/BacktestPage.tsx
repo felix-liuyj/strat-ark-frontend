@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -49,7 +50,7 @@ function ModePill() {
   );
 }
 
-/** 新建回测表单草稿（挂在 ref 上，受控写入）。 */
+/** 新建回测表单草稿。 */
 interface BacktestFormDraft {
   strategyId: number | null;
   symbol: string;
@@ -61,31 +62,34 @@ interface BacktestFormDraft {
   slippage: string;
 }
 
+function utcDate(daysAgo: number) {
+  return new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+}
+
 function emptyDraft(): BacktestFormDraft {
   return {
     strategyId: null,
     symbol: "BTC/USDT",
     timeframe: "1h",
-    startDate: "2025-01-01",
-    endDate: "2026-06-01",
+    startDate: utcDate(30),
+    endDate: utcDate(1),
     initialCapital: "10000",
     fee: "0.04",
     slippage: "0.05",
   };
 }
 
-/** 把表单草稿转为创建请求体（数值字段解析失败则不传，交给后端默认）。 */
 function draftToPayload(draft: BacktestFormDraft, options: StrategyListItem[]): BacktestCreatePayload | null {
   if (draft.strategyId == null) return null;
   const strategy = options.find((item) => item.id === draft.strategyId);
   if (!strategy) return null;
-  const capital = Number.parseFloat(draft.initialCapital);
-  const fee = Number.parseFloat(draft.fee);
-  const slippage = Number.parseFloat(draft.slippage);
+  const capital = Number(draft.initialCapital);
+  const fee = Number(draft.fee);
+  const slippage = Number(draft.slippage);
   return {
     strategyId: draft.strategyId,
     strategyName: strategy.name,
-    symbol: draft.symbol.trim(),
+    symbol: draft.symbol.trim().toUpperCase(),
     timeframe: draft.timeframe,
     startDate: draft.startDate,
     endDate: draft.endDate,
@@ -96,35 +100,59 @@ function draftToPayload(draft: BacktestFormDraft, options: StrategyListItem[]): 
 }
 
 /** 新建回测表单：策略下拉取自 listStrategies；提交成功后回调刷新列表并定位详情。 */
-function NewBacktestForm({ onCreated }: { onCreated: (detail: BacktestDetail) => void }) {
+function NewBacktestForm({ onCreated, refresh }: { onCreated: (detail: BacktestDetail) => void; refresh: () => void }) {
   const t = useT();
   const ui = useUI();
-  const { data: strategies } = useApi<StrategyListItem[]>(() => listStrategies(), []);
-  const draftRef = useRef<BacktestFormDraft>(emptyDraft());
-  const draft = draftRef.current;
-  const options = strategies ?? [];
-
-  // 策略列表到达后，默认选中第一项（草稿尚未选择时）。
+  const [params] = useSearchParams();
+  const { data: strategies, error, loading, refetch } = useApi<StrategyListItem[]>(listStrategies, []);
+  const [draft, setDraft] = useState(emptyDraft);
+  const [busy, setBusy] = useState(false);
+  const mounted = useRef(false);
+  const options = (strategies ?? []).filter((item) => item.runnable !== false);
   useEffect(() => {
-    if (draft.strategyId == null && options.length > 0) draft.strategyId = options[0].id;
-  }, [options, draft]);
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const choose = (strategy?: StrategyListItem) => {
+    const timeframe = strategy?.timeframe.split("/")[0].trim();
+    const symbol = strategy?.market.toUpperCase().match(/\b[A-Z0-9]+\/USDT\b/)?.[0];
+    setDraft((prev) => ({
+      ...prev, strategyId: strategy?.id ?? null, symbol: symbol ?? prev.symbol,
+      timeframe: timeframe && ["5m", "15m", "1h", "4h", "1d"].includes(timeframe) ? timeframe : prev.timeframe,
+    }));
+  };
+  const preferred = params.get("strategyId");
+  useEffect(() => {
+    if (strategies) choose(strategies.find((item) => item.runnable !== false && (!preferred || item.id === Number(preferred))));
+  }, [preferred, strategies]);
 
-  const submit = () => {
+  const submit = async () => {
+    if (busy) return;
     const payload = draftToPayload(draft, options);
-    if (!payload) {
-      ui.toast(t("backtest.strategyRequired"), "warn");
-      return;
+    if (!payload) return ui.toast(t("backtest.strategyRequired"), "warn");
+    if (!/^[A-Z0-9]{1,30}\/USDT$/.test(payload.symbol) || !payload.startDate ||
+      payload.startDate > payload.endDate || payload.endDate >= utcDate(0)) {
+      return ui.toast(t("backtest.formError"), "warn");
     }
-    if (!payload.symbol || !payload.startDate || !payload.endDate) {
-      ui.toast(t("backtest.formError"), "warn");
-      return;
+    const { initialBalance, feeRate, slippageRate } = payload;
+    if (!draft.fee.trim() || !draft.slippage.trim() || initialBalance == null || initialBalance <= 0 ||
+      feeRate == null || feeRate < 0 || slippageRate == null || slippageRate < 0 || feeRate + slippageRate >= 1) {
+      return ui.toast(t("backtest.costError"), "warn");
     }
-    createBacktest(payload)
-      .then((detail) => {
-        ui.toast(t("backtest.submittedToast"), "ok");
-        onCreated(detail);
-      })
-      .catch((err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger"));
+    setBusy(true);
+    try {
+      const detail = await createBacktest(payload);
+      if (!mounted.current) return;
+      if (detail.task.status === "completed") ui.toast(t("backtest.submittedToast"), "ok");
+      onCreated(detail);
+    } catch (err) {
+      if (!mounted.current) return;
+      ui.toast(err instanceof Error && !(err instanceof DOMException) && !(err instanceof TypeError)
+        ? err.message : t("backtest.unconfirmed"), "danger");
+      refresh();
+    } finally {
+      if (mounted.current) setBusy(false);
+    }
   };
 
   return (
@@ -132,16 +160,15 @@ function NewBacktestForm({ onCreated }: { onCreated: (detail: BacktestDetail) =>
       <div className="card-head">
         <h3>{t("backtest.newBacktest")}</h3>
       </div>
+      {error && <button className="btn btn-ghost" onClick={refetch}>{t("a11y.refresh")} · {error}</button>}
       <div className="form-grid" style={{ gridTemplateColumns: "repeat(4,1fr)" }}>
         <div className="fg">
           <label>{t("backtest.formStrategy")}</label>
           <select
-            defaultValue={options.length ? undefined : ""}
-            onChange={(e) => {
-              draft.strategyId = Number(e.target.value);
-            }}
+            aria-label={t("backtest.formStrategy")} value={draft.strategyId ?? ""}
+            onChange={(e) => choose(options.find((item) => item.id === Number(e.target.value)))}
           >
-            {options.length === 0 && <option value="">{t("backtest.noStrategies")}</option>}
+            {!draft.strategyId && <option value="">{t(loading ? "common.loading" : options.length ? "backtest.strategyRequired" : "backtest.noStrategies")}</option>}
             {options.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
@@ -151,26 +178,20 @@ function NewBacktestForm({ onCreated }: { onCreated: (detail: BacktestDetail) =>
         </div>
         <div className="fg">
           <label>{t("backtest.formSymbol")}</label>
-          <select
-            defaultValue={draft.symbol}
-            onChange={(e) => {
-              draft.symbol = e.target.value;
-            }}
-          >
-            <option>BTC/USDT</option>
-            <option>ETH/USDT</option>
-            <option>SOL/USDT</option>
-          </select>
+          <input aria-label={t("backtest.formSymbol")} list="bt-symbols" value={draft.symbol}
+            onChange={(e) => setDraft({ ...draft, symbol: e.target.value.toUpperCase() })} />
+          <datalist id="bt-symbols">
+            {["BTC/USDT", "ETH/USDT", "SOL/USDT"].map((pair) => <option key={pair} value={pair} />)}
+          </datalist>
         </div>
         <div className="fg">
           <label>{t("backtest.formTimeframe")}</label>
           <select
-            defaultValue={draft.timeframe}
-            onChange={(e) => {
-              draft.timeframe = e.target.value;
-            }}
+            aria-label={t("backtest.formTimeframe")} value={draft.timeframe}
+            onChange={(e) => setDraft({ ...draft, timeframe: e.target.value })}
           >
             <option>1h</option>
+            <option>5m</option>
             <option>15m</option>
             <option>4h</option>
             <option>1d</option>
@@ -180,55 +201,45 @@ function NewBacktestForm({ onCreated }: { onCreated: (detail: BacktestDetail) =>
           <label>{t("backtest.startDate")}</label>
           <input
             type="date"
-            defaultValue={draft.startDate}
-            onChange={(e) => {
-              draft.startDate = e.target.value;
-            }}
+            aria-label={t("backtest.startDate")} value={draft.startDate} max={utcDate(1)}
+            onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
           />
         </div>
         <div className="fg">
           <label>{t("backtest.endDate")}</label>
           <input
             type="date"
-            defaultValue={draft.endDate}
-            onChange={(e) => {
-              draft.endDate = e.target.value;
-            }}
+            aria-label={t("backtest.endDate")} value={draft.endDate} max={utcDate(1)}
+            onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
           />
         </div>
         <div className="fg">
           <label>{t("backtest.formBalance")}</label>
           <input
-            defaultValue={draft.initialCapital}
-            onChange={(e) => {
-              draft.initialCapital = e.target.value;
-            }}
+            aria-label={t("backtest.formBalance")} value={draft.initialCapital} type="number" min="0" step="any"
+            onChange={(e) => setDraft({ ...draft, initialCapital: e.target.value })}
           />
         </div>
         <div className="fg">
           <label>{t("backtest.formFee")}</label>
           <input
-            defaultValue={draft.fee}
-            onChange={(e) => {
-              draft.fee = e.target.value;
-            }}
+            aria-label={t("backtest.formFee")} value={draft.fee} type="number" min="0" step="any"
+            onChange={(e) => setDraft({ ...draft, fee: e.target.value })}
           />
         </div>
         <div className="fg">
           <label>{t("backtest.formSlippage")}</label>
           <input
-            defaultValue={draft.slippage}
-            onChange={(e) => {
-              draft.slippage = e.target.value;
-            }}
+            aria-label={t("backtest.formSlippage")} value={draft.slippage} type="number" min="0" step="any"
+            onChange={(e) => setDraft({ ...draft, slippage: e.target.value })}
           />
         </div>
         <div className="fg" style={{ justifyContent: "flex-end" }}>
-          <button className="btn btn-primary" onClick={submit}>
+          <button className="btn btn-primary" disabled={busy || loading || !draft.strategyId} aria-busy={busy} onClick={submit}>
             <svg width="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
               <path d="M5 3l14 9-14 9z" />
             </svg>
-            {t("backtest.runBacktest")}
+            {t(busy ? "backtest.status.running" : "backtest.runBacktest")}
           </button>
         </div>
       </div>
@@ -254,7 +265,7 @@ function TaskList({
         <h3>{t("backtest.recentTasks")}</h3>
         <span className="tiny muted">{t("backtest.selectTask")}</span>
       </div>
-      <table className="tbl">
+      <div style={{ overflowX: "auto" }}><table className="tbl">
         <thead>
           <tr>
             <th>{t("backtest.thStrategy")}</th>
@@ -282,9 +293,11 @@ function TaskList({
                 key={task.id}
                 className={`row-hover${selected ? " sel-row" : ""}`}
                 style={{ cursor: "pointer", background: selected ? "rgba(94,234,212,.05)" : undefined }}
+                tabIndex={0} aria-selected={selected}
+                onKeyDown={(e) => { if (e.key === "Enter") onSelect(task.id); }}
                 onClick={() => onSelect(task.id)}
               >
-                <td className="sym">{task.strategyName}</td>
+                <td className="sym">{task.strategyName}{task.engine === "baseline" && <div className="tiny muted">{t("backtest.baseline")}</div>}</td>
                 <td>{task.symbol}</td>
                 <td>{task.timeframe}</td>
                 <td className="tiny">
@@ -304,7 +317,7 @@ function TaskList({
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -519,7 +532,7 @@ function AiReviewPanel({
 /** 每日收益热力图 + 交易对收益条形图（均由真实 series 驱动）。 */
 function BreakdownGrid({ detail, t }: { detail: BacktestDetail; t: Translate }) {
   const series = detail.series;
-  const daily = series?.dailyReturns ?? [];
+  const daily = series?.dailyReturns.slice(-60) ?? [];
   const pairs = series?.pairReturns ?? [];
   const maxAbs = pairMaxAbs(pairs.map((p) => p.value));
   return (
@@ -527,7 +540,7 @@ function BreakdownGrid({ detail, t }: { detail: BacktestDetail; t: Translate }) 
       <div className="panel card" data-rise data-order={5}>
         <div className="card-head">
           <h3>{t("backtest.dailyReturns")}</h3>
-          <span className="tiny muted">{t("backtest.last60")}</span>
+          {daily.length === 60 && <span className="tiny muted">{t("backtest.last60")}</span>}
         </div>
         {daily.length === 0 ? (
           <div className="panel-pad muted tiny">{t("common.empty")}</div>
@@ -601,6 +614,7 @@ function ResultsSection({ taskId, t }: { taskId: number; t: Translate }) {
   }, [data]);
 
   const runReview = () => {
+    if (reviewing) return;
     setReviewing(true);
     runBacktestAiReview(taskId)
       .then((next) => {
@@ -615,11 +629,16 @@ function ResultsSection({ taskId, t }: { taskId: number; t: Translate }) {
   if (error) return <div className="panel panel-pad neg" style={{ marginBottom: 18 }}>{error}</div>;
   if (!detail) return <div className="panel panel-pad muted" style={{ marginBottom: 18 }}>{t("common.empty")}</div>;
 
+  if (detail.task.status !== "completed") {
+    return <div role="status" className="panel panel-pad">{t(`backtest.status.${detail.task.status}`)}</div>;
+  }
+  const baseline = detail.task.engine !== "freqtrade";
   return (
     <>
-      <div className="grid" style={{ gridTemplateColumns: "1.6fr 1fr", marginBottom: 18 }}>
+      {baseline && <div role="status" className="panel panel-pad">{t("backtest.baseline")}</div>}
+      <div className="grid" style={{ gridTemplateColumns: baseline ? "1fr" : "1.6fr 1fr", marginBottom: 18 }}>
         <EquityPanel detail={detail} t={t} />
-        <AiReviewPanel detail={detail} reviewing={reviewing} onRun={runReview} t={t} />
+        {!baseline && <AiReviewPanel detail={detail} reviewing={reviewing} onRun={runReview} t={t} />}
       </div>
       <MetricsGrid detail={detail} t={t} />
       <BreakdownGrid detail={detail} t={t} />
@@ -634,16 +653,19 @@ export function BacktestPage() {
   const t = useT();
   const { data, loading, error, refetch } = useApi<BacktestTask[]>(() => listBacktests(), []);
   const tasks = data ?? [];
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-
-  // 列表到达后默认选中第一条；当前选中项已不在列表时回退到第一条。
+  const [params, setParams] = useSearchParams();
+  const selectedId = Number(params.get("taskId")) || tasks[0]?.id || null;
+  const selected = tasks.find((task) => task.id === selectedId);
+  const setSelectedId = (id: number) => {
+    const next = new URLSearchParams(window.location.search);
+    next.set("taskId", String(id));
+    setParams(next);
+  };
   useEffect(() => {
-    if (tasks.length === 0) {
-      setSelectedId(null);
-      return;
-    }
-    setSelectedId((prev) => (prev != null && tasks.some((x) => x.id === prev) ? prev : tasks[0].id));
-  }, [tasks]);
+    if (loading || error || !tasks.some((item) => ["running", "queued"].includes(item.status))) return;
+    const timer = window.setTimeout(refetch, 5000);
+    return () => window.clearTimeout(timer);
+  }, [tasks, loading, error, refetch]);
 
   const onCreated = (detail: BacktestDetail) => {
     refetch();
@@ -654,15 +676,15 @@ export function BacktestPage() {
     <>
       <Topbar title={t("backtest.title")} subtitle={t("backtest.subtitle")} right={<ModePill />} />
       <div className="content pg-backtest" ref={contentRef}>
-        <NewBacktestForm onCreated={onCreated} />
+        <NewBacktestForm onCreated={onCreated} refresh={refetch} />
 
-        {loading && <div className="panel panel-pad" style={{ marginBottom: 18 }}>{t("common.loading")}</div>}
-        {error && !loading && <div className="panel panel-pad neg" style={{ marginBottom: 18 }}>{error}</div>}
-        {!loading && !error && (
+        {loading && !data && <div className="panel panel-pad" style={{ marginBottom: 18 }}>{t("common.loading")}</div>}
+        {error && !loading && <div className="panel panel-pad neg" style={{ marginBottom: 18 }}>{error} <button className="btn btn-ghost" onClick={refetch}>{t("a11y.refresh")}</button></div>}
+        {data && (
           <TaskList tasks={tasks} selectedId={selectedId} onSelect={setSelectedId} t={t} />
         )}
 
-        {!loading && !error && selectedId != null && <ResultsSection taskId={selectedId} t={t} />}
+        {selectedId != null && <ResultsSection key={`${selectedId}-${selected?.status ?? "completed"}`} taskId={selectedId} t={t} />}
         {!loading && !error && selectedId == null && (
           <div className="panel panel-pad muted" data-rise data-order={3} style={{ marginBottom: 18, textAlign: "center" }}>
             {t("backtest.selectTaskHint")}

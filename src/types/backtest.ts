@@ -3,6 +3,7 @@
 export type BacktestStatus = "queued" | "running" | "completed" | "failed";
 
 export interface BacktestTask {
+  engine?: "baseline" | "freqtrade" | null;
   id: number;
   strategyName: string;
   symbol: string;

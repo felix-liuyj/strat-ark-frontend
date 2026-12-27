@@ -36,5 +36,5 @@ export async function updateStrategy(strategyId: number, payload: StrategyUpdate
 }
 
 export async function submitStrategyBacktest(strategyId: number): Promise<StrategyBacktestSubmit> {
-  return unwrap(await apiClient.post<ApiResponse<StrategyBacktestSubmit>>(`/strategies/${strategyId}/backtest`));
+  return unwrap(await apiClient.post<ApiResponse<StrategyBacktestSubmit>>(`/strategies/${strategyId}/backtest`, undefined, { signal: AbortSignal.timeout(240000) }));
 }

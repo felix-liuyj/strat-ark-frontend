@@ -1,11 +1,10 @@
-import { useNavigate } from "react-router-dom";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
 import { useT } from "@/i18n/i18n";
-import { Chips } from "@/components/Chips";
 import { FG } from "@/components/Field";
 import { useUI } from "@/ui/UIProvider";
 import {
@@ -13,7 +12,6 @@ import {
   getStrategy,
   importStrategy,
   listStrategies,
-  submitStrategyBacktest,
   updateStrategy,
 } from "@/api/strategy";
 import type { StrategyDetail, StrategyListItem, StrategyRisk, StrategyType } from "@/types/strategy";
@@ -28,7 +26,7 @@ function ArrowRightIcon() {
   );
 }
 
-/** 分类筛选 chip 的 i18n key（Chips 组件按值渲染，这里直接给 key 列表）。 */
+const CATEGORIES = ["", "trend", "mean_reversion", "breakout", "ai_assisted", "risk_guard"];
 const CATEGORY_CHIP_KEYS = [
   "strategy.catAll",
   "strategy.catTrend",
@@ -92,6 +90,13 @@ function StrategyCard({ item, selected, onSelect }: { item: StrategyListItem; se
     <div
       className={`panel list-item sl-card ${selected ? "sel" : ""}`.trim()}
       style={{ flexDirection: "column", alignItems: "stretch", padding: 15 }}
+      role="button" tabIndex={0} aria-pressed={selected}
+      onKeyDown={(event) => {
+        if (["Enter", " "].includes(event.key)) {
+          event.preventDefault();
+          onSelect(item.id);
+        }
+      }}
       onClick={() => onSelect(item.id)}
     >
       <div className="slc-top">
@@ -100,7 +105,7 @@ function StrategyCard({ item, selected, onSelect }: { item: StrategyListItem; se
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="slc-n">{item.name}</div>
-          <div className="slc-meta">{t(item.typeLabel)} · {item.timeframe}</div>
+          <div className="slc-meta">{t(item.typeLabel)} · {t(item.timeframe)}</div>
         </div>
         <span className={`badge badge-${riskColor(item.risk)}`} style={{ height: 22 }}>
           <span className="dot" />
@@ -167,21 +172,13 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
     areas.forEach((a) => gsap.fromTo(a, { opacity: 0 }, { opacity: 1, duration: 0.8 }));
   }, [data]);
 
-  const fail = (err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger");
-
-  /** 提交回测：调接口 → 优先 toast 接口 message → 刷新详情与列表。 */
-  const onBacktest = () => {
-    if (!data) return;
-    submitStrategyBacktest(strategyId)
-      .then((res) => {
-        ui.toast(res.message || `${data.name} ${t("strategy.backtestToast")}`, "ok");
-        refetch();
-        onChanged();
-      })
-      .catch(fail);
+  const fail = (err: unknown) => {
+    ui.toast(err instanceof Error ? err.message : t("strategy.saveError"), "danger");
+    return false;
   };
 
   const navigate = useNavigate();
+  const onBacktest = () => navigate(`/backtest?strategyId=${strategyId}`);
   const onApply = () => {
     if (data?.id === strategyId) navigate(`/bot-wizard?strategyId=${strategyId}`);
   };
@@ -212,6 +209,10 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
               }}
             />
           </FG>
+          <FG label={t("strategy.marketSymbol")}>
+            <input defaultValue={draft.market} maxLength={120} placeholder={t("strategy.marketPlaceholder")}
+              onChange={(e) => { draft.market = e.target.value; }} />
+          </FG>
           <FG label={t("strategy.strategyDesc")}>
             <input
               defaultValue={draft.description}
@@ -233,7 +234,7 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
               ui.toast(t("strategy.nameRequired"), "warn");
               return false;
             }
-            updateStrategy(strategyId, { name: draft.name, description: draft.description || null })
+            return updateStrategy(strategyId, { name: draft.name, description: draft.description, market: draft.market })
               .then(() => {
                 ui.toast(t("strategy.savedToast"), "ok");
                 refetch();
@@ -246,7 +247,7 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
     });
   };
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="panel card" data-rise data-order={3} ref={detailRef}>
         <div className="muted" style={{ padding: "26px 0", textAlign: "center" }}>{t("common.loading")}</div>
@@ -277,22 +278,23 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
           </span>
           <div>
             <h3 style={{ fontSize: 19 }}>{data.name}</h3>
-            <div className="tiny muted">{t(data.typeLabel)} · {t("strategy.bestFor")}{t(data.market)} · {t("strategy.timeframe")} {data.timeframe}</div>
+            <div className="tiny muted">{t(data.typeLabel)} · {t("strategy.bestFor")}{t(data.market)} · {t("strategy.timeframe")} {t(data.timeframe)}</div>
           </div>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn btn-ghost btn-sm" onClick={onEdit}>{t("common.edit")}</button>
-          <button className="btn btn-ghost btn-sm" onClick={onBacktest}>{t("strategy.runBacktest")}</button>
-          <button className="btn btn-primary btn-sm" onClick={onApply}>
+          {!data.isBuiltin && <button className="btn btn-ghost btn-sm" onClick={onEdit}>{t("common.edit")}</button>}
+          <button className="btn btn-ghost btn-sm" disabled={data.runnable === false} onClick={onBacktest}>{t("strategy.runBacktest")}</button>
+          <button className="btn btn-primary btn-sm" disabled={data.runnable === false} onClick={onApply}>
             {t("strategy.applyToBot")}
             <ArrowRightIcon />
           </button>
         </div>
       </div>
-      {data.description && <p className="tiny muted" style={{ margin: "2px 0 8px", lineHeight: 1.6 }}>{data.description}</p>}
+      {data.runnable === false && <p className="tiny muted">{t("strategy.draftOnly")}</p>}
+      {data.description && <p className="tiny muted" style={{ margin: "2px 0 8px", lineHeight: 1.6 }}>{data.isBuiltin ? t(data.description) : data.description}</p>}
       <div style={{ display: "flex", gap: 8, margin: "4px 0 18px", flexWrap: "wrap" }}>
         {data.tags.map((tag) => (
-          <span key={tag} className="chip" style={{ height: 30, cursor: "default" }}>{tag}</span>
+          <span key={tag} className="chip" style={{ height: 30, cursor: "default" }}>{t(tag)}</span>
         ))}
       </div>
       <div className="grid g-4" style={{ gap: 12, marginBottom: 20 }}>
@@ -328,7 +330,7 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
         </div>
         <div>
           <h4 style={{ fontSize: 14, marginBottom: 12 }}>{t("strategy.equity")}</h4>
-          <svg viewBox="0 0 720 180" preserveAspectRatio="none" style={{ width: "100%", height: 150 }}>
+          {data.equityCurve ? <svg viewBox="0 0 720 180" preserveAspectRatio="none" style={{ width: "100%", height: 150 }}>
             <defs>
               <linearGradient id="slf" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#5EEAD4" stopOpacity=".22" />
@@ -337,7 +339,7 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
             </defs>
             <path data-area d={`${data.equityCurve} L720,180 L0,180 Z`} fill="url(#slf)" opacity="0" />
             <path data-draw d={data.equityCurve} fill="none" stroke="#5EEAD4" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          </svg> : <span className="muted">{t("common.empty")}</span>}
         </div>
       </div>
 
@@ -358,7 +360,7 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
         </div>
         <div>
           <h4 style={{ fontSize: 14, marginBottom: 8 }}>{t("strategy.source")}</h4>
-          <pre className="code">{data.sourceCode}</pre>
+          {data.sourceCode ? <pre className="code">{data.sourceCode}</pre> : t("common.empty")}
         </div>
       </div>
 
@@ -381,22 +383,25 @@ export function StrategyLabPage() {
   const t = useT();
 
   const { data, loading, error, refetch } = useApi<StrategyListItem[]>(() => listStrategies(), []);
-  const list = data ?? [];
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const category = params.get("type") ?? "";
+  const list = (data ?? []).filter((item) =>
+    (!category || item.strategyType === category) &&
+    [item.name, t(item.market), t(item.typeLabel), item.timeframe].join(" ").toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const activeId = list.find((item) => item.id === Number(params.get("id")))?.id ?? list[0]?.id ?? null;
+  const change = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: key === "q" });
+  };
 
-  const [activeId, setActiveId] = useState<number | null>(null);
-
-  // 列表到达后，初次或当前选中已不在列表中时，回落到第一项。
-  useEffect(() => {
-    if (!list.length) {
-      if (activeId !== null) setActiveId(null);
-      return;
-    }
-    if (activeId === null || !list.some((item) => item.id === activeId)) {
-      setActiveId(list[0].id);
-    }
-  }, [list, activeId]);
-
-  const fail = (err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger");
+  const fail = (err: unknown) => {
+    ui.toast(err instanceof Error ? err.message : t("strategy.saveError"), "danger");
+    return false;
+  };
 
   /** 新建策略：收集名称 / 描述 → createStrategy → 刷新列表并选中新项。 */
   const onNew = () => {
@@ -471,7 +476,7 @@ export function StrategyLabPage() {
               ui.toast(t("strategy.nameRequired"), "warn");
               return false;
             }
-            createStrategy({
+            return createStrategy({
               name: draft.name,
               description: draft.description || null,
               strategyType: draft.strategyType,
@@ -481,7 +486,7 @@ export function StrategyLabPage() {
               .then((created) => {
                 ui.toast(t("strategy.createdToast"), "ok");
                 refetch();
-                setActiveId(created.id);
+                setParams({ id: String(created.id) });
               })
               .catch(fail);
           },
@@ -515,6 +520,10 @@ export function StrategyLabPage() {
               }}
             />
           </FG>
+          <FG label={t("strategy.marketSymbol")}>
+            <input maxLength={120} placeholder={t("strategy.marketPlaceholder")}
+              onChange={(e) => { draft.market = e.target.value; }} />
+          </FG>
           <FG label={t("strategy.sourceCodeLabel")} full>
             <textarea
               rows={10}
@@ -537,11 +546,11 @@ export function StrategyLabPage() {
               ui.toast(t("strategy.sourceRequired"), "warn");
               return false;
             }
-            importStrategy({ name: draft.name, sourceCode: draft.sourceCode })
+            return importStrategy({ market: draft.market, name: draft.name, sourceCode: draft.sourceCode })
               .then((created) => {
                 ui.toast(t("strategy.importedToast"), "ok");
                 refetch();
-                setActiveId(created.id);
+                setParams({ id: String(created.id) });
               })
               .catch(fail);
           },
@@ -569,28 +578,33 @@ export function StrategyLabPage() {
               <circle cx="11" cy="11" r="7" />
               <path d="m21 21-4-4" />
             </svg>
-            <input placeholder={t("strategy.searchStrategy")} />
+            <input type="search" aria-label={t("strategy.searchStrategy")} placeholder={t("strategy.searchStrategy")} value={query} onChange={(e) => change("q", e.target.value)} />
           </div>
-          <Chips items={CATEGORY_CHIP_KEYS.map((k) => t(k))} defaultOn={[t("strategy.catAll")]} />
+          <div className="chips">
+            {CATEGORY_CHIP_KEYS.map((k, i) => (
+              <button key={k} className={`chip ${category === CATEGORIES[i] ? "on" : ""}`}
+                aria-pressed={category === CATEGORIES[i]} onClick={() => change("type", CATEGORIES[i])}>{t(k)}</button>
+            ))}
+          </div>
         </div>
 
-        {loading && <div className="panel panel-pad" data-rise data-order={2}>{t("common.loading")}</div>}
+        {loading && !data && <div className="panel panel-pad" data-rise data-order={2}>{t("common.loading")}</div>}
         {error && !loading && <div className="panel panel-pad neg" data-rise data-order={2}>{error}</div>}
         {!loading && !error && list.length === 0 && (
           <div className="panel panel-pad muted" data-rise data-order={2}>{t("common.empty")}</div>
         )}
 
-        {!loading && !error && list.length > 0 && (
+        {list.length > 0 && (
           <div className="sl-layout">
             {/* ---------- LEFT: list ---------- */}
             <div className="sl-list" data-rise data-order={2}>
               {list.map((item) => (
-                <StrategyCard key={item.id} item={item} selected={item.id === activeId} onSelect={setActiveId} />
+                <StrategyCard key={item.id} item={item} selected={item.id === activeId} onSelect={(id) => change("id", String(id))} />
               ))}
             </div>
 
             {/* ---------- RIGHT: detail ---------- */}
-            {activeId !== null && <StrategyDetailPanel strategyId={activeId} onChanged={refetch} />}
+            {activeId !== null && <StrategyDetailPanel key={activeId} strategyId={activeId} onChanged={refetch} />}
           </div>
         )}
       </div>

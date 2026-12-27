@@ -10,3 +10,18 @@
 .pg-backtest .pair-bar .track { flex:1; height:10px; border-radius:5px; background:rgba(148,163,184,.1); overflow:hidden; position:relative; }
 .pg-backtest .pair-bar .track i { position:absolute; top:0; bottom:0; border-radius:5px; }
 .pg-backtest .pair-bar .pv { width:64px; text-align:right; font-family:var(--font-mono); font-size:13px; flex:none; }
+
+.pg-backtest :is(.grid, .form-grid, .bt-metrics) > * { min-width: 0; overflow-wrap: anywhere; }
+.pg-backtest .fg :is(input, select) { min-width: 0; max-width: 100%; }
+@media (max-width: 1000px) {
+  .pg-backtest .grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .pg-backtest :is(.form-grid, .bt-metrics) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 520px) {
+  .pg-backtest .form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .pg-backtest .dret { grid-template-columns: repeat(10, 1fr); }
+  .pg-backtest .pair-bar { flex-wrap: wrap; }
+}
+
+.pg-backtest .tbl { min-width: 760px; }
+.pg-backtest .tbl :is(th, td):not(:first-child) { white-space: nowrap; }

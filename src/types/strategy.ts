@@ -5,6 +5,7 @@ export type StrategyRisk = "low" | "medium" | "high";
 export type StrategyStatus = "available" | "testing";
 
 export interface StrategyListItem {
+  runnable?: boolean;
   id: number;
   name: string;
   strategyType: StrategyType;
@@ -58,6 +59,7 @@ export interface StrategyCreatePayload {
 }
 
 export interface StrategyImportPayload {
+  market?: string | null;
   name: string;
   sourceCode: string;
 }

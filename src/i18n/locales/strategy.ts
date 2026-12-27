@@ -5,10 +5,12 @@
    ========================================================================= */
 export const dict = {
   zh: {
+    "strategy.saveError": "未能保存，请检查输入后重试",
+    "strategy.draftOnly": "仅保存为草稿，运行需采用受支持的策略模板",
     "strategy.title": "策略实验室",
     "strategy.subtitle": "构建、管理、回测并迭代可执行的量化交易策略",
     "strategy.import": "导入策略",
-    "strategy.new": "+ 新建策略",
+    "strategy.new": "新建策略",
     "strategy.searchStrategy": "搜索策略…",
     "strategy.typeLabel": "类型",
     /* 分类筛选 chip */
@@ -107,10 +109,12 @@ export const dict = {
       "回测表现基于历史数据，不代表未来收益。策略上线前建议先在模拟盘模式验证，并叠加风控策略限制回撤与敞口。",
   },
   en: {
+    "strategy.saveError": "Check the fields and try saving again.",
+    "strategy.draftOnly": "Draft only. Execution requires a supported template.",
     "strategy.title": "Strategy Lab",
     "strategy.subtitle": "Build, manage, backtest and iterate executable quant strategies",
     "strategy.import": "Import",
-    "strategy.new": "+ New Strategy",
+    "strategy.new": "New Strategy",
     "strategy.searchStrategy": "Search strategies…",
     "strategy.typeLabel": "Type",
     "strategy.catAll": "All",

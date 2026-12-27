@@ -30,3 +30,11 @@
 
 /* 策略图标改为内嵌 SVG（替换原 emoji），按容器比例显示 */
 .pg-strategy .sl-card .slc-ic svg { width: 52%; height: 52%; }
+
+.pg-strategy .sl-layout :is(.sl-list, .panel, .panel > div > div) { min-width: 0; overflow-wrap: anywhere; }
+.pg-strategy :is(.slc-foot, .chips, .card-head, .card-head > div, .ver) { flex-wrap: wrap; }
+.pg-strategy .code { max-height: 400px; }
+@media (max-width: 760px) {
+  .pg-strategy .sl-layout .card > div[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .pg-strategy .sl-list { max-height: 320px; overflow: auto; }
+}

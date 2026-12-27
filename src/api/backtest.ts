@@ -4,7 +4,7 @@ import type { ApiResponse } from "@/types/api";
 import type { BacktestCreatePayload, BacktestDetail, BacktestTask } from "@/types/backtest";
 
 export async function createBacktest(payload: BacktestCreatePayload): Promise<BacktestDetail> {
-  return unwrap(await apiClient.post<ApiResponse<BacktestDetail>>("/backtests", payload));
+  return unwrap(await apiClient.post<ApiResponse<BacktestDetail>>("/backtests", payload, { signal: AbortSignal.timeout(240000) }));
 }
 
 export async function listBacktests(): Promise<BacktestTask[]> {
