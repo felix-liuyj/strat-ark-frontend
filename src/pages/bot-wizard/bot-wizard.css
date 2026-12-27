@@ -1,11 +1,11 @@
 /* Bot Wizard 页面专属样式（scope 到 .pg-bot-wizard，对应源 Bot Wizard.html <style>） */
 .pg-bot-wizard .wiz { max-width: 880px; margin: 0 auto; }
-/* stepper（页面内步骤指示器，覆盖全局控件 .stepper，已 scope 隔离） */
-.pg-bot-wizard .stepper { display:flex; align-items:flex-start; margin:8px 0 28px; }
+/* 创建步骤指示器 */
+.pg-bot-wizard .wizard-steps { display:flex; align-items:flex-start; margin:8px 0 28px; }
 .pg-bot-wizard .stp { flex:1; display:flex; flex-direction:column; align-items:center; position:relative; }
 .pg-bot-wizard .stp .sd { width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-mono);font-weight:700;font-size:14px;border:2px solid var(--line);background:var(--panel);color:var(--text-mut);z-index:2;transition:all .25s; }
 .pg-bot-wizard .stp .sl { font-size:12px;color:var(--text-mut);margin-top:9px;text-align:center;transition:color .25s; white-space:nowrap; }
-.pg-bot-wizard .stp::before { content:"";position:absolute;top:17px;left:-50%;width:100%;height:2px;background:var(--line);z-index:1; }
+.pg-bot-wizard .stp::before { content:"";position:absolute;top:17px;left:calc(-50% + 17px);width:calc(100% - 34px);height:2px;background:var(--line);z-index:1; }
 .pg-bot-wizard .stp:first-child::before { display:none; }
 .pg-bot-wizard .stp.done .sd { border-color:var(--brand-deep);background:rgba(94,234,212,.14);color:var(--brand); }
 .pg-bot-wizard .stp.done::before, .pg-bot-wizard .stp.active::before { background:linear-gradient(90deg,var(--brand-deep),var(--brand)); }
@@ -33,3 +33,18 @@
 .pg-bot-wizard .ack .ack-box { width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;margin-top:1px; }
 .pg-bot-wizard .ack.on .ack-box { border-color:var(--brand);background:rgba(94,234,212,.14); }
 .pg-bot-wizard .ack.on .ack-box::after { content:"";width:8px;height:4px;border-left:2px solid var(--brand);border-bottom:2px solid var(--brand);transform:rotate(-45deg) translate(1px,-1px); }
+
+.pg-bot-wizard .pill-pick input { width: 135px; height: 36px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; }
+.pg-bot-wizard .pill-pick button.pp { background-color: transparent; }
+.pg-bot-wizard .sum-row .v { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.pg-bot-wizard .sum-row .k { flex-shrink: 0; margin-right: 12px; }
+@media (max-width: 680px) {
+  .pg-bot-wizard .form-grid, .pg-bot-wizard .grid.g-2 { grid-template-columns: minmax(0, 1fr) !important; }
+  .pg-bot-wizard .wizard-steps .sl { display: none; }
+  .pg-bot-wizard .wiz-foot { flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+  .pg-bot-wizard .wiz-foot .spacer, .pg-bot-wizard .wiz-foot .tiny { display: none; }
+  .pg-bot-wizard .wiz-foot .btn { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-bot-wizard .step.on { animation: none; }
+}

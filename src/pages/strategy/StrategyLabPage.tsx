@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { Topbar } from "@/shell/Topbar";
@@ -180,9 +181,9 @@ function StrategyDetailPanel({ strategyId, onChanged }: DetailPanelProps) {
       .catch(fail);
   };
 
-  /** 应用到机器人：未接真实接口前明确提示，不制造成功状态。 */
+  const navigate = useNavigate();
   const onApply = () => {
-    ui.toast(t("strategy.applyUnavailable"), "warn");
+    if (data?.id === strategyId) navigate(`/bot-wizard?strategyId=${strategyId}`);
   };
 
   /** 编辑策略：收集名称 / 描述 → updateStrategy → 刷新详情与列表。 */

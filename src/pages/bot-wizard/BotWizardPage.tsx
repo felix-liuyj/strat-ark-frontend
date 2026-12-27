@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -78,17 +78,17 @@ function OptCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`opt-card ${selected ? "sel" : ""}`} style={style} onClick={onSelect}>
+    <div className={`opt-card ${selected ? "sel" : ""}`} style={style} role="radio" tabIndex={0} aria-checked={selected}
+      onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); onSelect(); } }} onClick={onSelect}>
       <span className="oc-r" />
       {children}
     </div>
   );
 }
 
-/** 把单笔仓位 / 最大持仓等数字输入解析为整数（容忍千分位逗号、百分号等）。 */
+/** 解析仓位和持仓数，拒绝夹杂非数字的输入。 */
 function parseNumber(value: string): number {
-  const cleaned = value.replace(/[^\d.-]/g, "");
-  const parsed = Number.parseFloat(cleaned);
+  const parsed = Number(value.trim());
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
@@ -109,9 +109,11 @@ export function BotWizardPage() {
   const [cur, setCur] = useState(0);
   const [botName, setBotName] = useState("BTC Trend Bot 2");
   const [mode, setMode] = useState<"futures" | "spot">("futures");
-  const [run, setRun] = useState<"dry" | "live">("dry");
+  const [params] = useSearchParams();
   const [exchangeAccountId, setExchangeAccountId] = useState<number | null>(null);
-  const [strategyId, setStrategyId] = useState<number | null>(null);
+  const [strategyId, setStrategyId] = useState<number | null>(() => Number(params.get("strategyId")) || null);
+  const [customPair, setCustomPair] = useState("");
+  const [extraPairs, setExtraPairs] = useState<string[]>([]);
   const [pairs, setPairs] = useState<Set<string>>(() => new Set(["BTC/USDT", "ETH/USDT"]));
   // STEP 3 执行参数。
   const [stakeCurrency, setStakeCurrency] = useState("USDT");
@@ -143,6 +145,18 @@ export function BotWizardPage() {
     });
   };
 
+  const addPair = () => {
+    const symbol = customPair.trim().toUpperCase();
+    const pair = symbol.includes("/") ? symbol : symbol + "/USDT";
+    if (!/^[A-Z0-9]{1,30}\/USDT$/.test(pair)) {
+      ui.toast(t("botWizard.invalidPair"), "warn");
+      return;
+    }
+    if (!PAIRS.includes(pair) && !extraPairs.includes(pair)) setExtraPairs([...extraPairs, pair]);
+    setPairs(new Set([...pairs, pair]));
+    setCustomPair("");
+  };
+
   const isLast = cur === TOTAL - 1;
   const nextDisabled = isLast && !ack;
 
@@ -158,11 +172,16 @@ export function BotWizardPage() {
 
   /** 校验必填项；缺失则提示并返回 false。 */
   const validate = (): boolean => {
-    if (exchangeAccountId === null) {
+    if (!botName.trim() || parseNumber(stakeAmount) <= 0 || parseNumber(maxOpenTrades) <= 0 ||
+        !Number.isInteger(parseNumber(maxOpenTrades))) {
+      ui.toast(t("botWizard.invalidInputs"), "warn");
+      return false;
+    }
+    if (!selectedExchange) {
       ui.toast(t("botWizard.errExchangeRequired"), "warn");
       return false;
     }
-    if (strategyId === null) {
+    if (!selectedStrategy) {
       ui.toast(t("botWizard.errStrategyRequired"), "warn");
       return false;
     }
@@ -183,7 +202,7 @@ export function BotWizardPage() {
     exchangeAccountId: exchangeAccountId as number,
     strategyId: strategyId as number,
     tradeMode: mode,
-    runMode: run === "live" ? "live" : "dry_run",
+    runMode: "dry_run",
     pairs: [...pairs],
     stakeCurrency,
     stakeAmount: parseNumber(stakeAmount),
@@ -210,10 +229,11 @@ export function BotWizardPage() {
     if (!validate()) return;
     setSubmitting(true);
     createBot(buildPayload())
-      .then(() => {
+      .then((bot) => {
+        if (!contentRef.current) return;
         setCreated(true);
         ui.toast(t("botWizard.createdToast"), "ok");
-        setTimeout(() => navigate("/bots"), 600);
+        navigate(`/bot-detail?id=${bot.id}`, { replace: true });
       })
       .catch((err: unknown) => {
         setSubmitting(false);
@@ -222,13 +242,28 @@ export function BotWizardPage() {
   };
 
   const onNext = () => {
+    if (cur === 0 && !botName.trim()) return ui.toast(t("botWizard.invalidInputs"), "warn");
+    if (cur === 0 && !selectedExchange) return ui.toast(t("botWizard.errExchangeRequired"), "warn");
+    if (cur === 1 && !selectedStrategy) return ui.toast(t("botWizard.errStrategyRequired"), "warn");
+    if (cur === 1 && selectedStrategy) {
+      const period = selectedStrategy.timeframe.split("/")[0].trim();
+      if (["5m", "15m", "1h", "4h", "1d"].includes(period)) setTimeframe(period);
+    }
+    if (cur === 2 && !pairs.size) return ui.toast(t("botWizard.errPairsRequired"), "warn");
+    if (cur === 2 && (!(Number(stakeAmount) > 0) || !(Number(maxOpenTrades) > 0) || !Number.isInteger(Number(maxOpenTrades))))
+      return ui.toast(t("botWizard.invalidInputs"), "warn");
     if (isLast) {
       submit();
       return;
     }
     setCur((c) => Math.min(TOTAL - 1, c + 1));
+    contentRef.current?.scrollIntoView({ block: "start" });
   };
-  const onPrev = () => setCur((c) => Math.max(0, c - 1));
+  const onPrev = () => {
+    setAck(false);
+    setCur((c) => Math.max(0, c - 1));
+    contentRef.current?.scrollIntoView({ block: "start" });
+  };
 
   const nextLabel = isLast
     ? created
@@ -244,13 +279,13 @@ export function BotWizardPage() {
 
   return (
     <>
-      <Topbar title={t("botWizard.title")} subtitle={t("botWizard.subtitle")} right={<TopbarRight live={run === "live"} />} />
+      <Topbar title={t("botWizard.title")} subtitle={t("botWizard.subtitle")} right={<TopbarRight live={false} />} />
       <div className="content pg-bot-wizard" ref={contentRef}>
         <div className="wiz" data-rise data-order={1}>
           {/* stepper */}
-          <div className="stepper">
+          <div className="wizard-steps">
             {STEP_LABEL_KEYS.map((labelKey, i) => (
-              <div key={labelKey} className={`stp ${i === cur ? "active" : ""} ${i < cur ? "done" : ""}`.replace(/\s+/g, " ").trim()}>
+              <div key={labelKey} aria-label={t(labelKey)} aria-current={i === cur ? "step" : undefined} className={`stp ${i === cur ? "active" : ""} ${i < cur ? "done" : ""}`.replace(/\s+/g, " ").trim()}>
                 <span className="sd">{i + 1}</span>
                 <span className="sl">{t(labelKey)}</span>
               </div>
@@ -266,12 +301,12 @@ export function BotWizardPage() {
               </p>
               <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
                 <div className="fg">
-                  <label>{t("botWizard.botName")}</label>
-                  <input value={botName} onChange={(e) => setBotName(e.target.value)} />
+                  <label htmlFor="bot-name">{t("botWizard.botName")}</label>
+                  <input id="bot-name" maxLength={120} value={botName} onChange={(e) => setBotName(e.target.value)} />
                 </div>
                 <div className="fg">
-                  <label>{t("botWizard.exchangeAccount")}</label>
-                  <select
+                  <label htmlFor="bot-account">{t("botWizard.exchangeAccount")}</label>
+                  <select id="bot-account"
                     value={exchangeAccountId ?? ""}
                     disabled={exchanges.loading || !!exchanges.error}
                     onChange={(e) => setExchangeAccountId(e.target.value ? Number(e.target.value) : null)}
@@ -316,30 +351,8 @@ export function BotWizardPage() {
                 <label className="fg" style={{ marginBottom: 9, display: "block", fontSize: 12.5, color: "var(--text-dim)" }}>
                   {t("botWizard.runModeLabel")}
                 </label>
-                <div className="grid g-2">
-                  <OptCard selected={run === "dry"} onSelect={() => setRun("dry")}>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>
-                        {t("botWizard.modeDry")}{" "}
-                        <Badge variant="dry" height={20}>
-                          {t("botWizard.recommended")}
-                        </Badge>
-                      </div>
-                      <div className="tiny muted">{t("botWizard.dryNoRisk")}</div>
-                    </div>
-                  </OptCard>
-                  <OptCard selected={run === "live"} onSelect={() => setRun("live")} style={{ opacity: 0.7 }}>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>
-                        {t("botWizard.live")}{" "}
-                        <Badge variant="live" height={20}>
-                          {t("botWizard.strongConfirm")}
-                        </Badge>
-                      </div>
-                      <div className="tiny muted">{t("botWizard.liveNeeds")}</div>
-                    </div>
-                  </OptCard>
-                </div>
+                <Badge variant="dry">{t("botWizard.modeDry")}</Badge>
+                <span className="tiny muted"> {t("botWizard.liveNeeds")}</span>
               </div>
             </div>
 
@@ -385,12 +398,15 @@ export function BotWizardPage() {
                 {t("botWizard.pairListLabel")}
               </label>
               <div className="pill-pick" style={{ marginBottom: 20 }}>
-                {PAIRS.map((p) => (
-                  <span key={p} className={`pp ${pairs.has(p) ? "on" : ""}`.trim()} onClick={() => togglePair(p)}>
+                {[...PAIRS, ...extraPairs].map((p) => (
+                  <button type="button" key={p} aria-pressed={pairs.has(p)} className={`pp ${pairs.has(p) ? "on" : ""}`.trim()} onClick={() => togglePair(p)}>
                     {p}
-                  </span>
+                  </button>
                 ))}
-                <span className="pp">{t("botWizard.addPair")}</span>
+                <input aria-label={t("botWizard.pairListLabel")} placeholder="SOL/USDT" value={customPair} maxLength={35}
+                  onChange={(e) => setCustomPair(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") addPair(); }} />
+                <button className="pp" type="button" disabled={!customPair.trim()} onClick={addPair}>{t("botWizard.addPair")}</button>
               </div>
               <div className="form-grid" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
                 <div className="fg">
@@ -413,6 +429,8 @@ export function BotWizardPage() {
                     <option value="15m">15m</option>
                     <option value="5m">5m</option>
                     <option value="1h">1h</option>
+                    <option value="4h">4h</option>
+                    <option value="1d">1d</option>
                   </select>
                 </div>
                 <div className="fg">
@@ -499,8 +517,8 @@ export function BotWizardPage() {
                 </div>
                 <div className="sum-row">
                   <span className="k">{t("botWizard.runMode")}</span>
-                  <span className="v" style={{ color: run === "live" ? "var(--live, #F87171)" : "#93C5FD" }}>
-                    {run === "live" ? t("botWizard.live") : t("botWizard.modeDry")}
+                  <span className="v" style={{ color: "#93C5FD" }}>
+                    {t("botWizard.modeDry")}
                   </span>
                 </div>
                 <div className="sum-row">
@@ -528,11 +546,13 @@ export function BotWizardPage() {
                   <span className="v">{`${dailyLossLimit} · ${maxDrawdownLimit} · ${maxLeverage}`}</span>
                 </div>
               </div>
-              <div className={`ack ${ack ? "on" : ""}`} onClick={() => setAck((v) => !v)}>
+              <div className={`ack ${ack ? "on" : ""}`} role="checkbox" tabIndex={0} aria-checked={ack}
+                onKeyDown={(e) => { if (e.key === " ") { e.preventDefault(); setAck(!ack); } }}
+                onClick={() => setAck((v) => !v)}>
                 <span className="ack-box" />
                 <div className="tiny" style={{ color: "var(--text-dim)", lineHeight: 1.6 }}>
                   {t("botWizard.ackPrefix")}{" "}
-                  <b style={{ color: "#93C5FD" }}>{run === "live" ? t("botWizard.live") : t("botWizard.modeDry")}</b>{" "}
+                  <b style={{ color: "#93C5FD" }}>{t("botWizard.modeDry")}</b>{" "}
                   {t("botWizard.ackSuffix")}
                 </div>
               </div>
@@ -540,7 +560,7 @@ export function BotWizardPage() {
 
             {/* footer */}
             <div className="wiz-foot">
-              <button className="btn btn-ghost" style={{ visibility: cur === 0 ? "hidden" : "visible" }} onClick={onPrev}>
+              <button className="btn btn-ghost" style={{ visibility: cur === 0 ? "hidden" : "visible" }} disabled={submitting || created} onClick={onPrev}>
                 <ArrowLeftIcon />
                 {t("botWizard.prev")}
               </button>
@@ -551,6 +571,7 @@ export function BotWizardPage() {
               <button
                 className={`btn ${!isLast || ack ? "btn-primary" : ""}`.trim()}
                 style={{ opacity: nextDisabled ? 0.5 : 1, pointerEvents: nextDisabled || submitting || created ? "none" : "auto" }}
+                disabled={nextDisabled || submitting || created}
                 onClick={onNext}
               >
                 {nextLabel}

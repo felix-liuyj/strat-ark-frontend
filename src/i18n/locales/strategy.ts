@@ -79,7 +79,6 @@ export const dict = {
     "strategy.applyTitle": "应用",
     "strategy.applyToBotQ": "到机器人？",
     "strategy.applyBody": "将把该策略（含当前参数）应用到选定的机器人，建议先在模拟盘模式验证。",
-    "strategy.applyUnavailable": "策略应用到机器人尚未接入真实接口，请在机器人配置中选择策略",
     "strategy.importSubtitle": "上传 Freqtrade 策略文件 (.py)",
     "strategy.strategyFile": "策略文件",
     "strategy.choosePy": "选择或拖拽 .py 文件…",
@@ -169,7 +168,6 @@ export const dict = {
     "strategy.applyToBotQ": "to a Bot?",
     "strategy.applyBody":
       "This applies the strategy (with its current parameters) to the selected bot. Validate in Dry-run mode first.",
-    "strategy.applyUnavailable": "Applying a strategy to a bot is not connected to a real API yet; select the strategy in bot configuration",
     "strategy.importSubtitle": "Upload a Freqtrade strategy file (.py)",
     "strategy.strategyFile": "Strategy file",
     "strategy.choosePy": "Choose or drag a .py file…",
