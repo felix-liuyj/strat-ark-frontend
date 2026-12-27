@@ -23,7 +23,7 @@ export function Seg({
   return (
     <div className={`seg ${large ? "seg-lg" : ""}`}>
       {options.map((label, i) => (
-        <button key={label} type="button" className={i === active ? "on" : ""} onClick={() => select(i)}>
+        <button key={label} type="button" aria-pressed={i === active} className={i === active ? "on" : ""} onClick={() => select(i)}>
           {label}
         </button>
       ))}

@@ -1,7 +1,7 @@
 export interface DashboardTopbar {
-  mode: "dry" | "live";
+  mode: "dry" | "live" | "mixed" | "idle";
   todayPnlLabel: string;
-  todayPnlPct: number;
+  todayPnlPct: number | null;
   totalEquity: number;
   totalEquityLabel: string;
   unreadNotifications: number;
@@ -45,7 +45,7 @@ export interface DashboardBot {
   id: string;
   name: string;
   pnlLabel: string;
-  positionsCount: number;
+  positionsCount: number | null;
   status: string;
   subtitle: string;
 }
@@ -62,6 +62,7 @@ export interface DashboardSignal {
 }
 
 export interface DashboardPosition {
+  runMode: "live" | "dry_run";
   botName: string;
   direction: string;
   entryPriceLabel: string;
@@ -73,6 +74,8 @@ export interface DashboardPosition {
 }
 
 export interface DashboardOverview {
+  equityHistory: [number, number][];
+  tradingUnavailable: boolean;
   aiSummary: DashboardAiSummary;
   bots: DashboardBot[];
   metrics: DashboardMetric[];

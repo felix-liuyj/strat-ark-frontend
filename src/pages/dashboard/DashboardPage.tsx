@@ -6,7 +6,7 @@ import { useApi } from "@/hooks/useApi";
 import { getDashboardOverview } from "@/api/dashboard";
 import { useT } from "@/i18n/i18n";
 import { Badge, type BadgeVariant } from "@/components/Badge";
-import { Seg } from "@/components/Seg";
+import { BalanceHistory } from "@/pages/dashboard/BalanceHistory";
 import type {
   DashboardBot,
   DashboardMetric,
@@ -35,6 +35,7 @@ const BOT_STATUS_KEY: Record<string, string> = {
   dry_run: "dashboard.modeDry",
   running: "status.running",
   stopped: "status.stopped",
+  unknown: "bots.unknown",
 };
 const DIR_KEY: Record<string, string> = {
   long: "signals.side.long",
@@ -50,7 +51,7 @@ const SIGNAL_SOURCE_KEY: Record<string, string> = {
 };
 const SIGNAL_STATUS_KEY: Record<string, string> = {
   approved: "status.approved",
-  executed: "status.executed",
+  executed: "signals.filterExecuted",
   expired: "status.expired",
   generated: "signals.status.generated",
   pending: "status.pending",
@@ -60,6 +61,7 @@ const SIGNAL_STATUS_KEY: Record<string, string> = {
 const METRIC_TONE_CLASS: Record<string, string> = {
   brand: "ico-brand",
   positive: "ico-green",
+  negative: "ico-amber",
   warn: "ico-amber",
   muted: "ico-blue",
 };
@@ -94,7 +96,7 @@ function statusVariant(status: string): BadgeVariant {
 }
 
 function localizedValue(value: string, t: (key: string) => string): string {
-  return value.replace(/(?:dashboard|signals|status|strategy)\.[A-Za-z0-9.]+/g, (key) => t(key));
+  return value.replace(/(?:dashboard|signals|status|strategy|bots)\.[A-Za-z0-9.]+/g, (key) => t(key));
 }
 
 /** 把 sparkline 数值序列转为 0..200 × 0..30 视口内的折线 path d。 */
@@ -114,9 +116,16 @@ function sparkPath(values: number[]): string {
 }
 
 /** 顶栏右侧：总权益 / 今日盈亏 / 模式标识 / 通知铃。 */
+const modeKey = { live: "dashboard.modeLive", dry: "dashboard.modeDry", mixed: "dashboard.mixed", idle: "dashboard.idle" };
+
+function pnlClass(label?: string) {
+  if (!label || label === "—") return "muted";
+  return label.startsWith("-") ? "neg" : "pos";
+}
+
 function TopbarRight({ topbar }: { topbar: DashboardTopbar | null }) {
   const t = useT();
-  const pnlPositive = (topbar?.todayPnlPct ?? 0) >= 0;
+  const live = topbar?.mode === "live" || topbar?.mode === "mixed";
   return (
     <>
       <div className="tb-stat">
@@ -125,11 +134,11 @@ function TopbarRight({ topbar }: { topbar: DashboardTopbar | null }) {
       </div>
       <div className="tb-stat">
         <span className="k">{t("dashboard.todayPnl")}</span>
-        <span className={`v ${pnlPositive ? "pos" : "neg"}`}>{topbar?.todayPnlLabel ?? "—"}</span>
+        <span className={`v ${pnlClass(topbar?.todayPnlLabel)}`}>{topbar?.todayPnlLabel ?? "—"}</span>
       </div>
-      <span className={`mode-pill ${topbar?.mode === "live" ? "mode-live" : "mode-dry"}`}>
+      <span className={`mode-pill dashboard-mode ${live ? "mode-live" : "mode-dry"}`}>
         <span className="dot" />
-        {t(topbar?.mode === "live" ? "dashboard.modeLive" : "dashboard.modeDry")}
+        {topbar ? t(modeKey[topbar.mode]) : "—"}
       </span>
       <Link className="icon-btn" aria-label={t("a11y.notifications")} to="/notifications">
         {(topbar?.unreadNotifications ?? 0) > 0 && <span className="ping" />}
@@ -180,7 +189,7 @@ function MetricIcon({ kind }: { kind: MetricIconKind }) {
 function MetricCard({ metric, index }: { metric: DashboardMetric; index: number }) {
   const t = useT();
   const tone = METRIC_TONE_CLASS[metric.tone] ?? "ico-brand";
-  const positive = metric.tone === "positive" || metric.tone === "brand";
+  const color = metric.tone === "negative" ? "neg" : metric.tone === "positive" ? "pos" : "";
   return (
     <div className="panel metric" data-rise data-order={index < 2 ? 1 : 2}>
       <div className="m-k">
@@ -189,13 +198,13 @@ function MetricCard({ metric, index }: { metric: DashboardMetric; index: number 
         </span>
         {t(metric.labelKey)}
       </div>
-      <div className={`m-v ${positive ? "pos" : ""}`}>{metric.valueLabel}</div>
+      <div className={`m-v ${color}`}>{metric.valueLabel}</div>
       <div className="m-d">
-        <span className={positive ? "pos" : "muted"}>{localizedValue(metric.changeLabel, t)}</span>
+        <span className="muted">{localizedValue(metric.changeLabel, t)}{metric.key === "todayPnl" && " · UTC"}</span>
       </div>
-      <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
+      {metric.sparkline.length > 1 && <svg className="spark" viewBox="0 0 200 30" preserveAspectRatio="none">
         <path d={sparkPath(metric.sparkline)} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
-      </svg>
+      </svg>}
     </div>
   );
 }
@@ -203,7 +212,7 @@ function MetricCard({ metric, index }: { metric: DashboardMetric; index: number 
 function BotRow({ bot, index }: { bot: DashboardBot; index: number }) {
   const t = useT();
   return (
-    <div className="bot-row">
+    <Link className="bot-row" to={`/bot-detail?id=${bot.id}`}>
       <div className="bot-ico">
         <BotIcon kind={botIconKind(bot.icon, index)} />
       </div>
@@ -216,13 +225,13 @@ function BotRow({ bot, index }: { bot: DashboardBot; index: number }) {
           {t(BOT_STATUS_KEY[bot.status] ?? bot.status)}
         </Badge>
       </span>
-      <div className="bot-num" style={{ marginLeft: 14 }}>
-        <div className="bp pos">{bot.pnlLabel}</div>
+      <div className="bot-num">
+        <div className={`bp ${pnlClass(bot.pnlLabel)}`}>{bot.pnlLabel}</div>
         <div className="tiny muted">
-          {bot.positionsCount} {t("dashboard.positionsUnit")}
+          {bot.positionsCount ?? "—"} {t("dashboard.positionsUnit")}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -253,9 +262,9 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
   const t = useT();
   return (
     <>
-      {/* ---- 风险状态优先（risk-first 原则） ---- */}
+      {data.tradingUnavailable && <p className="panel panel-pad neg" style={{ marginBottom: 16 }} role="alert">{t("dashboard.tradingUnavailable")}</p>}
       <div
-        className="panel panel-pad risk-banner"
+        className="panel panel-pad risk-banner" data-risk={data.risk.status}
         data-rise
         data-order={0}
         style={{
@@ -263,8 +272,7 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
           alignItems: "center",
           gap: 22,
           marginBottom: 18,
-          borderColor: "rgba(34,197,94,.28)",
-          background: "linear-gradient(180deg,rgba(34,197,94,.06),rgba(var(--tint),.6))",
+
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
@@ -273,15 +281,15 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
               width: 46,
               height: 46,
               borderRadius: 13,
-              background: "rgba(34,197,94,.14)",
+              background: "var(--line)",
               display: "grid",
               placeItems: "center",
-              color: "var(--success)",
+              color: data.risk.status === "healthy" ? "var(--success)" : "var(--warn)",
             }}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
               <path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" />
-              <path d="M9 12l2 2 4-4" />
+              <path d={data.risk.status === "healthy" ? "M9 12l2 2 4-4" : "M12 7v6m0 3v1"} />
             </svg>
           </div>
           <div>
@@ -290,16 +298,13 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
             </div>
             <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>
               {t(data.risk.headlineKey)}{" "}
-              <span className="badge badge-run" style={{ marginLeft: 8 }}>
-                <span className="dot" />
-                {t(data.risk.statusKey)}
-              </span>
+              <Link className="mini-btn" to="/risk">{t("dashboard.riskCheck")}</Link>
             </div>
           </div>
         </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 30 }}>
+        <div className="dashboard-limits">
           {data.risk.limits.map((limit) => (
-            <div key={limit.key}>
+            <div key={limit.key} className={limit.safe ? "" : "neg"}>
               <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{t(limit.labelKey)}</div>
               <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
                 {limit.currentLabel} <span className="muted">/ {limit.limitLabel}</span>
@@ -316,24 +321,16 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
         ))}
       </div>
 
-      {/* ---- 主网格：权益曲线（overview 不含权益序列，诚实空态）+ AI 概要 ---- */}
-      <div className="grid" style={{ gridTemplateColumns: "1.7fr 1fr", marginBottom: 18 }}>
-        <div className="panel card" data-rise data-order={3}>
-          <div className="card-head">
-            <h3>{t("dashboard.equityCurve")}</h3>
-            <Seg options={["1D", "7D", "30D", "90D", "1Y"]} defaultIndex={2} />
-          </div>
-          <div className="tiny muted" style={{ height: 230, display: "grid", placeItems: "center" }}>
-            {t("common.empty")}
-          </div>
-        </div>
+      <div className="grid dashboard-summary">
+        <BalanceHistory history={data.equityHistory ?? []} />
 
         {/* AI 市场概要 */}
         <div className="panel card" data-rise data-order={3}>
           <div className="card-head">
             <h3>{t("dashboard.aiMarketSummary")}</h3>
-            <Badge variant="dry">{data.aiSummary.updatedLabel}</Badge>
+            {data.aiSummary.updatedLabel && <Badge variant="dry">{data.aiSummary.updatedLabel}</Badge>}
           </div>
+          {data.aiSummary.summary ? <>
           <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "6px 0 16px", borderBottom: "1px solid var(--line)" }}>
             <div style={{ position: "relative", width: 62, height: 62, display: "grid", placeItems: "center", flex: "none" }}>
               <svg viewBox="0 0 60 60" width="62" height="62">
@@ -368,6 +365,7 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
               <span className="k">{symbol}</span>
             </div>
           ))}
+          </> : <p className="tiny muted">{t("dashboard.noReport")}</p>}
           <Link className="btn btn-ghost btn-sm" to="/ai-research" style={{ width: "100%", marginTop: 14 }}>
             {t("dashboard.openAiRoom")}
             <ArrowRightIcon />
@@ -376,7 +374,7 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
       </div>
 
       {/* ---- 底部：机器人 + 信号 ---- */}
-      <div className="grid" style={{ gridTemplateColumns: "1fr 1.3fr", marginBottom: 18 }}>
+      <div className="grid dashboard-latest">
         <div className="panel card" data-rise data-order={4}>
           <div className="card-head">
             <h3>{t("dashboard.activeBots")}</h3>
@@ -430,7 +428,7 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
         <div className="card-head">
           <h3>{t("dashboard.openPositions")}</h3>
           <span className="tiny muted">
-            {data.positions.length} {t("dashboard.positionsUnit")}
+            {data.tradingUnavailable ? "—" : data.positions.length} {t("dashboard.positionsUnit")}
           </span>
         </div>
         <table className="tbl">
@@ -450,18 +448,18 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
             {data.positions.length > 0 ? (
               data.positions.map((position, index) => (
                 <tr className="row-hover" key={`${position.symbol}-${index}`}>
-                  <td className="sym">{position.symbol}</td>
+                  <td className="sym">{position.symbol}<div className="tiny muted">{t(position.runMode === "live" ? "dashboard.modeLive" : "dashboard.modeDry")}</div></td>
                   <td className={directionClass(position.direction)}>{t(DIR_KEY[position.direction] ?? position.direction)}</td>
                   <td className="mono">{position.entryPriceLabel}</td>
                   <td className="mono">{position.markPriceLabel}</td>
                   <td className="mono">{position.sizeLabel}</td>
                   <td className="mono">{position.valueLabel}</td>
-                  <td className="mono pos">{position.pnlLabel}</td>
+                  <td className={`mono ${pnlClass(position.pnlLabel)}`}>{position.pnlLabel}</td>
                   <td className="tiny muted">{position.botName}</td>
                 </tr>
               ))
             ) : (
-              <tr><td className="tiny muted" colSpan={8}>{t("common.empty")}</td></tr>
+              <tr><td className="tiny muted" colSpan={8}>{t(data.tradingUnavailable ? "dashboard.tradingUnavailable" : "common.empty")}</td></tr>
             )}
           </tbody>
         </table>
@@ -473,9 +471,7 @@ function DashboardBody({ data }: { data: DashboardOverview }) {
           <path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
         </svg>
         <p className="risk-note">
-          {t("dashboard.riskNotePrefix")}
-          <b style={{ color: "#93C5FD" }}>{t("dashboard.modeDry")}</b>
-          {t("dashboard.riskNoteSuffix")}
+          <b>{t(modeKey[data.topbar.mode])}</b> · {t("dashboard.riskNote")}
         </p>
       </div>
     </>
@@ -497,16 +493,21 @@ export function DashboardPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
-  const { data, loading, error } = useApi<DashboardOverview>(() => getDashboardOverview(), []);
+  const { data, loading, error, refetch } = useApi<DashboardOverview>(() => getDashboardOverview(), []);
   const subtitle = useMemo(() => `${t("dashboard.subtitle")} · ${formatNowLabel()}`, [t]);
 
   return (
     <>
       <Topbar title={t("dashboard.title")} subtitle={subtitle} right={<TopbarRight topbar={data?.topbar ?? null} />} />
       <div className="content pg-dashboard" ref={contentRef}>
-        {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
-        {error && !loading && <div className="panel panel-pad neg">{error}</div>}
-        {data && !loading && <DashboardBody data={data} />}
+        <div className="dashboard-refresh">
+          {error && <span role="alert" className="neg">{t("dashboard.failed")}</span>}
+          <button type="button" className="mini-btn" disabled={loading} onClick={refetch}>
+            {t(loading ? "common.loading" : "dashboard.refresh")}
+          </button>
+        </div>
+        {loading && !data && <div className="panel panel-pad">{t("common.loading")}</div>}
+        {data && <DashboardBody data={data} />}
       </div>
     </>
   );

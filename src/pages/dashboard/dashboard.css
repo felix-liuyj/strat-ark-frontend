@@ -5,3 +5,42 @@
 .pg-dashboard .ico-blue { background: rgba(59, 130, 246, 0.12); color: var(--blue-soft); }
 .pg-dashboard .ico-green { background: rgba(34, 197, 94, 0.12); color: var(--success); }
 .pg-dashboard .ico-amber { background: rgba(245, 158, 11, 0.12); color: var(--warn); }
+
+.mode-pill.mode-live { color:var(--warn); border:1px solid currentColor; }
+.mode-live .dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.dashboard-refresh { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-bottom:12px; }
+.dashboard-refresh button { min-width:88px; min-height:36px; }
+.pg-dashboard .risk-banner { flex-wrap:wrap; }
+.pg-dashboard .risk-banner[data-risk="degraded"] { border-color:var(--warn); }
+.dashboard-limits { margin-left:auto; display:flex; flex-wrap:wrap; gap:20px; }
+.dashboard-summary, .dashboard-latest { margin-bottom:18px; }
+.dashboard-summary { grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); }
+.dashboard-latest { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); }
+.pg-dashboard .panel { min-width:0; overflow-wrap:anywhere; }
+.pg-dashboard .card:has(.tbl) { overflow-x:auto; }
+.pg-dashboard .tbl { white-space:nowrap; }
+.pg-dashboard .card-head { flex-wrap:wrap; gap:10px; }
+.pg-dashboard .metric .m-v { font-size:clamp(17px,1.45vw,25px); }
+.pg-dashboard .spark { width:100%; color:var(--brand); }
+.pg-dashboard .bot-row { color:inherit; text-decoration:none; }
+.balance-empty { display:grid; justify-items:center; align-content:center; gap:18px; min-height:220px; }
+.balance-chart svg { width:100%; height:158px; display:block; margin:8px 0; }
+.balance-chart .tiny { display:flex; justify-content:space-between; gap:12px; }
+.balance-chart input { width:100%; accent-color:var(--brand); height:32px; cursor:pointer; }
+.balance-chart output { font-size:13px; }
+@media (max-width:1180px) {
+  .dashboard-summary, .dashboard-latest { grid-template-columns:minmax(0,1fr); }
+  .dashboard-limits { margin-left:0; }
+}
+@media (max-width:600px) {
+  .pg-dashboard .metric { padding:12px; }
+  .pg-dashboard .metric .m-v { font-size:16px; }
+  .topbar:has(.dashboard-mode) > div:has(> .tb-title) { flex:1 1 60px; }
+  .pg-dashboard .bot-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; }
+  .pg-dashboard .bot-row .bot-num { grid-column:2 / -1; display:flex; gap:12px; align-items:center; margin-left:0; }
+  .pg-dashboard .dashboard-limits { display:grid; grid-template-columns:1fr 1fr; width:100%; }
+  .pg-dashboard .risk-banner a { display:inline-flex; align-items:center; min-height:36px; }
+  .pg-dashboard .card:has(.tbl) { scrollbar-width:thin; }
+  .pg-dashboard .metric .m-k { flex-wrap:wrap; }
+  .pg-dashboard .seg button, .dashboard-refresh button { min-height:40px; }
+}
