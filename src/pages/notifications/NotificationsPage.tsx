@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
-import { useApi } from "@/hooks/useApi";
+import { useApi, type AsyncState } from "@/hooks/useApi";
 import { useUI } from "@/ui/UIProvider";
 import { useT } from "@/i18n/i18n";
 import {
@@ -69,7 +69,7 @@ function notifTime(createdAt: string): string {
 }
 
 /** 单条通知。未读时点击整卡标记已读。 */
-function NotifCard({ item, onRead }: { item: NotificationItem; onRead: (item: NotificationItem) => void }) {
+function NotifCard({ item, onRead, disabled }: { disabled: boolean; item: NotificationItem; onRead: (item: NotificationItem) => void }) {
   const ic = NOTIF_ICONS[item.notifType];
   const t = useT();
   const unread = !item.isRead;
@@ -78,7 +78,15 @@ function NotifCard({ item, onRead }: { item: NotificationItem; onRead: (item: No
       className={`nt ${unread ? "unread" : ""}`.trim()}
       role={unread ? "button" : undefined}
       style={unread ? { cursor: "pointer" } : undefined}
-      onClick={unread ? () => onRead(item) : undefined}
+      tabIndex={unread ? 0 : undefined}
+      aria-disabled={unread && disabled}
+      onKeyDown={(event) => {
+        if (unread && !disabled && ["Enter", " "].includes(event.key)) {
+          event.preventDefault();
+          onRead(item);
+        }
+      }}
+      onClick={unread && !disabled ? () => onRead(item) : undefined}
       title={unread ? t("notif.markReadHint") : undefined}
     >
       <span className="nt-ic" style={{ background: ic.bg, color: ic.color }}>
@@ -95,57 +103,49 @@ function NotifCard({ item, onRead }: { item: NotificationItem; onRead: (item: No
   );
 }
 
-/** 通知流（左栏）：类型筛选 + 仅未读切换，接 query 参数；点击未读标记已读。 */
-function NotifFeed({ unreadOnly, setUnreadOnly }: { unreadOnly: boolean; setUnreadOnly: (next: boolean) => void }) {
-  const ui = useUI();
+/** 角标与筛选共用同一份通知快照。 */
+function NotifFeed({ state, markOne, disabled }: {
+  state: AsyncState<NotificationList>;
+  markOne: (item: NotificationItem) => void;
+  disabled: boolean;
+}) {
   const t = useT();
   const [notifType, setNotifType] = useState<NotificationType | null>(null);
-  const state = useApi<NotificationList>(() => listNotifications(notifType ?? undefined, unreadOnly), [notifType, unreadOnly]);
-
-  const markOne = async (item: NotificationItem) => {
-    try {
-      await markNotificationRead(item.id);
-      state.refetch();
-    } catch (err) {
-      ui.toast(err instanceof Error ? err.message : String(err), "danger");
-    }
-  };
-
-  const items = state.data?.items ?? [];
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const items = (state.data?.items ?? []).filter((item) =>
+    (!notifType || item.notifType === notifType) && (!unreadOnly || !item.isRead));
 
   return (
     <div data-rise data-order={1}>
       <div className="toolbar">
         <div className="chips">
           {NOTIF_TYPE_FILTERS.map((f) => (
-            <span
+            <button
               key={f.label}
               className={`chip ${notifType === f.value ? "on" : ""}`}
-              role="button"
+              aria-pressed={notifType === f.value}
               onClick={() => setNotifType(f.value)}
             >
               {t(f.label)}
-            </span>
+            </button>
           ))}
-          <span
+          <button
             className={`chip ${unreadOnly ? "on" : ""}`}
-            role="button"
             aria-pressed={unreadOnly}
             onClick={() => setUnreadOnly(!unreadOnly)}
           >
             {t("notif.filterUnread")}
-          </span>
+          </button>
         </div>
       </div>
       <div>
-        {state.loading && <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.loading")}</div>}
-        {state.error && !state.loading && <div className="tiny neg" style={{ padding: "12px 0" }}>{state.error}</div>}
+        {state.loading && !state.data && <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.loading")}</div>}
+        {state.error && !state.loading && <div className="tiny neg" style={{ padding: "12px 0" }}>{state.error} <button className="btn btn-sm" onClick={state.refetch}>{t("risk.retry")}</button></div>}
         {!state.loading && !state.error && items.length === 0 && (
           <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.empty")}</div>
         )}
-        {!state.loading &&
-          !state.error &&
-          items.map((it) => <NotifCard key={it.id} item={it} onRead={markOne} />)}
+        {!state.error &&
+          items.map((it) => <NotifCard key={it.id} item={it} onRead={markOne} disabled={disabled} />)}
       </div>
     </div>
   );
@@ -158,6 +158,7 @@ const cellKey = (eventKey: string, kind: ChannelKind): CellKey => `${eventKey}::
 function EventMatrix() {
   const ui = useUI();
   const t = useT();
+  const [saving, setSaving] = useState<string | null>(null);
   const state = useApi<NotificationSubscription[]>(() => getNotificationSubscriptions(), []);
 
   // 后端订阅记录为「覆盖项」：命中则用其 isEnabled，否则回退事件默认渠道集合。
@@ -175,11 +176,15 @@ function EventMatrix() {
 
   /** 切换单格：批量保存该格后重拉矩阵（未读 / 订阅状态以后端为准）。 */
   const toggleCell = async (eventKey: string, kind: ChannelKind, next: boolean) => {
+    if (saving) return;
+    setSaving(cellKey(eventKey, kind));
     try {
       await updateNotificationSubscriptions({ items: [{ eventKey, channelKind: kind, isEnabled: next }] });
-      state.refetch();
     } catch (err) {
-      ui.toast(err instanceof Error ? err.message : String(err), "danger");
+      ui.toast(err instanceof Error ? err.message : t("notif.channelSaveFailed"), "danger");
+    } finally {
+      setSaving(null);
+      state.refetch();
     }
   };
 
@@ -189,10 +194,10 @@ function EventMatrix() {
         <h3>{t("notif.events")}</h3>
         <span className="tiny muted">{t("notif.eventsHint")}</span>
       </div>
-      {state.loading && <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.loading")}</div>}
-      {state.error && !state.loading && <div className="tiny neg" style={{ padding: "12px 0" }}>{state.error}</div>}
-      {!state.loading && !state.error && (
-        <div className="ev-matrix">
+      {state.loading && !state.data && <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.loading")}</div>}
+      {state.error && !state.loading && <div className="tiny neg" style={{ padding: "12px 0" }}>{state.error} <button className="btn btn-sm" onClick={state.refetch}>{t("risk.retry")}</button></div>}
+      {state.data && !state.error && (
+        <div className="ev-matrix" aria-busy={state.loading || !!saving}>
           <div className="ev-mrow" aria-hidden="true">
             <span className="ev-name" />
             <div className="ev-cells">
@@ -215,6 +220,8 @@ function EventMatrix() {
                         type="button"
                         className={`ev-dotbtn ${on ? "on" : ""}`.trim()}
                         role="switch"
+                        disabled={!!saving || state.loading || ch.kind === "sms" || ch.kind === "apppush"}
+                        aria-busy={saving === cellKey(ev.eventKey, ch.kind)}
                         aria-checked={on}
                         aria-label={`${t(ev.label)} · ${t(ch.label)}`}
                         title={`${t(ev.label)} · ${t(ch.label)}`}
@@ -240,31 +247,30 @@ export function NotificationsPage() {
   const ui = useUI();
   const t = useT();
 
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  // 未读角标与「全部已读」按钮依赖总未读数，故顶栏单独取一次 NotificationList。
-  const headState = useApi<NotificationList>(() => listNotifications(undefined, false), []);
-  const unreadCount = headState.data?.unreadCount ?? 0;
+  const feed = useApi<NotificationList>(() => listNotifications(), []);
+  const [pending, setPending] = useState(false);
+  const unread = feed.data?.unreadCount ?? 0;
+  const disabled = pending || feed.loading || !!feed.error;
 
-  /** 全部标记已读：无未读则提示，否则调接口后重拉顶栏角标。 */
-  const markAllRead = async () => {
-    if (unreadCount === 0) {
-      ui.toast(t("notif.noUnreadToast"), "ok");
-      return;
-    }
-    const n = unreadCount;
+  const markRead = async (item?: NotificationItem) => {
+    if (disabled || unread === 0) return;
+    setPending(true);
     try {
-      await markAllNotificationsRead();
-      headState.refetch();
-      ui.toast(`${t("notif.markedToast")} · ${n}`, "ok");
+      if (item) await markNotificationRead(item.id);
+      else {
+        const updated = await markAllNotificationsRead();
+        ui.toast(updated ? `${t("notif.markedToast")} · ${updated}` : t("notif.noUnreadToast"), "ok");
+      }
     } catch (err) {
-      ui.toast(err instanceof Error ? err.message : String(err), "danger");
+      ui.toast(err instanceof Error ? err.message : t("risk.retry"), "danger");
+    } finally {
+      setPending(false);
+      feed.refetch();
     }
   };
 
-  const subtitle =
-    unreadCount > 0
-      ? `${t("notif.subtitlePrefix")} · ${unreadCount} ${t("notif.unreadSuffix")}`
-      : `${t("notif.subtitlePrefix")} · ${t("notif.allRead")}`;
+  const count = unread > 0 ? `${unread} ${t("notif.unreadSuffix")}` : t("notif.allRead");
+  const subtitle = !feed.data || feed.error ? t("notif.subtitlePrefix") : `${t("notif.subtitlePrefix")} · ${count}`;
 
   return (
     <>
@@ -272,19 +278,19 @@ export function NotificationsPage() {
         title={t("notif.title")}
         subtitle={subtitle}
         right={
-          <button className="btn btn-ghost btn-sm" onClick={() => void markAllRead()}>
-            {t("common.markAllRead")}
+          <button className="btn btn-ghost btn-sm" disabled={disabled || !unread} aria-busy={pending} onClick={() => void markRead()}>
+            {t(pending ? "common.loading" : "common.markAllRead")}
           </button>
         }
       />
       <div className="content pg-notifications" ref={contentRef}>
-        <div className="grid nt-layout" style={{ gridTemplateColumns: "1.55fr 1fr" }}>
+        <div className="grid nt-layout">
           {/* feed */}
-          <NotifFeed unreadOnly={unreadOnly} setUnreadOnly={setUnreadOnly} />
+          <NotifFeed state={feed} markOne={markRead} disabled={disabled} />
 
           {/* channels + events */}
           <div data-rise data-order={2}>
-            <ChannelsCard />
+            <ChannelsCard onTest={feed.refetch} />
             <EventMatrix />
           </div>
         </div>

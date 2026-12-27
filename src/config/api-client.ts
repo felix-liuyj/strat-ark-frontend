@@ -135,6 +135,11 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
   const result = await parseJson<T>(response);
   checkScope();
+  if (withAuth && options.method === "POST" && result && typeof result === "object" &&
+      "code" in result && result.code === "0000" &&
+      /^\/(?:notifications\/.*|notification-channels\/\d+\/test|signals(?:\/.*)?|bots\/\d+\/(?:start|stop|restart)|backtests|ai\/market-analysis)$/.test(path)) {
+    window.dispatchEvent(new Event("stratark:navigation-changed"));
+  }
   return result;
 }
 

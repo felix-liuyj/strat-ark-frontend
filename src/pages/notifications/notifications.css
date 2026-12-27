@@ -31,3 +31,13 @@
 .pg-notifications .ev-dotbtn.on svg { width:12px; height:12px; }
 .pg-notifications .ev-dotbtn:disabled { opacity:.5; cursor:default; }
 @media (max-width:980px){ .pg-notifications .nt-layout{ grid-template-columns:1fr !important; } }
+
+.pg-notifications .nt-layout { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+.pg-notifications .nt-layout > div, .pg-notifications .nt > div { min-width: 0; overflow-wrap: anywhere; }
+.pg-notifications .ev-matrix { overflow-x: auto; }
+.pg-notifications .ev-mrow { min-width: max-content; }
+.pg-notifications .ev-dotbtn { width: 27px; height: 27px; }
+.pg-notifications .toolbar, .pg-notifications .chips { flex-wrap: wrap; }
+.pg-notifications .ch .ch-set { opacity: 1; pointer-events: auto; transform: none; }
+.pg-notifications .ch .ch-set:disabled { opacity: .45; }
+.pg-notifications .nt[aria-disabled=true] { cursor: wait !important; }

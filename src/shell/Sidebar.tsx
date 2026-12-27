@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { getNavigationCounts } from "@/api/navigation";
 import { useApi } from "@/hooks/useApi";
@@ -27,7 +28,11 @@ function badgeText(item: NavItem, counts: NavigationCounts | null): string | nul
 export function Sidebar({ mobileOpen, onToggleCollapse }: { mobileOpen: boolean; onToggleCollapse: () => void }) {
   const { pathname } = useLocation();
   const { isAdmin } = useAuth();
-  const { data: counts } = useApi<NavigationCounts>(getNavigationCounts, []);
+  const { data: counts, refetch } = useApi<NavigationCounts>(getNavigationCounts, []);
+  useEffect(() => {
+    window.addEventListener("stratark:navigation-changed", refetch);
+    return () => window.removeEventListener("stratark:navigation-changed", refetch);
+  }, [refetch]);
   const t = useT();
   // 按角色过滤：adminOnly 项（引擎管理 / 审计日志）仅管理员可见
   const groups = NAV_GROUPS.map((g) => ({

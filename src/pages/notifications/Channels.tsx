@@ -13,31 +13,6 @@ import { CHANNELS, type ChannelRow } from "@/pages/notifications/data";
 import { useUI } from "@/ui/UIProvider";
 import type { ChannelKind, NotificationChannel } from "@/types/notifications";
 
-const STORE_PREFIX = "stratark:notification-channels";
-
-/** 渠道 config 中的敏感密钥，禁止落地 localStorage（对齐敏感信息不入本地存储的约定）。 */
-const SENSITIVE_CONFIG_KEYS = [
-  "botToken",
-  "secret",
-  "apiKey",
-  "password",
-  "token",
-  "restApiToken",
-  "url",
-  "webhookUrl",
-  "deviceToken",
-];
-
-/** 剔除 config 中的敏感密钥，仅保留展示型配置用于本地缓存。 */
-function sanitizeConfig(config: Record<string, unknown>): Record<string, unknown> {
-  const safe: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(config)) {
-    if (SENSITIVE_CONFIG_KEYS.includes(key)) continue;
-    safe[key] = value;
-  }
-  return safe;
-}
-
 function SettingsIcon({ size = 16 }: { size?: number }) {
   return (
     <svg className="icon" width={size} height={size} viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
@@ -78,26 +53,6 @@ function defaultChannel(row: ChannelRow): NotificationChannel {
 function normalizeChannels(items: NotificationChannel[]): NotificationChannel[] {
   const byKind = new Map(items.map((item) => [item.channelKind, item]));
   return CHANNELS.map((row) => ({ ...defaultChannel(row), ...byKind.get(row.kind) }));
-}
-
-function readStoredChannels(userId: string): NotificationChannel[] {
-  try {
-    const raw = localStorage.getItem(`${STORE_PREFIX}:${userId}`);
-    if (raw) return normalizeChannels(JSON.parse(raw) as NotificationChannel[]);
-  } catch {
-    /* ignore */
-  }
-  return CHANNELS.map(defaultChannel);
-}
-
-function writeStoredChannels(userId: string, channels: NotificationChannel[]): void {
-  try {
-    // 落地前剔除敏感密钥，避免明文 token/secret 残留 localStorage。
-    const safe = channels.map((channel) => ({ ...channel, config: sanitizeConfig(channel.config) }));
-    localStorage.setItem(`${STORE_PREFIX}:${userId}`, JSON.stringify(safe));
-  } catch {
-    /* ignore */
-  }
 }
 
 function textConfig(config: Record<string, unknown>, key: string): string {
@@ -348,18 +303,22 @@ function WebhookConfig({ config, setValue }: { config: Record<string, unknown>; 
   );
 }
 
-export function ChannelsCard() {
+export function ChannelsCard({ onTest }: { onTest: () => void }) {
   const { user } = useAuth();
   const ui = useUI();
   const t = useT();
   const userId = user?.id ?? "";
-  const [channels, setChannels] = useState<NotificationChannel[]>(() => readStoredChannels(userId));
+  const [channels, setChannels] = useState<NotificationChannel[]>([]);
   const [syncError, setSyncError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [tick, setTick] = useState(0);
+  const [pending, setPending] = useState(new Set<ChannelKind>());
   const savingKinds = useRef(new Set<ChannelKind>());
 
   useEffect(() => {
     let canceled = false;
-    setChannels(readStoredChannels(userId));
+    setLoading(true);
+    setChannels([]);
     listNotificationChannels()
       .then((remote) => {
         if (!canceled) {
@@ -369,13 +328,11 @@ export function ChannelsCard() {
       })
       .catch(() => {
         if (!canceled) setSyncError(true);
-      });
+      }).finally(() => { if (!canceled) setLoading(false); });
     return () => {
       canceled = true;
     };
-  }, [userId]);
-
-  useEffect(() => writeStoredChannels(userId, channels), [channels, userId]);
+  }, [userId, tick]);
 
   const channelMap = useMemo(() => new Map(channels.map((channel) => [channel.channelKind, channel])), [channels]);
 
@@ -386,9 +343,11 @@ export function ChannelsCard() {
   const persistChannel = async (channel: NotificationChannel): Promise<boolean> => {
     if (savingKinds.current.has(channel.channelKind)) return false;
     savingKinds.current.add(channel.channelKind);
+    setPending(new Set(savingKinds.current));
     try {
       const saved = channel.id
         ? await updateNotificationChannel(channel.id, {
+            version: channel.version,
             config: channel.config,
             isEnabled: channel.isEnabled,
             subtitle: channel.subtitle,
@@ -403,17 +362,19 @@ export function ChannelsCard() {
       replaceChannel(saved);
       setSyncError(false);
       return true;
-    } catch {
+    } catch (err) {
       setSyncError(true);
-      ui.toast(t("notif.channelSaveFailed"), "danger");
+      ui.toast(err instanceof Error ? err.message : t("notif.channelSaveFailed"), "danger");
       return false;
     } finally {
       savingKinds.current.delete(channel.channelKind);
+      setPending(new Set(savingKinds.current));
     }
   };
 
   const openConfig = (channel: NotificationChannel) => {
-    let draft = channel.config;
+    const initial = { ...defaultConfig(channel.channelKind), ...channel.config };
+    let draft = initial;
     const label = channelLabel(channel, t);
     ui.modal({
       title: `${label} · ${t("notif.channelConfig")}`,
@@ -425,28 +386,29 @@ export function ChannelsCard() {
         { label: t("common.cancel") },
         {
           label: t("notif.sendTest"),
-          onClick: () => {
-            if (!channel.id) {
+          onClick: async () => {
+            if (!channel.id || !channel.version || JSON.stringify(draft) !== JSON.stringify(initial)) {
               ui.toast(t("notif.saveBeforeTest"), "warn");
               return false;
             }
-            void sendNotificationChannelTest(channel.id)
-              .then((result) => ui.toast(result.message, result.ok ? "ok" : "danger"))
-              .catch(() => ui.toast(t("notif.channelTestFailed"), "danger"));
+            try {
+              const result = await sendNotificationChannelTest(channel.id, channel.version);
+              ui.toast(result.message, result.ok ? "ok" : "danger");
+              if (result.ok && channel.channelKind === "web") onTest();
+            } catch {
+              ui.toast(t("notif.channelTestFailed"), "danger");
+            }
             return false;
           },
         },
         {
           label: t("notif.saveChannel"),
           primary: true,
-          onClick: () => {
+          onClick: async () => {
             const subtitle = deriveSubtitle(channel.channelKind, draft, channel.subtitle);
-            void persistChannel({ ...channel, config: draft, subtitle }).then((saved) => {
-              if (!saved) return;
-              ui.toast(`${label} · ${t("notif.configSavedToast")}`, "ok");
-              ui.close();
-            });
-            return false;
+            const saved = await persistChannel({ ...channel, config: draft, subtitle });
+            if (saved) ui.toast(`${label} · ${t("notif.configSavedToast")}`, "ok");
+            return saved;
           },
         },
       ],
@@ -460,25 +422,32 @@ export function ChannelsCard() {
       </div>
       {syncError && (
         <div className="tiny neg" role="status" style={{ padding: "0 20px 12px" }}>
-          {t("notif.channelsUnavailable")}
+          {t("notif.channelsUnavailable")} <button className="btn btn-sm" onClick={() => setTick((v) => v + 1)}>{t("risk.retry")}</button>
         </div>
       )}
-      {CHANNELS.map((row) => {
+      {loading && <div className="muted">{t("common.loading")}</div>}
+      {!loading && CHANNELS.map((row) => {
+        const offline = row.kind === "sms" || row.kind === "apppush";
+        const disabled = offline || syncError || pending.has(row.kind);
         const channel = channelMap.get(row.kind) ?? defaultChannel(row);
         const label = channelLabel(channel, t);
         return (
-          <div className="ch" key={row.kind}>
+          <div className="ch" aria-busy={pending.has(row.kind)} key={row.kind}>
             <span className="ch-ic">{CHANNEL_ICON[row.kind]}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="ch-n">{label}</div>
-              <div className="ch-s">{renderSubtitle(channel.subtitle, t)}</div>
+              <div className="ch-s">{offline ? t("notif.noGateway") : pending.has(row.kind) ? t("common.loading") : renderSubtitle(channel.subtitle, t)}</div>
             </div>
-            <button className="ch-set" onClick={() => openConfig(channel)} aria-label={`${label} ${t("notif.channelConfig")}`} title={t("notif.channelConfig")}>
+            <button disabled={disabled} className="ch-set" onClick={() => openConfig(channel)} aria-label={`${label} ${t("notif.channelConfig")}`} title={t("notif.channelConfig")}>
               <SettingsIcon />
             </button>
             <Switch
+              disabled={disabled && !(offline && channel.isEnabled && !syncError && !pending.has(row.kind))}
               checked={channel.isEnabled}
-              onChange={(isEnabled) => void persistChannel({ ...channel, isEnabled })}
+              onChange={(isEnabled) => {
+                if (isEnabled && !channel.id && row.kind !== "web") openConfig({ ...channel, isEnabled });
+                else void persistChannel({ ...channel, isEnabled });
+              }}
               aria-label={label}
             />
           </div>

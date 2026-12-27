@@ -25,8 +25,10 @@ export async function markNotificationRead(notificationId: number): Promise<Noti
   return unwrap(await apiClient.post<ApiResponse<NotificationItem>>(`/notifications/${notificationId}/read`));
 }
 
-export async function markAllNotificationsRead(): Promise<void> {
-  expectOk(await apiClient.post<ApiResponse<unknown>>("/notifications/read-all"));
+export async function markAllNotificationsRead(): Promise<number> {
+  const response = await apiClient.post<ApiResponse<{ updated: number }>>("/notifications/read-all");
+  expectOk(response);
+  return response.data?.updated ?? 0;
 }
 
 export async function listNotificationChannels(): Promise<NotificationChannel[]> {
@@ -45,8 +47,8 @@ export async function deleteNotificationChannel(channelId: number): Promise<void
   expectOk(await apiClient.delete<ApiResponse<unknown>>(`/notification-channels/${channelId}`));
 }
 
-export async function sendNotificationChannelTest(channelId: number): Promise<NotificationTestResult> {
-  return unwrap(await apiClient.post<ApiResponse<NotificationTestResult>>(`/notification-channels/${channelId}/test`));
+export async function sendNotificationChannelTest(channelId: number, version: string): Promise<NotificationTestResult> {
+  return unwrap(await apiClient.post<ApiResponse<NotificationTestResult>>(`/notification-channels/${channelId}/test`, { version }));
 }
 
 export async function getNotificationSubscriptions(): Promise<NotificationSubscription[]> {
