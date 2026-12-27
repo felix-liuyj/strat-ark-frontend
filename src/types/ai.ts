@@ -49,6 +49,9 @@ export interface AgentReport {
   agents: AgentOpinion[];
   signalId: number | null;
   backtestTaskId: number | null;
+  strength?: string | null;
+  weakness?: string | null;
+  suggestion?: string | null;
   createdAt: string;
 }
 

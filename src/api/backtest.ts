@@ -16,5 +16,5 @@ export async function getBacktest(taskId: number): Promise<BacktestDetail> {
 }
 
 export async function runBacktestAiReview(taskId: number): Promise<BacktestDetail> {
-  return unwrap(await apiClient.post<ApiResponse<BacktestDetail>>(`/backtests/${taskId}/ai-review`));
+  return unwrap(await apiClient.post<ApiResponse<BacktestDetail>>(`/backtests/${taskId}/ai-review`, undefined, { signal: AbortSignal.timeout(90000) }));
 }

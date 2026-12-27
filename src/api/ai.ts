@@ -11,15 +11,15 @@ import type {
 } from "@/types/ai";
 
 export async function runMarketAnalysis(payload: MarketAnalysisPayload): Promise<AgentReport> {
-  return unwrap(await apiClient.post<ApiResponse<AgentReport>>("/ai/market-analysis", payload));
+  return unwrap(await apiClient.post<ApiResponse<AgentReport>>("/ai/market-analysis", payload, { signal: AbortSignal.timeout(90000) }));
 }
 
 export async function runSignalReview(payload: SignalReviewPayload): Promise<AgentReport> {
-  return unwrap(await apiClient.post<ApiResponse<AgentReport>>("/ai/signal-review", payload));
+  return unwrap(await apiClient.post<ApiResponse<AgentReport>>("/ai/signal-review", payload, { signal: AbortSignal.timeout(90000) }));
 }
 
 export async function runBacktestReview(payload: BacktestReviewPayload): Promise<AgentReport> {
-  return unwrap(await apiClient.post<ApiResponse<AgentReport>>("/ai/backtest-review", payload));
+  return unwrap(await apiClient.post<ApiResponse<AgentReport>>("/ai/backtest-review", payload, { signal: AbortSignal.timeout(90000) }));
 }
 
 export async function listReports(reportType?: AgentReportType): Promise<AgentReportSummary[]> {

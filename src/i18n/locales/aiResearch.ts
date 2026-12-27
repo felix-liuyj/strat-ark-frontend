@@ -4,8 +4,9 @@
    ========================================================================= */
 export const dict = {
   zh: {
+    "aiResearch.invalidPair": "请填写交易对，例如 BTC/USDT",
     "aiResearch.title": "AI 投研会议室",
-    "aiResearch.subtitle": "多智能体协作投研会议室 · 结构化报告",
+    "aiResearch.subtitle": "八类角色观点与结构化研报",
     "aiResearch.modeDry": "模拟盘",
     /* 左侧控制区 */
     "aiResearch.symbol": "交易对",
@@ -84,8 +85,9 @@ export const dict = {
     "aiResearch.roleTitle.portfolio": "仓位建议",
   },
   en: {
+    "aiResearch.invalidPair": "Enter a trading pair such as BTC/USDT",
     "aiResearch.title": "AI Research Room",
-    "aiResearch.subtitle": "Multi-agent research room · structured reports",
+    "aiResearch.subtitle": "Structured reports with eight perspectives",
     "aiResearch.modeDry": "Dry-run",
     "aiResearch.symbol": "Symbol",
     "aiResearch.timeframe": "Timeframe",

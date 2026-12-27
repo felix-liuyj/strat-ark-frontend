@@ -575,16 +575,20 @@ function ConfigPanel({ bot, actions, goSettings }: { bot: BotDetail; actions: Co
 }
 
 /** AI Insights 面板：投研摘要 + 信号一致性（取自 getBotAiSummary）。 */
-function AiPanel({ botId }: { botId: number }) {
+function AiPanel({ bot }: { bot: BotDetail }) {
+  const botId = bot.id;
+  const query = new URLSearchParams({ symbol: bot.pairs[0] || "", timeframe: bot.timeframe });
   const t = useT();
-  const { data, loading, error } = useApi<BotAiSummary>(() => getBotAiSummary(botId), [botId]);
+  const { data, loading, error } = useApi<BotAiSummary>(() => getBotAiSummary(botId), [botId, query.toString()]);
   if (loading || error || !data) {
     return (
       <div className="panel card">
         <PanelState loading={loading} error={error} empty={!data} />
+        {!loading && bot.pairs.length > 0 && <Link className="btn btn-ghost" to={`/ai-research?${query}`}>{t("aiResearch.title")}</Link>}
       </div>
     );
   }
+  query.set("reportId", String(data.reportId));
   const a = data.alignment;
   return (
     <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
@@ -597,13 +601,12 @@ function AiPanel({ botId }: { botId: number }) {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "6px 0 14px", borderBottom: "1px solid var(--line)" }}>
           <div className="trend-label">
-            {data.trend}
-            <InlineIcon name="trendUp" />
+            {t(`aiResearch.market.${data.trend}`)}
           </div>
-          <div className="tiny muted">{data.headline}</div>
+          <div className="tiny muted">{bot.pairs[0]} · {bot.timeframe} · {new Date(data.generatedAt).toLocaleString()}</div>
         </div>
         <p style={{ fontSize: 13.5, color: "var(--text-dim)", lineHeight: 1.7, marginTop: 12 }}>{data.narrative}</p>
-        <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} to="/ai-research">
+        <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 14 }} to={`/ai-research?${query}`}>
           {t("botDetail.openFullReport")}
           <InlineIcon name="arrowRight" />
         </Link>
@@ -615,29 +618,26 @@ function AiPanel({ botId }: { botId: number }) {
         <div className="kv">
           <span className="k">{t("botDetail.aiRecommendation")}</span>
           <span className="v" style={{ color: "var(--brand)" }}>
-            {a.aiRecommendation} · {a.aiConfidence}%
+            {t(`aiResearch.signal.${a.aiRecommendation}`)} · {Math.round(a.aiConfidence * 100)}%
           </span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.strategySignal")}</span>
-          <span className={`v ${sideClass(a.strategySignal)}`}>{sideLabel(t, a.strategySignal)}</span>
+          <span className={`v ${sideClass(a.strategySignal)}`}>{a.strategySignal ? sideLabel(t, a.strategySignal) : "—"}</span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.botCurrentSide")}</span>
           <span className={`v ${sideClass(a.botDirection)}`}>
-            {sideLabel(t, a.botDirection)} · {t(a.aligned ? "botDetail.aligned" : "botDetail.suggestedAction")}
+            {a.botDirection ? sideLabel(t, a.botDirection) : "—"}{a.aligned && ` · ${t("botDetail.aligned")}`}
           </span>
         </div>
         <div className="kv">
           <span className="k">{t("botDetail.riskLevel")}</span>
           <span className="v" style={{ color: "var(--warn)" }}>
-            {a.riskLevel}
+            {a.riskLevel ? t(`aiResearch.risk.${a.riskLevel}`) : "—"}
           </span>
         </div>
-        <div className="kv">
-          <span className="k">{t("botDetail.suggestedAction")}</span>
-          <span className="v">{a.suggestedAction}</span>
-        </div>
+
       </div>
     </div>
   );
@@ -882,7 +882,7 @@ function BotDetailBody({ botId }: { botId: number }) {
           content: <PositionsPanel botId={botId} />,
         },
         { key: "config", label: t("botDetail.tab.config"), content: <ConfigPanel bot={bot} actions={actions} goSettings={() => setTab("settings")} /> },
-        { key: "ai", label: t("botDetail.tab.ai"), content: <AiPanel botId={botId} /> },
+        { key: "ai", label: t("botDetail.tab.ai"), content: <AiPanel bot={bot} key={botId} /> },
         { key: "risk", label: t("botDetail.tab.risk"), content: <RiskPanel botId={botId} /> },
         { key: "logs", label: t("botDetail.tab.logs"), content: <LogsPanel botId={botId} /> },
         { key: "settings", label: t("botDetail.tab.settings"), content: <SettingsPanel bot={bot} actions={actions} /> },

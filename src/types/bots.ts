@@ -105,6 +105,8 @@ export interface BotSignalAlignment {
 }
 
 export interface BotAiSummary {
+  reportId: number;
+  generatedAt: string;
   trend: string;
   headline: string;
   narrative: string;

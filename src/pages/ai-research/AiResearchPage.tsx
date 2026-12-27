@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import gsap from "gsap";
+import { Link, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -14,6 +14,8 @@ const ARC_LEN = 251;
 
 /** 周期选项：value 为后端契约要求的小写周期值，label 仅用于展示。 */
 const TIMEFRAMES: { value: string; label: string }[] = [
+  { value: "1m", label: "1m" },
+  { value: "5m", label: "5m" },
   { value: "15m", label: "15m" },
   { value: "1h", label: "1H" },
   { value: "4h", label: "4H" },
@@ -136,6 +138,8 @@ function HistoryList({
             key={r.id}
             className="hist-item"
             role="button"
+            tabIndex={0} aria-pressed={r.id === activeId}
+            onKeyDown={(e) => { if (e.key === "Enter") onPick(r.id); }}
             onClick={() => onPick(r.id)}
             style={r.id === activeId ? { background: "rgba(148,163,184,.08)" } : undefined}
           >
@@ -143,7 +147,7 @@ function HistoryList({
               <div className="ht">{r.symbol} · {r.timeframe}</div>
               <div className="hd">{dateTimeLabel(r.createdAt)} · {sig}</div>
             </div>
-            <span className={`hc ${histConfClass(r.confidence)}`.trim()}>{confPct(r.confidence)}%</span>
+            {r.reportType !== "backtest_review" && <span className={`hc ${histConfClass(r.confidence)}`.trim()}>{confPct(r.confidence)}%</span>}
           </div>
         );
       })}
@@ -155,18 +159,14 @@ function HistoryList({
 function AgentCard({
   agent,
   order,
-  analyzing,
-  cardRef,
 }: {
   agent: AgentReport["agents"][number];
   order: number;
-  analyzing: boolean;
-  cardRef: (el: HTMLDivElement | null) => void;
 }) {
   const t = useT();
   const roleTitle = t(`aiResearch.roleTitle.${agent.role}`);
   return (
-    <div className={`agent-card ${analyzing ? "analyzing" : ""}`.trim()} data-rise data-order={order} ref={cardRef}>
+    <div className="agent-card" data-rise data-order={order}>
       <div className="ac-head">
         <span className="ac-dot" style={{ background: ROLE_DOT[agent.role] ?? "var(--brand)" }} />
         <div>
@@ -176,7 +176,7 @@ function AgentCard({
         <span className="ac-stance" style={stanceStyle(agent.stance)}>{agent.stance}</span>
       </div>
       <div className="ac-body">{agent.summary}</div>
-      {agent.points.length > 0 && !analyzing && (
+      {agent.points.length > 0 && (
         <ul style={{ listStyle: "none", padding: 0, margin: "9px 0 0", display: "flex", flexWrap: "wrap", gap: 6 }}>
           {agent.points.map((p, i) => (
             <li
@@ -194,14 +194,6 @@ function AgentCard({
           ))}
         </ul>
       )}
-      {analyzing && (
-        <div className="ac-loading">
-          <span>{t("aiResearch.analyzing")}</span>
-          <span className="bar">
-            <i />
-          </span>
-        </div>
-      )}
     </div>
   );
 }
@@ -209,39 +201,30 @@ function AgentCard({
 /** 结构化 JSON 输出区（与设计稿 .json-peek 配色一致，逐字段着色）。 */
 function StructuredJson({ report }: { report: AgentReport }) {
   const t = useT();
-  const numList = (xs: number[]) => `[${xs.join(", ")}]`;
+  const output = {
+    symbol: report.symbol, timeframe: report.timeframe, signal: report.signal, summary: report.summary,
+    ...(report.reportType === "backtest_review"
+      ? { strength: report.strength, weakness: report.weakness, suggestion: report.suggestion }
+      : { market_state: report.marketState, confidence: report.confidence, risk_level: report.riskLevel,
+          entry_zone: report.entryZone, stop_loss: report.stopLoss, take_profit: report.takeProfit }),
+  };
   return (
     <div className="panel card" data-rise data-order={3} style={{ marginTop: 16 }}>
       <div className="card-head">
         <h3>{t("aiResearch.structuredOutput")}</h3>
         <span className="badge badge-run" style={{ height: 22 }}><span className="dot" />{t("aiResearch.auditable")}</span>
       </div>
-      <pre className="json-peek">{`{
-  `}<span className="jk">"symbol"</span>{`: `}<span className="js">{`"${report.symbol}"`}</span>{`,  `}<span className="jk">"timeframe"</span>{`: `}<span className="js">{`"${report.timeframe}"`}</span>{`,
-  `}<span className="jk">"market_state"</span>{`: `}<span className="js">{`"${report.marketState ?? ""}"`}</span>{`,  `}<span className="jk">"signal"</span>{`: `}<span className="js">{`"${report.signal ?? ""}"`}</span>{`,
-  `}<span className="jk">"confidence"</span>{`: `}<span className="jn">{report.confidence}</span>{`,  `}<span className="jk">"risk_level"</span>{`: `}<span className="js">{`"${report.riskLevel ?? ""}"`}</span>{`,
-  `}<span className="jk">"entry_zone"</span>{`: `}<span className="jn">{numList(report.entryZone)}</span>{`,
-  `}<span className="jk">"stop_loss"</span>{`: `}<span className="jn">{report.stopLoss ?? "null"}</span>{`,  `}<span className="jk">"take_profit"</span>{`: `}<span className="jn">{numList(report.takeProfit)}</span>{`,
-  `}<span className="jk">"summary"</span>{`: `}<span className="js">{`"${report.summary}"`}</span>{`
-}`}</pre>
+      <pre className="json-peek">{JSON.stringify(output, null, 2)}</pre>
     </div>
   );
 }
 
-/** 报告主体（中列 + 右列 Agent）。analyzing 集合控制 Agent 卡的分析态显隐。 */
+/** 报告主体（中列 + 右列 Agent）。 */
 function ReportView({
   report,
-  analyzing,
-  agentRefs,
-  arcRef,
-  decisionRef,
   error,
 }: {
   report: AgentReport;
-  analyzing: Set<number>;
-  agentRefs: React.MutableRefObject<(HTMLDivElement | null)[]>;
-  arcRef: React.RefObject<SVGCircleElement>;
-  decisionRef: React.RefObject<HTMLDivElement>;
   error: string | null;
 }) {
   const t = useT();
@@ -249,8 +232,8 @@ function ReportView({
 
   const decisionText = report.signal ? t(SIGNAL_KEY[report.signal] ?? report.signal) : t("aiResearch.recommendation");
   const decisionColor = (report.signal && SIGNAL_COLOR[report.signal]) || "var(--warn)";
-  const marketLabel = report.marketState ? t(MARKET_KEY[report.marketState] ?? report.marketState) : t("aiResearch.marketTrendUp");
-  const riskLabel = report.riskLevel ? t(RISK_KEY[report.riskLevel] ?? report.riskLevel) : t("aiResearch.riskMedium");
+  const marketLabel = report.marketState ? t(MARKET_KEY[report.marketState] ?? report.marketState) : "";
+  const riskLabel = report.riskLevel ? t(RISK_KEY[report.riskLevel] ?? report.riskLevel) : "";
 
   const bull = report.bullScore;
   const bear = report.bearScore;
@@ -277,23 +260,23 @@ function ReportView({
             <div className="rh-main">
               <div className="rep-pair">
                 <span className="mono">{report.symbol} · {report.timeframe}</span>
-                <span className="badge badge-neutral" style={{ height: 22 }}>{marketLabel}</span>
+                {marketLabel && <span className="badge badge-neutral" style={{ height: 22 }}>{marketLabel}</span>}
               </div>
-              <div className="rep-decision" ref={decisionRef} style={{ color: decisionColor }}>
+              <div className="rep-decision" style={{ color: decisionColor }}>
                 {decisionText}<small>{t("aiResearch.recommendation")}</small>
               </div>
               <div className="rep-tags">
-                <span className="badge badge-warn"><span className="dot" />{riskLabel}</span>
+                {riskLabel && <span className="badge badge-warn"><span className="dot" />{riskLabel}</span>}
                 <span className="badge badge-dry"><span className="dot" />{t(`aiResearch.type.${report.reportType}`)}</span>
                 <span className="badge badge-neutral">{t("aiResearch.generatedAt")} {dateTimeLabel(report.createdAt)}</span>
               </div>
             </div>
-            <div className="rep-conf">
+            {report.reportType !== "backtest_review" && <div className="rep-conf">
               <div className="rc-ring">
                 <svg viewBox="0 0 96 96" width="96" height="96">
                   <circle cx="48" cy="48" r="40" stroke="rgba(148,163,184,.16)" strokeWidth="7" fill="none" />
                   <circle
-                    ref={arcRef}
+
                     cx="48"
                     cy="48"
                     r="40"
@@ -309,10 +292,10 @@ function ReportView({
                 <span className="rc-num">{pct}%</span>
               </div>
               <div className="rc-lab">{t("aiResearch.confidence")}</div>
-            </div>
+            </div>}
           </div>
 
-          <div className="zones3">
+          {report.reportType === "market_analysis" && <div className="zones3">
             <div className="zone3">
               <div className="z-k">{t("aiResearch.entryZone")}</div>
               <div className="z-v" style={{ color: "var(--brand)" }}>
@@ -327,9 +310,13 @@ function ReportView({
               <div className="z-k">{t("aiResearch.takeProfit")}</div>
               <div className="z-v pos">{report.takeProfit.length > 0 ? report.takeProfit.join(" · ") : "—"}</div>
             </div>
-          </div>
+          </div>}
 
           <div className="rep-summary">
+            {report.strength && <p>{t("backtest.strengths")} · {report.strength}</p>}
+            {report.weakness && <p>{t("backtest.weaknesses")} · {report.weakness}</p>}
+            {report.suggestion && <p>{t("backtest.suggestion")} · {report.suggestion}</p>}
+            {report.backtestTaskId && <Link className="btn btn-ghost" to={`/backtest?taskId=${report.backtestTaskId}`}>{t("backtest.title")}</Link>}
             <p>{report.summary}</p>
           </div>
 
@@ -357,10 +344,7 @@ function ReportView({
             key={`${agent.role}-${i}`}
             agent={agent}
             order={i + 1}
-            analyzing={analyzing.has(i)}
-            cardRef={(el) => {
-              agentRefs.current[i] = el;
-            }}
+
           />
         ))}
       </div>
@@ -373,121 +357,79 @@ export function AiResearchPage() {
   useReveal(contentRef);
   const t = useT();
 
-  const [symbol, setSymbol] = useState<string>("BTC/USDT");
-  const [timeframe, setTimeframe] = useState<string>("1h");
+  const [params, setParams] = useSearchParams();
+  const [symbol, setSymbol] = useState<string>(params.get("symbol") || "BTC/USDT");
+  const [timeframe, setTimeframe] = useState<string>(TIMEFRAMES.find((tf) => tf.value === params.get("timeframe"))?.value ?? "1h");
   const [typeFilter, setTypeFilter] = useState<ReportTypeFilter>("all");
 
   const [report, setReport] = useState<AgentReport | null>(null);
   const [running, setRunning] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<number | null>(null);
-  // 正在分析的 Agent 索引集合（控制 .analyzing 与 loading 行的显隐）。
-  const [analyzing, setAnalyzing] = useState<Set<number>>(new Set());
-
-  const agentRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const arcRef = useRef<SVGCircleElement>(null);
-  const decisionRef = useRef<HTMLDivElement>(null);
-  const tlRef = useRef<gsap.core.Timeline | null>(null);
-  const fallbackRef = useRef<number | null>(null);
-
+  const [retry, setRetry] = useState(0);
+  const [revision, setRevision] = useState(0);
   const reportType = typeFilter === "all" ? undefined : typeFilter;
-
-  /** 复刻原 runAnalysis 的揭示动画：逐个 Agent 进入分析态再揭示，结尾重绘信心环与决策回弹。 */
-  const playReveal = (agentCount: number, confidence: number) => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    tlRef.current?.kill();
-    if (fallbackRef.current) window.clearTimeout(fallbackRef.current);
-    // 重置 ref 槽位，避免上一份更长报告残留的已卸载节点被误查。
-    agentRefs.current.length = agentCount;
-    if (reduce || agentCount === 0) {
-      setAnalyzing(new Set());
+  const activeId = Number(params.get("reportId")) || null;
+  const latest = useRef(0);
+  const current = useRef<AgentReport | null>(null);
+  const loadReport = (id: number) => {
+    if (id === activeId) {
+      if (error) setRetry((n) => n + 1);
       return;
     }
-
-    const finish = () => {
-      if (fallbackRef.current) window.clearTimeout(fallbackRef.current);
-      fallbackRef.current = null;
-      setAnalyzing(new Set());
-    };
-
-    const tl = gsap.timeline({ onComplete: finish });
-    for (let i = 0; i < agentCount; i += 1) {
-      const idx = i;
-      tl.add(() => {
-        setAnalyzing((prev) => new Set(prev).add(idx));
-        const card = agentRefs.current[idx];
-        const body = card?.querySelector<HTMLElement>(".ac-body");
-        const stance = card?.querySelector<HTMLElement>(".ac-stance");
-        if (body && stance) gsap.set([body, stance], { opacity: 0 });
-      }, idx * 0.18).add(() => {
-        setAnalyzing((prev) => {
-          const next = new Set(prev);
-          next.delete(idx);
-          return next;
-        });
-        const card = agentRefs.current[idx];
-        const body = card?.querySelector<HTMLElement>(".ac-body");
-        const stance = card?.querySelector<HTMLElement>(".ac-stance");
-        if (body && stance) gsap.fromTo([stance, body], { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.05 });
-      }, idx * 0.18 + 0.4);
-    }
-    // 结尾重绘信心环弧线 + 决策回弹。
-    tl.add(() => {
-      const arc = arcRef.current;
-      if (arc) {
-        gsap.fromTo(arc, { strokeDashoffset: ARC_LEN }, { strokeDashoffset: ARC_LEN * (1 - confidence), duration: 0.9, ease: "power2.out" });
-      }
-      if (decisionRef.current) {
-        gsap.fromTo(decisionRef.current, { scale: 0.94, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 0.5, ease: "back.out(1.5)" });
-      }
-    }, agentCount * 0.18 + 0.3);
-    tlRef.current = tl;
-    fallbackRef.current = window.setTimeout(finish, agentCount * 180 + 2200);
+    latest.current++;
+    const next = new URLSearchParams(params);
+    next.set("reportId", String(id));
+    setParams(next);
   };
+  useEffect(() => {
+    const version = ++latest.current;
+    if (!activeId || current.current?.id === activeId) {
+      setReport(activeId ? current.current : null);
+      setLoadingDetail(false);
+      setError(null);
+      return;
+    }
+    setError(null);
+    setLoadingDetail(true);
+    setReport(null);
+    getReport(activeId).then((value) => {
+      if (version !== latest.current) return;
+      current.current = value;
+      setReport(value);
+    }).catch((err: unknown) => {
+      if (version === latest.current) setError(err instanceof Error ? err.message : t("aiResearch.runFailed"));
+    }).finally(() => {
+      if (version === latest.current) setLoadingDetail(false);
+    });
+    return () => { latest.current++; };
+  }, [activeId, retry]);
+  useEffect(() => () => { latest.current++; }, []);
 
-  /** 运行市场分析：表单 symbol + timeframe → runMarketAnalysis → 渲染并播放揭示动画。 */
   const runAnalysis = async () => {
     if (running) return;
-    const sym = symbol.trim();
-    if (!sym) return;
+    const sym = symbol.trim().toUpperCase();
+    if (!/^[A-Z0-9]{1,24}\/([A-Z0-9]{1,12})$/.test(sym)) {
+      setError(t("aiResearch.invalidPair"));
+      return;
+    }
+    const version = ++latest.current;
     setRunning(true);
     setError(null);
     try {
       const result = await runMarketAnalysis({ symbol: sym, timeframe });
+      setRevision((x) => x + 1);
+      if (version !== latest.current) return;
+      current.current = result;
       setReport(result);
-      setActiveId(result.id);
-      playReveal(result.agents.length, result.confidence);
+      setTypeFilter("all");
+      setParams({ symbol: sym, timeframe, reportId: String(result.id) });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("aiResearch.runFailed"));
+      if (version === latest.current) setError(err instanceof Error ? err.message : t("aiResearch.runFailed"));
     } finally {
       setRunning(false);
     }
   };
-
-  /** 载入历史报告详情：getReport(id) → 渲染并播放揭示动画。 */
-  const loadReport = async (id: number) => {
-    setActiveId(id);
-    setLoadingDetail(true);
-    setError(null);
-    try {
-      const result = await getReport(id);
-      setReport(result);
-      playReveal(result.agents.length, result.confidence);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("aiResearch.runFailed"));
-    } finally {
-      setLoadingDetail(false);
-    }
-  };
-
-  // 卸载时清理动画定时器，避免后台标签页 ticker 冻结后残留。
-  useEffect(() => {
-    return () => {
-      if (fallbackRef.current) window.clearTimeout(fallbackRef.current);
-      tlRef.current?.kill();
-    };
-  }, []);
 
   const busy = running || loadingDetail;
 
@@ -513,7 +455,7 @@ export function AiResearchPage() {
             <div className="ctrl-blk">
               <label>{t("aiResearch.symbol")}</label>
               <input
-                value={symbol}
+                aria-label={t("aiResearch.symbol")} disabled={running} value={symbol}
                 placeholder={t("aiResearch.symbolPlaceholder")}
                 onChange={(e) => setSymbol(e.target.value)}
                 style={{
@@ -533,7 +475,7 @@ export function AiResearchPage() {
               <label>{t("aiResearch.timeframe")}</label>
               <div className="tf-seg">
                 {TIMEFRAMES.map((tf) => (
-                  <button key={tf.value} className={timeframe === tf.value ? "on" : ""} onClick={() => setTimeframe(tf.value)}>
+                  <button key={tf.value} disabled={running} className={timeframe === tf.value ? "on" : ""} onClick={() => setTimeframe(tf.value)}>
                     {tf.label}
                   </button>
                 ))}
@@ -553,22 +495,22 @@ export function AiResearchPage() {
                   </label>
                 ))}
               </div>
-              <HistoryList reportType={reportType} activeId={activeId} onPick={loadReport} />
+              <HistoryList key={revision} reportType={reportType} activeId={activeId} onPick={loadReport} />
             </div>
           </div>
 
           {/* ---------- CENTER + RIGHT ---------- */}
-          {busy && !report ? (
+          {(busy && !report) || (report && report.id !== activeId) ? (
             <div className="panel card" data-rise data-order={1} style={{ padding: 24 }}>{t("common.loading")}</div>
           ) : error && !report ? (
             <div className="panel card neg" data-rise data-order={1} style={{ padding: 24 }}>{error}</div>
           ) : report ? (
             <ReportView
               report={report}
-              analyzing={analyzing}
-              agentRefs={agentRefs}
-              arcRef={arcRef}
-              decisionRef={decisionRef}
+
+
+
+
               error={error}
             />
           ) : (
