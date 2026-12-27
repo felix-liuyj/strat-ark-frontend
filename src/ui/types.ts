@@ -6,7 +6,7 @@ export interface ModalButton {
   primary?: boolean;
   danger?: boolean;
   /** 返回 false 可阻止关闭弹窗（用于「测试连接」等保持打开的动作）。 */
-  onClick?: () => boolean | void;
+  onClick?: () => boolean | void | Promise<boolean | void>;
 }
 
 export interface ModalOptions {

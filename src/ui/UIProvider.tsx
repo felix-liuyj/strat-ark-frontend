@@ -125,9 +125,11 @@ function ModalView({
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
 
   const playClose = useCallback(() => {
-    if (closingRef.current) return;
+    if (closingRef.current || busy.current) return;
     closingRef.current = true;
     const bd = backdropRef.current;
     const dg = dialogRef.current;
@@ -176,8 +178,20 @@ function ModalView({
   }, [playClose]);
 
   const handleButton = (b: ModalButton) => {
-    const keep = b.onClick && b.onClick() === false;
-    if (!keep) playClose();
+    if (busy.current || closingRef.current) return;
+    const result = b.onClick?.();
+    if (!(result instanceof Promise)) {
+      if (result !== false) playClose();
+      return;
+    }
+    busy.current = true;
+    setPending(true);
+    const finish = (close: boolean) => {
+      busy.current = false;
+      setPending(false);
+      if (close) playClose();
+    };
+    result.then((value) => finish(value !== false), () => finish(false));
   };
 
   const tone = options.tone ?? "brand";
@@ -202,19 +216,20 @@ function ModalView({
             <h3>{options.title}</h3>
             {options.subtitle && <div className="sa-modal-sub">{options.subtitle}</div>}
           </div>
-          <button className="sa-modal-close" aria-label={t("a11y.close")} onClick={playClose}>
+          <button className="sa-modal-close" disabled={pending} aria-label={t("a11y.close")} onClick={playClose}>
             <CloseIcon />
           </button>
         </div>
-        {options.content != null && <div className="sa-modal-body">{options.content}</div>}
+        {options.content != null && <div className="sa-modal-body" ref={(node) => { if (node) node.inert = pending; }}>{options.content}</div>}
         <div className="sa-modal-foot">
           {buttons.map((b, i) => (
             <button
               key={i}
               className={`btn btn-sm ${b.danger ? "btn-danger" : b.primary ? "btn-primary" : "btn-ghost"}`}
+              disabled={pending} aria-busy={pending && b.primary}
               onClick={() => handleButton(b)}
             >
-              {b.label}
+              {pending && b.primary ? t("common.loading") : b.label}
             </button>
           ))}
         </div>
