@@ -15,12 +15,13 @@ export type RiskEventLevel = "info" | "warn" | "danger" | "success";
 export interface RiskMetric {
   key: string;
   label: string;
-  current: number;
+  current: number | null;
   limit: number;
   unit: string;
 }
 
 export interface RiskOverview {
+  requiresTotp: boolean;
   overallStatus: string;
   pendingAlerts: number;
   metrics: RiskMetric[];
@@ -63,6 +64,7 @@ export interface RiskEvent {
 }
 
 export interface RiskRuleCreatePayload {
+  totpCode?: string;
   scope: RiskRuleScope;
   ruleType: RiskRuleType;
   label: string;
@@ -77,6 +79,7 @@ export interface RiskRuleCreatePayload {
 }
 
 export interface RiskRuleUpdatePayload {
+  totpCode?: string;
   label?: string | null;
   currentValue?: number | null;
   limitValue?: number | null;
@@ -86,6 +89,7 @@ export interface RiskRuleUpdatePayload {
 }
 
 export interface RiskRulesBulkPayload {
+  totpCode?: string;
   dailyLossLimit: number;
   maxDrawdown: number;
   maxPositionSize: number;
@@ -105,4 +109,9 @@ export interface RiskEventCreatePayload {
   description?: string;
   symbol?: string | null;
   actionTaken?: string | null;
+}
+
+export interface RiskEventResolvePayload {
+  actionTaken: string;
+  totpCode?: string;
 }

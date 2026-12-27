@@ -3,6 +3,7 @@ import { apiClient } from "@/config/api-client";
 import type { ApiResponse } from "@/types/api";
 import type {
   RiskEvent,
+  RiskEventResolvePayload,
   RiskEventCreatePayload,
   RiskLevelCard,
   RiskOverview,
@@ -42,4 +43,8 @@ export async function listRiskEvents(): Promise<RiskEvent[]> {
 
 export async function createRiskEvent(payload: RiskEventCreatePayload): Promise<RiskEvent> {
   return unwrap(await apiClient.post<ApiResponse<RiskEvent>>("/risk/events", payload));
+}
+
+export async function resolveRiskEvent(id: number, payload: RiskEventResolvePayload): Promise<RiskEvent> {
+  return unwrap(await apiClient.put<ApiResponse<RiskEvent>>(`/risk/events/${id}/resolution`, payload));
 }

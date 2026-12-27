@@ -1,5 +1,4 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -14,6 +13,7 @@ import {
   listRiskEvents,
   listRiskLevels,
   listRiskRules,
+  resolveRiskEvent,
   updateRiskRule,
 } from "@/api/risk";
 import type {
@@ -28,12 +28,13 @@ import type {
 } from "@/types/risk";
 import "@/pages/risk/risk.css";
 
-function ArrowRightIcon() {
+function Verification({ onChange }: { onChange: (code: string) => void }) {
+  const t = useT();
   return (
-    <svg className="inline-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-      <path d="M5 12h14" />
-      <path d="m13 6 6 6-6 6" />
-    </svg>
+    <FG label={t("risk.code")}>
+      <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-label={t("risk.code")}
+        onChange={(event) => onChange(event.target.value.trim())} />
+    </FG>
   );
 }
 
@@ -107,10 +108,10 @@ function ratioColor(ratio: number): string {
   return "var(--success)";
 }
 
-/** 由 current / limit 推导进度条宽度（0..100%），缺值回退满格。 */
+/** 由 current / limit 推导进度条宽度（0..100%），无数据时留空。 */
 function meterMetrics(rule: RiskRule): { width: string; color: string } {
   if (rule.currentValue == null || rule.limitValue == null || rule.limitValue <= 0) {
-    return { width: "100%", color: "var(--success)" };
+    return { width: "0%", color: "var(--text-mut)" };
   }
   const ratio = Math.min(rule.currentValue / rule.limitValue, 1);
   return { width: `${Math.round(ratio * 100)}%`, color: ratioColor(ratio) };
@@ -126,9 +127,9 @@ function ruleValueLabel(rule: RiskRule, t: (key: string) => string): { text: str
       : { text: t("risk.ruleOff"), color: "var(--text-mut)" };
   }
   const unit = rule.unit ?? "";
-  const current = rule.currentValue ?? 0;
-  const limit = rule.limitValue ?? 0;
-  return { text: `${current}${unit} / ${limit}${unit}` };
+  if (!rule.enabled) return { text: t("risk.ruleOff") };
+  const format = (n: number | null) => n == null ? "—" : `${n}${unit}`;
+  return { text: `${format(rule.currentValue)} / ${format(rule.limitValue)}` };
 }
 
 /** ISO 时间 → HH:MM；解析失败回退原串。 */
@@ -140,80 +141,72 @@ function eventTime(occurredAt: string): string {
 
 /** 把扁平规则集合映射为 bulk 表单初值；缺失项给安全默认。 */
 function rulesToBulk(rules: RiskRule[]): RiskRulesBulkPayload {
-  const byType = new Map<RiskRuleType, RiskRule>(rules.map((r) => [r.ruleType, r]));
-  const limitOf = (type: RiskRuleType, fallback: number): number => byType.get(type)?.limitValue ?? fallback;
-  const enabledOf = (type: RiskRuleType): boolean => byType.get(type)?.enabled ?? true;
+  const find = (label: string) => rules.find((r) =>
+    r.label === "risk." + label && r.botId == null && r.strategyId == null && r.symbol == null);
   return {
-    dailyLossLimit: limitOf("daily_loss_limit", 3),
-    maxDrawdown: limitOf("max_drawdown", 10),
-    maxPositionSize: limitOf("max_position_size", 5),
-    maxLeverage: limitOf("max_leverage", 3),
-    cooldownCount: byType.get("cooldown")?.limitValue ?? 3,
-    cooldownHours: byType.get("cooldown")?.currentValue ?? 6,
-    newsFilter: enabledOf("news_filter"),
-    volatilityFilter: enabledOf("volatility_filter"),
-    liquidityFilter: enabledOf("liquidity_filter"),
+    dailyLossLimit: find("ruleDailyLoss")?.limitValue ?? 3,
+    maxDrawdown: find("ruleMaxDrawdown")?.limitValue ?? 10,
+    maxPositionSize: find("ruleMaxPosition")?.limitValue ?? 5,
+    maxLeverage: find("ruleMaxLeverage")?.limitValue ?? 3,
+    cooldownCount: find("ruleCooldown")?.limitValue ?? 3,
+    cooldownHours: find("ruleCooldownHours")?.limitValue ?? 6,
+    newsFilter: find("ruleNews")?.enabled ?? true,
+    volatilityFilter: find("ruleVolatility")?.enabled ?? true,
+    liquidityFilter: find("ruleLiquidity")?.enabled ?? true,
   };
 }
 
 /** 编辑规则弹窗内容：受控收集为 bulk 表单。 */
 function EditRulesContent({ value, onChange }: { value: RiskRulesBulkPayload; onChange: (next: RiskRulesBulkPayload) => void }) {
   const t = useT();
-  const num = (key: keyof RiskRulesBulkPayload, raw: string) => onChange({ ...value, [key]: Number(raw) });
   const bool = (key: keyof RiskRulesBulkPayload) => (checked: boolean) => onChange({ ...value, [key]: checked });
   return (
     <>
-      <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-        <FG label={t("risk.dailyLossCap")}>
-          <input value={value.dailyLossLimit} onChange={(e) => num("dailyLossLimit", e.target.value)} />
-        </FG>
-        <FG label={t("risk.maxDrawdown")}>
-          <input value={value.maxDrawdown} onChange={(e) => num("maxDrawdown", e.target.value)} />
-        </FG>
-        <FG label={t("risk.maxPosition")}>
-          <input value={value.maxPositionSize} onChange={(e) => num("maxPositionSize", e.target.value)} />
-        </FG>
-        <FG label={t("risk.maxLeverage")}>
-          <input value={value.maxLeverage} onChange={(e) => num("maxLeverage", e.target.value)} />
-        </FG>
-        <FG label={t("risk.cooldownCount")}>
-          <input value={value.cooldownCount} onChange={(e) => num("cooldownCount", e.target.value)} />
-        </FG>
-        <FG label={t("risk.cooldownHours")}>
-          <input value={value.cooldownHours} onChange={(e) => num("cooldownHours", e.target.value)} />
-        </FG>
+      <div className="form-grid risk-inputs">
+        {(["dailyLossLimit", "maxDrawdown", "maxPositionSize", "maxLeverage", "cooldownCount", "cooldownHours"] as const)
+          .map((key) => {
+            const label = t("risk." + (key === "dailyLossLimit" ? "dailyLossCap" : key === "maxPositionSize" ? "maxPosition" : key));
+            const pct = ["dailyLossLimit", "maxDrawdown", "maxPositionSize"].includes(key);
+            return (
+              <FG key={key} label={label}>
+                <input type="number" required min="0" max={pct ? 100 : undefined}
+                  step={key === "cooldownCount" ? 1 : "any"} aria-label={label} defaultValue={value[key]}
+                  onChange={(e) => {
+                    const n = e.target.valueAsNumber;
+                    e.target.setCustomValidity(n > 0 ? "" : t("risk.invalid"));
+                    onChange({ ...value, [key]: n });
+                  }} />
+              </FG>
+            );
+          })}
       </div>
       <div className="set-row" style={{ padding: "12px 0" }}>
         <div className="sr-main">
           <div className="sr-t">{t("risk.newsFilter")}</div>
         </div>
-        <Switch checked={value.newsFilter} onChange={bool("newsFilter")} />
+        <Switch aria-label={t("risk.newsFilter")} checked={value.newsFilter} onChange={bool("newsFilter")} />
       </div>
       <div className="set-row" style={{ padding: "12px 0" }}>
         <div className="sr-main">
           <div className="sr-t">{t("risk.volatilityFilter")}</div>
         </div>
-        <Switch checked={value.volatilityFilter} onChange={bool("volatilityFilter")} />
+        <Switch aria-label={t("risk.volatilityFilter")} checked={value.volatilityFilter} onChange={bool("volatilityFilter")} />
       </div>
       <div className="set-row" style={{ padding: "12px 0" }}>
         <div className="sr-main">
           <div className="sr-t">{t("risk.liquidityFilter")}</div>
         </div>
-        <Switch checked={value.liquidityFilter} onChange={bool("liquidityFilter")} />
+        <Switch aria-label={t("risk.liquidityFilter")} checked={value.liquidityFilter} onChange={bool("liquidityFilter")} />
       </div>
     </>
   );
 }
 
-function TopbarActions({ onEdit }: { onEdit: () => void }) {
+function TopbarActions({ onEdit, disabled }: { onEdit: () => void; disabled: boolean }) {
   const t = useT();
   return (
     <>
-      <span className="mode-pill mode-dry">
-        <span className="dot" />
-        <span>{t("risk.modeDry")}</span>
-      </span>
-      <button className="btn btn-ghost btn-sm" onClick={onEdit}>
+      <button className="btn btn-ghost btn-sm" disabled={disabled} onClick={onEdit}>
         {t("risk.editRules")}
       </button>
     </>
@@ -228,7 +221,7 @@ function OverviewMetric({ metric }: { metric: RiskMetric }) {
     <div>
       <div style={{ fontSize: 11, color: "var(--text-mut)" }}>{tField(t, metric.label)}</div>
       <div className="mono" style={{ fontWeight: 700, marginTop: 3 }}>
-        {metric.current}{unit} <span className="muted">/ {metric.limit}{unit}</span>
+        {metric.current == null ? "—" : `${metric.current}${unit}`} <span className="muted">/ {metric.limit}{unit}</span>
       </div>
     </div>
   );
@@ -238,7 +231,7 @@ function OverviewCard({ overview }: { overview: RiskOverview }) {
   const t = useT();
   return (
     <div
-      className="panel panel-pad"
+      className={`panel panel-pad risk-overview risk-${overview.overallStatus}`}
       data-rise
       data-order={0}
       style={{
@@ -246,8 +239,6 @@ function OverviewCard({ overview }: { overview: RiskOverview }) {
         alignItems: "center",
         gap: 22,
         marginBottom: 18,
-        borderColor: "rgba(34,197,94,.28)",
-        background: "linear-gradient(180deg,rgba(34,197,94,.06),rgba(var(--tint),.6))",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 13 }}>
@@ -256,10 +247,10 @@ function OverviewCard({ overview }: { overview: RiskOverview }) {
             width: 46,
             height: 46,
             borderRadius: 13,
-            background: "rgba(34,197,94,.14)",
+            background: "var(--line-soft)",
             display: "grid",
             placeItems: "center",
-            color: "var(--success)",
+            color: "var(--risk-tone)",
           }}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
@@ -273,14 +264,14 @@ function OverviewCard({ overview }: { overview: RiskOverview }) {
           </div>
           <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 19 }}>
             {t(OVERALL_STATUS_KEY[overview.overallStatus] ?? "risk.systemNormal")}{" "}
-            <span className="badge badge-run" style={{ marginLeft: 8 }}>
+            <span className={`badge ${overview.pendingAlerts ? "badge-warn" : "badge-run"}`} style={{ marginLeft: 8 }}>
               <span className="dot" />
               {overview.pendingAlerts} {t("risk.pendingAlertsLabel")}
             </span>
           </div>
         </div>
       </div>
-      <div style={{ marginLeft: "auto", display: "flex", gap: 30 }}>
+      <div style={{ marginLeft: "auto", display: "flex", flexWrap: "wrap", gap: 16 }}>
         {overview.metrics.map((metric) => (
           <OverviewMetric key={metric.key} metric={metric} />
         ))}
@@ -312,7 +303,7 @@ function LevelsGrid({ levels }: { levels: RiskLevelCard[] }) {
 }
 
 /* ---- 规则行：开关绑定 updateRiskRule ---- */
-function RuleRow({ rule, onToggle }: { rule: RiskRule; onToggle: (rule: RiskRule, enabled: boolean) => void }) {
+function RuleRow({ rule, onToggle, disabled, busy }: { rule: RiskRule; disabled: boolean; busy: boolean; onToggle: (rule: RiskRule, enabled: boolean) => void }) {
   const t = useT();
   const meter = meterMetrics(rule);
   const value = ruleValueLabel(rule, t);
@@ -321,26 +312,31 @@ function RuleRow({ rule, onToggle }: { rule: RiskRule; onToggle: (rule: RiskRule
     <div className="risk-row">
       <span className="rl">{label}</span>
       {TOGGLE_RULES.includes(rule.ruleType) ? (
-        <Switch checked={rule.enabled} aria-label={label} onChange={(checked) => onToggle(rule, checked)} />
+        <Switch disabled={disabled} checked={rule.enabled} aria-label={label} onChange={(checked) => onToggle(rule, checked)} />
       ) : (
         <Meter width={meter.width} color={meter.color} />
       )}
       <span className="rv" style={value.color ? { color: value.color } : undefined}>
-        {value.text}
+        {busy ? t("common.loading") : value.text}
       </span>
     </div>
   );
 }
 
 /* ---- 事件行 ---- */
-function EventRow({ event }: { event: RiskEvent }) {
+function EventRow({ event, onResolve, disabled }: { event: RiskEvent; onResolve: () => void; disabled: boolean }) {
   const t = useT();
   return (
     <div className="ev">
       <span className="ev-dot" style={{ background: EVENT_DOT[event.level] ?? "var(--blue)" }} />
       <div style={{ flex: 1 }}>
+        <div className="tiny" style={{ color: EVENT_DOT[event.level] }}>{t(`risk.${event.level}`)}</div>
         <div className="ev-t">{tField(t, event.title)}</div>
         <div className="ev-d">{tField(t, event.description)}</div>
+        {event.actionTaken && <div className="ev-d">{event.actionTaken}</div>}
+        {event.resolved ? <span className="tiny">{t("risk.resolved")}</span> : (
+          <button className="btn btn-sm btn-ghost" disabled={disabled} onClick={onResolve}>{t("risk.resolve")}</button>
+        )}
       </div>
       <span className="ev-time">{eventTime(event.occurredAt)}</span>
     </div>
@@ -353,15 +349,15 @@ function SectionState<T>({
   isEmpty,
   children,
 }: {
-  state: { data: T | null; loading: boolean; error: string | null };
+  state: { refetch: () => void; data: T | null; loading: boolean; error: string | null };
   isEmpty: (data: T) => boolean;
   children: (data: T) => ReactNode;
 }) {
   const t = useT();
-  if (state.loading) return <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.loading")}</div>;
-  if (state.error) return <div className="tiny neg" style={{ padding: "12px 0" }}>{state.error}</div>;
+  if (state.loading && !state.data) return <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.loading")}</div>;
+  if (state.error) return <div className="tiny neg" style={{ padding: "12px 0" }}>{state.error} <button className="btn btn-sm" onClick={state.refetch}>{t("risk.retry")}</button></div>;
   if (!state.data || isEmpty(state.data)) return <div className="tiny muted" style={{ padding: "12px 0" }}>{t("common.empty")}</div>;
-  return <>{children(state.data)}</>;
+  return <div aria-busy={state.loading}>{children(state.data)}</div>;
 }
 
 export function RiskCenterPage() {
@@ -378,49 +374,99 @@ export function RiskCenterPage() {
   // 弹窗按钮闭包在打开时固化，用 ref 取编辑器内最新表单值。
   const bulkFormRef = useRef<RiskRulesBulkPayload | null>(null);
 
-  /** 单条开关：调用 updateRiskRule，成功重拉规则，失败 toast。 */
-  const toggleRule = async (rule: RiskRule, enabled: boolean) => {
+  const [pending, setPending] = useState<number | null>(null);
+  const busy = useRef(false);
+  const requiresCode = overviewState.data?.requiresTotp ?? false;
+  const unavailable = !overviewState.data || !!overviewState.error || overviewState.loading || pending !== null;
+  const locked = unavailable || !rulesState.data?.length || !!rulesState.error || rulesState.loading;
+
+  const submit = async (id: number, write: () => Promise<unknown>, event = false) => {
+    if (busy.current) return false;
+    busy.current = true;
+    setPending(id);
     try {
-      await updateRiskRule(rule.id, { enabled });
-      rulesState.refetch();
+      await write();
+      if (!event) ui.toast(t("risk.savedToast"), "ok");
+      return true;
     } catch (err) {
-      ui.toast(err instanceof Error ? err.message : String(err), "danger");
+      ui.toast(err instanceof Error ? err.message : t("risk.check"), "danger");
+      return false;
+    } finally {
+      if (event) {
+        eventsState.refetch();
+        levelsState.refetch();
+      } else rulesState.refetch();
+      overviewState.refetch();
+      busy.current = false;
+      setPending(null);
     }
   };
 
-  /** 保存 bulk 表单：成功重拉规则 + 总览 + 分层，失败 toast。 */
-  const saveBulk = async () => {
-    const payload = bulkFormRef.current;
-    if (!payload) return;
-    try {
-      await bulkUpdateRiskRules(payload);
-      rulesState.refetch();
-      overviewState.refetch();
-      levelsState.refetch();
-      ui.toast(t("risk.savedToast"), "ok");
-    } catch (err) {
-      ui.toast(err instanceof Error ? err.message : String(err), "danger");
-    }
+  const verify = (required: boolean, code?: string) => {
+    if (!required || /^\d{6}$/.test(code ?? "")) return true;
+    ui.toast(t("risk.code"), "danger");
+    return false;
+  };
+
+  const toggleRule = (rule: RiskRule, enabled: boolean) => {
+    let totpCode: string | undefined;
+    const save = () => verify(requiresCode, totpCode)
+      && submit(rule.id, () => updateRiskRule(rule.id, { enabled, totpCode }));
+    if (!requiresCode) { void save(); return; }
+    ui.modal({
+      title: tField(t, rule.label),
+      content: <Verification onChange={(value) => { totpCode = value; }} />,
+      buttons: [{ label: t("common.cancel") }, {
+        label: t(enabled ? "risk.ruleOn" : "risk.ruleOff"), primary: true, onClick: save,
+      }],
+    });
+  };
+
+  const resolve = (event: RiskEvent) => {
+    const required = requiresCode || event.level === "danger";
+    let totpCode: string | undefined;
+    let action = "";
+    const max = event.actionTaken ? 117 - event.actionTaken.length : 120;
+    ui.modal({
+      title: t("risk.resolve"), subtitle: tField(t, event.title), tone: "warn",
+      content: <>
+        {event.actionTaken && <p>{event.actionTaken}</p>}
+        {max > 0 && <FG label={t("risk.action")}>
+          <input aria-label={t("risk.action")} maxLength={max} onChange={(e) => { action = e.target.value.trim(); }} />
+        </FG>}
+        {required && <Verification onChange={(value) => { totpCode = value; }} />}
+      </>,
+      buttons: [{ label: t("common.cancel") }, {
+        label: t("risk.confirmAction"), primary: true, onClick: () => {
+          const actionTaken = max > 0 ? action : event.actionTaken;
+          if (!actionTaken) { ui.toast(t("risk.action"), "danger"); return false; }
+          return verify(required, totpCode)
+            && submit(0, () => resolveRiskEvent(event.id, { actionTaken, totpCode }), true);
+        },
+      }],
+    });
   };
 
   const openEditRules = () => {
+    if (locked) return;
     const form = rulesToBulk(rulesState.data ?? []);
     bulkFormRef.current = form;
+    let totpCode: string | undefined;
+    let editor: HTMLFormElement | null = null;
+    const saveBulk = () => {
+      const payload = bulkFormRef.current;
+      if (!payload || !editor?.reportValidity() || !verify(requiresCode, totpCode)) return false;
+      return submit(0, () => bulkUpdateRiskRules({ ...payload, totpCode }));
+    };
     ui.modal({
-      title: t("risk.editTitle"),
-      subtitle: t("risk.editSubtitle"),
-      tone: "warn",
-      size: "lg",
-      content: <BulkEditor initial={form} onChange={(next) => (bulkFormRef.current = next)} />,
+      title: t("risk.editTitle"), subtitle: t("risk.editSubtitle"), tone: "warn", size: "lg",
+      content: <form ref={(el) => { editor = el; }} onSubmit={(e) => e.preventDefault()}>
+        <BulkEditor initial={form} onChange={(next) => (bulkFormRef.current = next)} />
+        {requiresCode && <Verification onChange={(value) => { totpCode = value; }} />}
+      </form>,
       buttons: [
         { label: t("common.cancel") },
-        {
-          label: t("risk.saveRules"),
-          primary: true,
-          onClick: () => {
-            void saveBulk();
-          },
-        },
+        { label: t("risk.saveRules"), primary: true, onClick: saveBulk },
       ],
     });
   };
@@ -430,7 +476,7 @@ export function RiskCenterPage() {
       <Topbar
         title={t("risk.title")}
         subtitle={t("risk.subtitle")}
-        right={<TopbarActions onEdit={openEditRules} />}
+        right={<TopbarActions disabled={locked} onEdit={openEditRules} />}
       />
       <div className="content pg-risk" ref={contentRef}>
         {/* overview */}
@@ -444,7 +490,7 @@ export function RiskCenterPage() {
         </SectionState>
 
         {/* rules + events */}
-        <div className="grid" style={{ gridTemplateColumns: "1.4fr 1fr" }}>
+        <div className="grid risk-columns">
           <div className="panel card" data-rise data-order={2}>
             <div className="card-head">
               <h3>{t("risk.rules")}</h3>
@@ -454,7 +500,7 @@ export function RiskCenterPage() {
               {(rows) => (
                 <>
                   {rows.map((rule) => (
-                    <RuleRow key={rule.id} rule={rule} onToggle={toggleRule} />
+                    <RuleRow key={rule.id} rule={rule} onToggle={toggleRule} disabled={locked} busy={pending === rule.id} />
                   ))}
                 </>
               )}
@@ -464,16 +510,12 @@ export function RiskCenterPage() {
           <div className="panel card" data-rise data-order={2}>
             <div className="card-head">
               <h3>{t("risk.events")}</h3>
-              <Link className="tiny" style={{ color: "var(--brand)", display: "inline-flex", alignItems: "center", gap: 5 }} to="/notifications">
-                {t("common.viewAll")}
-                <ArrowRightIcon />
-              </Link>
             </div>
             <SectionState state={eventsState} isEmpty={(rows) => rows.length === 0}>
               {(rows) => (
                 <>
                   {rows.map((event) => (
-                    <EventRow key={event.id} event={event} />
+                    <EventRow key={event.id} event={event} disabled={unavailable || eventsState.loading} onResolve={() => resolve(event)} />
                   ))}
                 </>
               )}
