@@ -38,6 +38,8 @@ export const dict = {
     "botWizard.live": "实盘",
     "botWizard.strongConfirm": "需强确认",
     "botWizard.liveNeeds": "完成模拟运行和回测后，可在详情页申请实盘。",
+    "botWizard.invalidPercent": "百分比须大于零且不超过百分之百，移动止损可填零。",
+    "botWizard.invalidLeverage": "请填写不小于一倍的杠杆。",
     "botWizard.invalidInputs": "请填写名称、正数仓位金额和正整数持仓数。",
     /* STEP 2 选择策略 */
     "botWizard.strategyTitle": "选择策略",
@@ -58,7 +60,7 @@ export const dict = {
     "botWizard.trailingStop": "移动止损",
     /* STEP 4 风控规则 */
     "botWizard.riskTitle": "风控规则",
-    "botWizard.riskDesc": "风控始终优先：触发硬性限额将自动拦截订单或停机。",
+    "botWizard.riskDesc": "按当日已平仓收益检查日亏，达到限制时请求停机。其余选项仅保存配置。",
     "botWizard.dailyLossLabel": "单日最大亏损",
     "botWizard.maxDrawdownLabel": "最大回撤",
     "botWizard.maxPositionLabel": "单笔最大仓位",
@@ -126,6 +128,8 @@ export const dict = {
     "botWizard.live": "Live",
     "botWizard.strongConfirm": "Strong confirmation required",
     "botWizard.liveNeeds": "Run a simulation and a backtest before enabling live trading in bot details.",
+    "botWizard.invalidPercent": "Enter a percentage above 0 and up to 100. Trailing stop can be 0.",
+    "botWizard.invalidLeverage": "Enter a leverage of at least 1x.",
     "botWizard.invalidInputs": "Enter a name, a positive stake and a positive whole number of positions.",
     "botWizard.strategyTitle": "Strategy",
     "botWizard.strategyDesc": "Pick an executable strategy; the bot will follow its rules strictly.",
@@ -144,7 +148,7 @@ export const dict = {
     "botWizard.trailingStop": "Trailing Stop",
     "botWizard.riskTitle": "Risk",
     "botWizard.riskDesc":
-      "Risk constraints before return-seeking · multi-layer risk blocks",
+      "The daily realized loss limit triggers a stop request. Other settings are saved only.",
     "botWizard.dailyLossLabel": "Daily Loss",
     "botWizard.maxDrawdownLabel": "Max Drawdown",
     "botWizard.maxPositionLabel": "Max Position",

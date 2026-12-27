@@ -92,6 +92,31 @@ function parseNumber(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function validLimit(value: string, field: string): boolean {
+  const raw = value.trim();
+  if (raw.length > 20) return false;
+  if (field === "maxLeverage") return /^[0-9]+(?:\.[0-9]+)?x?$/.test(raw) && Number(raw.replace(/x$/, "")) >= 1;
+  const percent = field === "stoploss" ? raw.replace(/^-/, "") : raw;
+  if (!/^[0-9]+(?:\.[0-9]+)?%?$/.test(percent)) return false;
+  const number = Number(percent.replace(/%$/, ""));
+  return number <= 100 && (number > 0 || field === "trailingStop");
+}
+
+function LimitInput({ field, value, change }: { field: string; value: string; change: (value: string) => void }) {
+  const t = useT();
+  const valid = validLimit(value, field);
+  const id = `limit-${field}`;
+  return (
+    <>
+      <input id={id} maxLength={20} aria-invalid={!valid} aria-describedby={valid ? undefined : id + "-error"}
+        value={value} onChange={(event) => change(event.target.value)} />
+      {!valid && <span className="tiny neg" role="alert" id={id + "-error"}>
+        {t(field === "maxLeverage" ? "botWizard.invalidLeverage" : "botWizard.invalidPercent")}
+      </span>}
+    </>
+  );
+}
+
 export function BotWizardPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
@@ -160,6 +185,15 @@ export function BotWizardPage() {
 
   const isLast = cur === TOTAL - 1;
   const nextDisabled = isLast && !ack;
+  const validateLimits = (step: number) => {
+    const values = step === 2 ? { stoploss, trailingStop } : { dailyLossLimit, maxDrawdownLimit, maxPosition, maxLeverage };
+    const invalid = Object.entries(values).find(([key, value]) => !validLimit(value, key));
+    if (!invalid) return true;
+    const input = document.getElementById(`limit-${invalid[0]}`);
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center" });
+    return false;
+  };
 
   // 选中实体（用于复核摘要展示）。
   const selectedExchange = useMemo(
@@ -251,19 +285,20 @@ export function BotWizardPage() {
       if (["5m", "15m", "1h", "4h", "1d"].includes(period)) setTimeframe(period);
     }
     if (cur === 2 && !pairs.size) return ui.toast(t("botWizard.errPairsRequired"), "warn");
-    if (cur === 2 && (!(Number(stakeAmount) > 0) || !(Number(maxOpenTrades) > 0) || !Number.isInteger(Number(maxOpenTrades))))
+    if (cur === 2 && (!Number.isFinite(Number(stakeAmount)) || !(Number(stakeAmount) > 0) || !(Number(maxOpenTrades) > 0) || !Number.isInteger(Number(maxOpenTrades))))
       return ui.toast(t("botWizard.invalidInputs"), "warn");
+    if ((cur === 2 || cur === 3) && !validateLimits(cur)) return;
     if (isLast) {
       submit();
       return;
     }
     setCur((c) => Math.min(TOTAL - 1, c + 1));
-    contentRef.current?.scrollIntoView({ block: "start" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
   const onPrev = () => {
     setAck(false);
     setCur((c) => Math.max(0, c - 1));
-    contentRef.current?.scrollIntoView({ block: "start" });
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const nextLabel = isLast
@@ -435,12 +470,12 @@ export function BotWizardPage() {
                   </select>
                 </div>
                 <div className="fg">
-                  <label>{t("botWizard.stoploss")}</label>
-                  <input value={stoploss} onChange={(e) => setStoploss(e.target.value)} />
+                  <label htmlFor="limit-stoploss">{t("botWizard.stoploss")}</label>
+                  <LimitInput field="stoploss" value={stoploss} change={setStoploss} />
                 </div>
                 <div className="fg">
-                  <label>{t("botWizard.trailingStop")}</label>
-                  <input value={trailingStop} onChange={(e) => setTrailingStop(e.target.value)} />
+                  <label htmlFor="limit-trailingStop">{t("botWizard.trailingStop")}</label>
+                  <LimitInput field="trailingStop" value={trailingStop} change={setTrailingStop} />
                 </div>
               </div>
             </div>
@@ -453,20 +488,20 @@ export function BotWizardPage() {
               </p>
               <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
                 <div className="fg">
-                  <label>{t("botWizard.dailyLossLabel")}</label>
-                  <input value={dailyLossLimit} onChange={(e) => setDailyLossLimit(e.target.value)} />
+                  <label htmlFor="limit-dailyLossLimit">{t("botWizard.dailyLossLabel")}</label>
+                  <LimitInput field="dailyLossLimit" value={dailyLossLimit} change={setDailyLossLimit} />
                 </div>
                 <div className="fg">
-                  <label>{t("botWizard.maxDrawdownLabel")}</label>
-                  <input value={maxDrawdownLimit} onChange={(e) => setMaxDrawdownLimit(e.target.value)} />
+                  <label htmlFor="limit-maxDrawdownLimit">{t("botWizard.maxDrawdownLabel")}</label>
+                  <LimitInput field="maxDrawdownLimit" value={maxDrawdownLimit} change={setMaxDrawdownLimit} />
                 </div>
                 <div className="fg">
-                  <label>{t("botWizard.maxPositionLabel")}</label>
-                  <input value={maxPosition} onChange={(e) => setMaxPosition(e.target.value)} />
+                  <label htmlFor="limit-maxPosition">{t("botWizard.maxPositionLabel")}</label>
+                  <LimitInput field="maxPosition" value={maxPosition} change={setMaxPosition} />
                 </div>
                 <div className="fg">
-                  <label>{t("botWizard.maxLeverageLabel")}</label>
-                  <input value={maxLeverage} onChange={(e) => setMaxLeverage(e.target.value)} />
+                  <label htmlFor="limit-maxLeverage">{t("botWizard.maxLeverageLabel")}</label>
+                  <LimitInput field="maxLeverage" value={maxLeverage} change={setMaxLeverage} />
                 </div>
               </div>
               <div style={{ marginTop: 18 }}>
