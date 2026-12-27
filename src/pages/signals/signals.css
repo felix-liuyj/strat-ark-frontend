@@ -17,3 +17,12 @@
 .pg-signals .mini-btn:hover { color: var(--text); border-color: var(--line-hi); }
 .pg-signals .mini-btn.ok:hover { color: var(--success); border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.08); }
 .pg-signals .mini-btn.no:hover { color: var(--danger); border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.08); }
+
+.pg-signals .panel.card { overflow-x: auto; }
+.pg-signals .tbl td { white-space: nowrap; }
+.pg-signals .toolbar, .pg-signals .chips { flex-wrap: wrap; }
+.sa-modal .signal-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  .pg-signals .grid.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sa-modal .signal-fields { grid-template-columns: minmax(0, 1fr); }
+}

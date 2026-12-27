@@ -6,6 +6,7 @@ import { useT } from "@/i18n/i18n";
 import { CountUp } from "@/components/CountUp";
 import { Badge, type BadgeVariant } from "@/components/Badge";
 import { useUI } from "@/ui/UIProvider";
+import { runSignalReview } from "@/api/ai";
 import { approveSignal, createSignal, executeSignal, listSignals, rejectSignal } from "@/api/signals";
 import type {
   SignalData,
@@ -50,7 +51,7 @@ const STATUS_KEY: Record<SignalStatus, string> = {
   generated: "signals.status.generated",
   reviewed: "signals.status.reviewed",
   approved: "status.approved",
-  executed: "status.executed",
+  executed: "signals.filterExecuted",
   rejected: "status.rejected",
   expired: "status.expired",
 };
@@ -148,21 +149,14 @@ export function SignalCenterPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
 
-  const status = statusFilter === "all" ? undefined : statusFilter;
-  const source = sourceFilter === "all" ? undefined : sourceFilter;
-  const { data, loading, error, refetch } = useApi<SignalData[]>(
-    () => listSignals({ source, status }),
-    [source, status],
-  );
-
+  const { data, loading, error, refetch } = useApi<SignalData[]>(() => listSignals(), []);
   const rows = data ?? [];
-
-  /** 交易对本地搜索（来源/状态已走后端 query）。 */
   const visibleRows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) => r.symbol.toLowerCase().includes(q));
-  }, [rows, query]);
+    return rows.filter((r) => (sourceFilter === "all" || r.source === sourceFilter)
+      && (statusFilter === "all" || (statusFilter === "pending" ? isPendingReview(r.status) : r.status === statusFilter))
+      && r.symbol.toLowerCase().includes(q));
+  }, [rows, query, sourceFilter, statusFilter]);
 
   const kpi = useMemo(() => {
     let pending = 0;
@@ -183,18 +177,30 @@ export function SignalCenterPage() {
     try {
       await action();
       ui.toast(okMsg, "ok");
-      refetch();
+      return true;
     } catch (err) {
-      ui.toast(err instanceof Error ? err.message : String(err), "danger");
+      ui.toast(err instanceof Error ? err.message : t("signals.createFailed"), "danger");
+      return false;
+    } finally {
+      refetch();
     }
   };
+
+  const onReview = (r: SignalData) => ui.confirm({
+    title: `${t("signals.review")} · ${r.symbol}`,
+    body: t("signals.reviewBody"),
+    okText: t("signals.review"),
+    onConfirm: async () => {
+      await runAction(() => runSignalReview({ signalId: r.id }), t("signals.reviewedToast"));
+    },
+  });
 
   const onApprove = (r: SignalData) =>
     ui.confirm({
       title: `${t("signals.approveTitle")} · ${r.symbol}${t("signals.approveQ")}`,
-      body: t("signals.approveBody"),
+      body: [r.reviewSummary, t("signals.approveBody")].filter(Boolean).join(" · "),
       okText: t("common.approve"),
-      onConfirm: () => void runAction(() => approveSignal(r.id), `${r.symbol} ${t("signals.approvedToast")}`),
+      onConfirm: async () => { await runAction(() => approveSignal(r.id), `${r.symbol} ${t("signals.approvedToast")}`); },
     });
 
   const onReject = (r: SignalData) =>
@@ -203,7 +209,7 @@ export function SignalCenterPage() {
       body: t("signals.rejectBody"),
       okText: t("common.reject"),
       danger: true,
-      onConfirm: () => void runAction(() => rejectSignal(r.id), `${r.symbol} ${t("signals.rejectedToast")}`),
+      onConfirm: async () => { await runAction(() => rejectSignal(r.id), `${r.symbol} ${t("signals.rejectedToast")}`); },
     });
 
   const onExecute = (r: SignalData) =>
@@ -211,7 +217,7 @@ export function SignalCenterPage() {
       title: `${t("signals.executeTitle")} · ${r.symbol}${t("signals.approveQ")}`,
       body: t("signals.executeBody"),
       okText: t("signals.execute"),
-      onConfirm: () => void runAction(() => executeSignal(r.id), `${r.symbol} ${t("signals.executedToast")}`),
+      onConfirm: async () => { await runAction(() => executeSignal(r.id), `${r.symbol} ${t("signals.executedToast")}`); },
     });
 
   const onView = (r: SignalData) =>
@@ -225,6 +231,9 @@ export function SignalCenterPage() {
           <div className="kv"><span className="k">{t("th.confidence")}</span><span className="v mono">{confPct(r.confidence)}%</span></div>
           <div className="kv"><span className="k">{t("th.risk")}</span><span className="v">{t(RISK_KEY[r.riskLevel])}</span></div>
           <div className="kv"><span className="k">{t("th.status")}</span><span className="v">{t(STATUS_KEY[r.status])}</span></div>
+          {r.reviewSummary && <div className="kv"><span className="k">{t("signals.reviewLabel")}</span>
+            <span className="v">{t(r.reviewRecommendation === "approve" ? "aiResearch.signal.approve" : "aiResearch.signal.review")} · {r.reviewSummary}</span>
+          </div>}
           {r.note && <div className="kv"><span className="k">{t("signals.formNote")}</span><span className="v tiny">{r.note}</span></div>}
         </>
       ),
@@ -251,10 +260,11 @@ export function SignalCenterPage() {
       return Number.isFinite(n) ? n : null;
     };
 
-    const submit = (): boolean => {
-      const symbol = refs.symbol?.value.trim() ?? "";
+    const submit = async (): Promise<boolean> => {
+      const symbol = refs.symbol?.value.trim().toUpperCase() ?? "";
       const pct = numOrNull(refs.confidence);
-      if (!symbol || pct == null) {
+      if (!refs.symbol?.reportValidity() || !symbol || !refs.confidence?.reportValidity() || pct == null ||
+          [refs.entry, refs.stop, refs.target].some((el) => el && (!el.reportValidity() || (el.value && !(Number(el.value) > 0))))) {
         ui.toast(t("signals.createFailed"), "danger");
         return false; // 保持弹窗打开
       }
@@ -268,8 +278,19 @@ export function SignalCenterPage() {
         takeProfit: numOrNull(refs.target),
         note: refs.note?.value.trim() || null,
       };
-      void runAction(() => createSignal(payload), t("signals.createdToast"));
-      return true;
+      const values = [payload.stopLoss, payload.entryPrice, payload.takeProfit].filter((n): n is number => n !== null);
+      if (payload.direction === "short") values.reverse();
+      if (payload.direction !== "neutral" && values.some((n, i) => i > 0 && n <= values[i - 1])) {
+        ui.toast(t("signals.priceOrder"), "danger");
+        return false;
+      }
+      const saved = await runAction(() => createSignal(payload), t("signals.createdToast"));
+      if (saved) {
+        setQuery("");
+        setStatusFilter("all");
+        setSourceFilter("all");
+      }
+      return saved;
     };
 
     ui.modal({
@@ -277,29 +298,29 @@ export function SignalCenterPage() {
       tone: "brand",
       size: "lg",
       content: (
-        <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <div className="fg"><label>{t("signals.formSymbol")}</label><input ref={(el) => { refs.symbol = el; }} placeholder={t("signals.symbolPlaceholder")} /></div>
+        <div className="form-grid signal-fields">
+          <div className="fg"><label>{t("signals.formSymbol")}</label><input aria-label={t("signals.formSymbol")} required maxLength={40} pattern="[a-zA-Z0-9]+/[a-zA-Z0-9]+(:[a-zA-Z0-9]+)?" ref={(el) => { refs.symbol = el; }} placeholder={t("signals.symbolPlaceholder")} /></div>
           <div className="fg">
             <label>{t("th.side")}</label>
-            <select ref={(el) => { refs.direction = el; }} defaultValue="long">
+            <select aria-label={t("th.side")} ref={(el) => { refs.direction = el; }} defaultValue="long">
               <option value="long">{t(DIR_KEY.long)}</option>
               <option value="short">{t(DIR_KEY.short)}</option>
               <option value="neutral">{t(DIR_KEY.neutral)}</option>
             </select>
           </div>
-          <div className="fg"><label>{t("signals.entryPrice")}</label><input ref={(el) => { refs.entry = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
-          <div className="fg"><label>{t("signals.confidencePct")}</label><input ref={(el) => { refs.confidence = el; }} placeholder={t("signals.confidencePlaceholder")} /></div>
-          <div className="fg"><label>{t("signals.stopLoss")}</label><input ref={(el) => { refs.stop = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
-          <div className="fg"><label>{t("signals.takeProfit")}</label><input ref={(el) => { refs.target = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.entryPrice")}</label><input aria-label={t("signals.entryPrice")} type="number" min="0" step="any" ref={(el) => { refs.entry = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.confidencePct")}</label><input aria-label={t("signals.confidencePct")} type="number" min="0" max="100" step="any" required ref={(el) => { refs.confidence = el; }} placeholder={t("signals.confidencePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.stopLoss")}</label><input aria-label={t("signals.stopLoss")} type="number" min="0" step="any" ref={(el) => { refs.stop = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.takeProfit")}</label><input aria-label={t("signals.takeProfit")} type="number" min="0" step="any" ref={(el) => { refs.target = el; }} placeholder={t("signals.pricePlaceholder")} /></div>
           <div className="fg">
             <label>{t("signals.formRisk")}</label>
-            <select ref={(el) => { refs.risk = el; }} defaultValue="medium">
+            <select aria-label={t("signals.formRisk")} ref={(el) => { refs.risk = el; }} defaultValue="medium">
               <option value="low">{t(RISK_KEY.low)}</option>
               <option value="medium">{t(RISK_KEY.medium)}</option>
               <option value="high">{t(RISK_KEY.high)}</option>
             </select>
           </div>
-          <div className="fg"><label>{t("signals.formNote")}</label><input ref={(el) => { refs.note = el; }} placeholder={t("signals.formNotePlaceholder")} /></div>
+          <div className="fg"><label>{t("signals.formNote")}</label><input aria-label={t("signals.formNote")}  ref={(el) => { refs.note = el; }} placeholder={t("signals.formNotePlaceholder")} /></div>
         </div>
       ),
       buttons: [{ label: t("common.cancel") }, { label: t("signals.submit"), primary: true, onClick: submit }],
@@ -313,10 +334,6 @@ export function SignalCenterPage() {
         subtitle={t("signals.subtitle")}
         right={
           <>
-            <span className="mode-pill mode-dry">
-              <span className="dot" />
-              <span>{t("signals.modeDry")}</span>
-            </span>
             <button className="btn btn-ghost btn-sm" onClick={onCreate}>{t("signals.newSignal")}</button>
           </>
         }
@@ -325,22 +342,22 @@ export function SignalCenterPage() {
         <div className="grid g-4" style={{ marginBottom: 18 }}>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k"><MetricIcon className="ico-amber" />{t("signals.kpiPending")}</div>
-            <div className="m-v" style={{ color: "var(--warn)" }}><CountUp value={kpi.pending} /></div>
+            <div className="m-v" style={{ color: "var(--warn)" }}>{data && !error ? <CountUp value={kpi.pending} /> : "—"}</div>
             <div className="m-d">{t("signals.needApproval")}</div>
           </div>
           <div className="panel metric" data-rise data-order={1}>
             <div className="m-k"><MetricIcon className="ico-green" />{t("signals.kpiApprovedToday")}</div>
-            <div className="m-v pos"><CountUp value={kpi.approved} /></div>
+            <div className="m-v pos">{data && !error ? <CountUp value={kpi.approved} /> : "—"}</div>
             <div className="m-d">{t("signals.today")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k"><MetricIcon className="ico-blue" />{t("signals.kpiExecuted")}</div>
-            <div className="m-v"><CountUp value={kpi.executed} /></div>
+            <div className="m-v">{data && !error ? <CountUp value={kpi.executed} /> : "—"}</div>
             <div className="m-d">{t("signals.toTrading")}</div>
           </div>
           <div className="panel metric" data-rise data-order={2}>
             <div className="m-k"><MetricIcon className="ico-red" />{t("signals.kpiRejected")}</div>
-            <div className="m-v"><CountUp value={kpi.rejected} /></div>
+            <div className="m-v">{data && !error ? <CountUp value={kpi.rejected} /> : "—"}</div>
             <div className="m-d">{t("signals.riskManual")}</div>
           </div>
         </div>
@@ -350,7 +367,7 @@ export function SignalCenterPage() {
           <span className="fl">{t("signals.flowGenerated")}</span><FlowArrow />
           <span className="fl">{t("signals.flowReviewed")}</span><FlowArrow />
           <span className="fl" style={{ color: "#86EFAC", borderColor: "rgba(34,197,94,.3)" }}>{t("status.approved")}</span><FlowArrow />
-          <span className="fl" style={{ color: "#93C5FD", borderColor: "rgba(59,130,246,.3)" }}>{t("status.executed")}</span>
+          <span className="fl" style={{ color: "#93C5FD", borderColor: "rgba(59,130,246,.3)" }}>{t("signals.filterExecuted")}</span>
           <FlowDivider />
           <span className="fl" style={{ color: "var(--text-mut)" }}>{t("signals.flowRejectedExpired")}</span>
         </div>
@@ -365,26 +382,26 @@ export function SignalCenterPage() {
           </div>
           <div className="chips">
             {STATUS_FILTERS.map((s) => (
-              <span key={s} className={`chip ${statusFilter === s ? "on" : ""}`} role="button" onClick={() => setStatusFilter(s)}>
+              <button key={s} className={`chip ${statusFilter === s ? "on" : ""}`} onClick={() => setStatusFilter(s)}>
                 {t(STATUS_FILTER_KEY[s])}
-              </span>
+              </button>
             ))}
           </div>
           <div className="spacer" />
           <div className="chips">
             {SOURCE_FILTERS.map((s) => (
-              <span key={s} className={`chip ${sourceFilter === s ? "on" : ""}`} role="button" onClick={() => setSourceFilter(s)}>
+              <button key={s} className={`chip ${sourceFilter === s ? "on" : ""}`} onClick={() => setSourceFilter(s)}>
                 {s === "all" ? t("signals.filterSourceAll") : t(SOURCE_KEY[s])}
-              </span>
+              </button>
             ))}
           </div>
         </div>
 
         <div className="panel card" data-rise data-order={4}>
-          {loading && <div className="panel-pad">{t("common.loading")}</div>}
-          {error && !loading && <div className="panel-pad neg">{error}</div>}
+          {loading && !data && <div className="panel-pad">{t("common.loading")}</div>}
+          {error && !loading && <div className="panel-pad neg">{error} <button className="btn btn-sm" onClick={refetch}>{t("risk.retry")}</button></div>}
           {!loading && !error && visibleRows.length === 0 && <div className="panel-pad muted">{t("common.empty")}</div>}
-          {!loading && !error && visibleRows.length > 0 && (
+          {!error && visibleRows.length > 0 && (
             <table className="tbl">
               <thead>
                 <tr>
@@ -421,19 +438,15 @@ export function SignalCenterPage() {
                       </td>
                       <td>
                         <div className="act-btns">
-                          {isPendingReview(r.status) ? (
-                            <>
-                              <button className="mini-btn ok" onClick={() => onApprove(r)}>{t("common.approve")}</button>
-                              <button className="mini-btn no" onClick={() => onReject(r)}>{t("common.reject")}</button>
-                            </>
-                          ) : r.status === "approved" ? (
-                            <>
-                              <button className="mini-btn ok" onClick={() => onExecute(r)}>{t("signals.execute")}</button>
-                              <button className="mini-btn" onClick={() => onView(r)}>{t("common.view")}</button>
-                            </>
-                          ) : (
-                            <button className="mini-btn" onClick={() => onView(r)}>{t("common.view")}</button>
-                          )}
+                          {r.status === "generated" && <button disabled={loading} className="mini-btn"
+                            onClick={() => onReview(r)}>{t("signals.review")}</button>}
+                          {isPendingReview(r.status) && <button disabled={loading} className="mini-btn ok"
+                            onClick={() => onApprove(r)}>{t("common.approve")}</button>}
+                          {r.status === "approved" && <button disabled={loading} className="mini-btn ok"
+                            onClick={() => onExecute(r)}>{t("signals.execute")}</button>}
+                          {(isPendingReview(r.status) || r.status === "approved") && <button disabled={loading}
+                            className="mini-btn no" onClick={() => onReject(r)}>{t("common.reject")}</button>}
+                          <button className="mini-btn" onClick={() => onView(r)}>{t("common.view")}</button>
                         </div>
                       </td>
                     </tr>

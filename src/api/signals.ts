@@ -28,5 +28,5 @@ export async function rejectSignal(signalId: number): Promise<SignalData> {
 }
 
 export async function executeSignal(signalId: number): Promise<SignalData> {
-  return unwrap(await apiClient.post<ApiResponse<SignalData>>(`/signals/${signalId}/execute`));
+  return unwrap(await apiClient.post<ApiResponse<SignalData>>(`/signals/${signalId}/execute`, { manualConfirmation: true }));
 }

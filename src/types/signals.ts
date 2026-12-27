@@ -5,6 +5,8 @@ export type SignalStatus = "generated" | "reviewed" | "approved" | "executed" | 
 export type SignalStatusFilter = SignalStatus | "pending";
 
 export interface SignalData {
+  reviewSummary?: string | null;
+  reviewRecommendation?: string | null;
   confidence: number;
   createdAt: string;
   direction: SignalDirection;
