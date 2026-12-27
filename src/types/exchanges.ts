@@ -30,6 +30,7 @@ export interface ExchangeConnectionTestPayload {
   provider: ExchangeProvider;
   apiKey: string;
   apiSecret: string;
+  passphrase?: string | null;
 }
 
 export interface ExchangeConnectionTestResult {
@@ -37,6 +38,7 @@ export interface ExchangeConnectionTestResult {
   latencyMs: number;
   message: string;
   permissionSafe: boolean;
+  account?: ExchangeAccount | null;
 }
 
 export interface ExchangeBalance {
@@ -59,6 +61,7 @@ export interface ExchangeCreatePayload {
   provider: ExchangeProvider;
   apiKey: string;
   apiSecret: string;
+  passphrase?: string | null;
   ipWhitelist?: string | null;
 }
 
@@ -66,5 +69,6 @@ export interface ExchangeUpdatePayload {
   name?: string | null;
   apiKey?: string | null;
   apiSecret?: string | null;
+  passphrase?: string | null;
   ipWhitelist?: string | null;
 }

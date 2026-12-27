@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
@@ -29,7 +29,7 @@ import {
 } from "@/api/exchanges";
 import type {
   ExchangeAccount,
-  ExchangeCreatePayload,
+  ExchangeConnectionTestResult,
   ExchangePermissionDetail,
   ExchangeProvider,
 } from "@/types/exchanges";
@@ -43,20 +43,25 @@ interface ExchangeFormDraft {
   name: string;
   apiKey: string;
   apiSecret: string;
+  passphrase: string;
   ipWhitelist: string;
 }
 
 /** 交易所表单弹窗内容（受控写入外部 draft）。编辑态下凭证留空表示不更新。 */
 function ExchangeFormContent({ draft, editing }: { draft: ExchangeFormDraft; editing: boolean }) {
   const t = useT();
+  const [provider, setProvider] = useState(draft.provider);
   return (
-    <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+    <div className="form-grid exchange-form">
       <FG label={t("exchanges.exchange")}>
         <select
-          defaultValue={draft.provider}
+          aria-label={t("exchanges.exchange")}
+          value={provider}
           disabled={editing}
           onChange={(e) => {
             draft.provider = e.target.value as ExchangeProvider;
+            draft.apiKey = draft.apiSecret = draft.passphrase = "";
+            setProvider(draft.provider);
           }}
         >
           {PROVIDER_OPTIONS.map((opt) => (
@@ -68,6 +73,7 @@ function ExchangeFormContent({ draft, editing }: { draft: ExchangeFormDraft; edi
       </FG>
       <FG label={t("exchanges.accountName")}>
         <input
+          aria-label={t("exchanges.accountName")} maxLength={120}
           defaultValue={draft.name}
           placeholder={t("exchanges.accountNamePh")}
           onChange={(e) => {
@@ -77,7 +83,9 @@ function ExchangeFormContent({ draft, editing }: { draft: ExchangeFormDraft; edi
       </FG>
       <FG label={editing ? t("exchanges.apiKeyEdit") : t("exchanges.apiKeyLabel")}>
         <input
+          key={provider} autoComplete="new-password" maxLength={512}
           type="password"
+          aria-label={t("exchanges.apiKeyLabel")}
           placeholder={editing ? t("exchanges.keepUnchanged") : t("exchanges.pasteApiKey")}
           onChange={(e) => {
             draft.apiKey = e.target.value;
@@ -86,15 +94,24 @@ function ExchangeFormContent({ draft, editing }: { draft: ExchangeFormDraft; edi
       </FG>
       <FG label={editing ? t("exchanges.apiSecretEdit") : t("exchanges.apiSecretLabel")}>
         <input
+          key={provider} autoComplete="new-password" maxLength={512}
           type="password"
+          aria-label={t("exchanges.apiSecretLabel")}
           placeholder={editing ? t("exchanges.keepUnchanged") : t("exchanges.pasteSecret")}
           onChange={(e) => {
             draft.apiSecret = e.target.value;
           }}
         />
       </FG>
+      {provider === "okx" && (
+        <FG label={t("exchanges.passphrase")} full>
+          <input type="password" autoComplete="new-password" maxLength={512} aria-label={t("exchanges.passphrase")}
+            onChange={(e) => { draft.passphrase = e.target.value; }} />
+        </FG>
+      )}
       <FG label={t("exchanges.ipAllowlistOptional")} full>
         <input
+          aria-label={t("exchanges.ipAllowlistOptional")} maxLength={255}
           defaultValue={draft.ipWhitelist}
           placeholder="10.0.0.0/24"
           onChange={(e) => {
@@ -115,7 +132,7 @@ function PermissionContent({ exchangeId }: { exchangeId: number }) {
   if (error) return <div className="tiny neg">{error}</div>;
   if (!data) return <div className="tiny muted">{t("common.empty")}</div>;
 
-  const ipText = data.ipWhitelist.length ? data.ipWhitelist.join(", ") : t("exchanges.ipNone");
+  const ipText = data.ipWhitelist.length ? data.ipWhitelist.join(", ") : data.ipWhitelisted ? t("exchanges.checkIpOn") : t("exchanges.ipNone");
   return (
     <>
       <div className="kv">
@@ -154,7 +171,8 @@ function KpiCard({ label, value, desc, order, color }: { label: string; value: R
 /** 列表聚合出 4 个 KPI 所需的派生值。 */
 function deriveKpis(list: ExchangeAccount[]) {
   const connected = list.filter((ex) => ex.status === "connected");
-  const totalBalance = list.reduce((sum, ex) => sum + ex.balanceUsdt, 0);
+  const totalBalance = list.length && list.every((ex) => ex.lastSyncedAt)
+    ? list.reduce((sum, ex) => sum + ex.balanceUsdt, 0) : null;
   const anyWithdraw = list.some((ex) => ex.permission === "read_trade_withdraw");
   const lastSynced = list
     .map((ex) => ex.lastSyncedAt)
@@ -168,10 +186,14 @@ function deriveKpis(list: ExchangeAccount[]) {
 /** 单张交易所账户卡。 */
 function ExchangeCardView({
   ex,
+  pending,
+  defaultBusy,
   onAction,
   onEdit,
 }: {
   ex: ExchangeAccount;
+  pending?: string;
+  defaultBusy: boolean;
   onAction: (ex: ExchangeAccount, action: string) => void;
   onEdit: (ex: ExchangeAccount) => void;
 }) {
@@ -196,11 +218,11 @@ function ExchangeCardView({
       </div>
       <div className="kv">
         <span className="k">{t("exchanges.permission")}</span>
-        <span className="v">{ex.permissionLabel}</span>
+        <span className="v">{t(ex.permissionLabel)}</span>
       </div>
       <div className="kv">
         <span className="k">{t("exchanges.balance")}</span>
-        <span className="v mono">{ex.balanceLabel}</span>
+        <span className="v mono">{ex.lastSyncedAt ? ex.balanceLabel : "—"}</span>
       </div>
       <div
         style={{
@@ -211,23 +233,24 @@ function ExchangeCardView({
           background: "rgba(34,197,94,.04)",
         }}
       >
-        {ex.checks.map((c) => (
+        {ex.status !== "connected" && <span className="tiny muted">{t("exchanges.unknown")}</span>}
+        {ex.status === "connected" && ex.checks.map((c) => (
           <div className="ex-check" style={{ color: c.passed ? CHECK_PASS_COLOR : CHECK_WARN_COLOR }} key={c.key}>
             {checkIcon(c.passed)}
-            {c.label}
+            {t(c.label)}
           </div>
         ))}
       </div>
       <div className="kv">
         <span className="k">{t("exchanges.lastSync")}</span>
-        <span className="v tiny muted">{ex.lastSyncedAt ?? t("exchanges.neverSynced")}</span>
+        <span className="v tiny muted">{ex.lastSyncedAt ? new Date(ex.lastSyncedAt).toLocaleString() : t("exchanges.neverSynced")}</span>
       </div>
-      <div className="ex-actions">
+      <fieldset className="ex-actions" disabled={!!pending} aria-busy={!!pending}>
         <button className="mini-btn" onClick={() => onAction(ex, "test")}>
-          {t("exchanges.actTest")}
+          {t(pending === "test" ? "exchanges.testing" : "exchanges.actTest")}
         </button>
         <button className="mini-btn" onClick={() => onAction(ex, "sync")}>
-          {t("exchanges.actSync")}
+          {t(pending === "sync" ? "exchanges.syncing" : "exchanges.actSync")}
         </button>
         <button className="mini-btn" onClick={() => onAction(ex, "perm")}>
           {t("exchanges.actPerm")}
@@ -236,14 +259,14 @@ function ExchangeCardView({
           {t("exchanges.actEdit")}
         </button>
         {!ex.isDefault && (
-          <button className="mini-btn" onClick={() => onAction(ex, "default")}>
-            {t("exchanges.actDefault")}
+          <button className="mini-btn" disabled={defaultBusy} onClick={() => onAction(ex, "default")}>
+            {t(pending === "default" ? "exchanges.setting" : "exchanges.actDefault")}
           </button>
         )}
         <button className="mini-btn no" onClick={() => onAction(ex, "delete")}>
           {t("common.delete")}
         </button>
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -253,124 +276,135 @@ export function ExchangeAccountsPage() {
   useReveal(contentRef);
   const ui = useUI();
   const t = useT();
-  const { data, loading, error, refetch } = useApi<ExchangeAccount[]>(() => listExchanges(), []);
-  const list = data ?? [];
+  const [accounts, setAccounts] = useState<ExchangeAccount[] | null>(null);
+  const [error, setError] = useState(false);
+  const [pending, setPending] = useState<Record<number, string>>({});
+  const busy = useRef<Record<number, string>>({});
+  const revision = useRef(0);
+  const mounted = useRef(true);
+  const list = accounts ?? [];
   const kpis = useMemo(() => deriveKpis(list), [list]);
 
-  const fail = (err: unknown) => ui.toast(err instanceof Error ? err.message : String(err), "danger");
-
-  /** 用当前草稿调测试连接接口（未保存凭证），保持弹窗打开。 */
-  const testDraft = (draft: ExchangeFormDraft) => {
-    if (!draft.apiKey || !draft.apiSecret) {
-      ui.toast(t("exchanges.credentialsRequired"), "warn");
-      return;
+  const reload = async () => {
+    const version = ++revision.current;
+    setError(false);
+    try {
+      const result = await listExchanges();
+      if (version === revision.current) setAccounts(result);
+    } catch {
+      if (version === revision.current) setError(true);
     }
-    testExchangeCredentials({ provider: draft.provider, apiKey: draft.apiKey, apiSecret: draft.apiSecret })
-      .then((res) => ui.toast(res.message || t("exchanges.connOkSafe"), res.ok ? "ok" : "danger"))
-      .catch(fail);
+  };
+  useEffect(() => {
+    mounted.current = true;
+    void reload();
+    return () => { mounted.current = false; revision.current++; };
+  }, []);
+
+  const fail = (err: unknown) => {
+    if (mounted.current) ui.toast(err instanceof Error ? err.message : t("exchanges.readFailure"), "danger");
+  };
+  const showConnection = (res: ExchangeConnectionTestResult) => {
+    if (mounted.current) ui.toast(res.message, !res.ok ? "danger" : res.permissionSafe ? "ok" : "warn");
   };
 
-  const openCreate = () => {
-    const draft: ExchangeFormDraft = { provider: "binance", name: "", apiKey: "", apiSecret: "", ipWhitelist: "" };
-    ui.modal({
-      title: t("exchanges.addTitle"),
-      subtitle: t("exchanges.addSubtitle"),
-      tone: "brand",
-      size: "lg",
-      content: <ExchangeFormContent draft={draft} editing={false} />,
-      buttons: [
-        { label: t("common.cancel") },
-        {
-          label: t("exchanges.testConnection"),
-          onClick: () => {
-            testDraft(draft);
-            return false;
-          },
-        },
-        {
-          label: t("exchanges.addBtn"),
-          primary: true,
-          onClick: () => {
-            if (!draft.name || !draft.apiKey || !draft.apiSecret) {
-              ui.toast(t("exchanges.formRequired"), "warn");
-              return false;
-            }
-            const payload: ExchangeCreatePayload = {
-              name: draft.name,
-              provider: draft.provider,
-              apiKey: draft.apiKey,
-              apiSecret: draft.apiSecret,
-              ipWhitelist: draft.ipWhitelist || null,
-            };
-            createExchange(payload)
-              .then(() => {
-                ui.toast(t("exchanges.addedToast"), "ok");
-                refetch();
-              })
-              .catch(fail);
-          },
-        },
-      ],
-    });
-  };
-
-  const openEdit = (ex: ExchangeAccount) => {
+  const openForm = (ex?: ExchangeAccount) => {
     const draft: ExchangeFormDraft = {
-      provider: ex.provider,
-      name: ex.name,
-      apiKey: "",
-      apiSecret: "",
-      ipWhitelist: ex.ipWhitelist,
+      provider: ex?.provider ?? "binance", name: ex?.name ?? "", apiKey: "", apiSecret: "",
+      passphrase: "", ipWhitelist: ex?.ipWhitelist ?? "",
+    };
+    const submit = async (test: boolean) => {
+      const { provider, apiKey, apiSecret, passphrase } = draft;
+      const name = draft.name.trim();
+      const replace = test || !ex || !!(apiKey || apiSecret || passphrase);
+      if (!test && !name) {
+        ui.toast(t("exchanges.accountNamePh"), "warn");
+        return false;
+      }
+      if (replace && (!apiKey.trim() || !apiSecret.trim())) {
+        ui.toast(t(ex ? "exchanges.pairRequired" : "exchanges.credentialsRequired"), "warn");
+        return false;
+      }
+      if (replace && provider === "okx" && !passphrase.trim()) {
+        ui.toast(t("exchanges.needsPhrase"), "warn");
+        return false;
+      }
+      try {
+        const auth = { apiKey, apiSecret, passphrase: passphrase || null };
+        if (test) {
+          showConnection(await testExchangeCredentials({ provider, ...auth }));
+          return false;
+        }
+        const fields = { name, ipWhitelist: draft.ipWhitelist.trim() };
+        const saved = ex
+          ? await updateExchange(ex.id, { ...fields, ...(replace ? auth : {}) })
+          : await createExchange({ ...fields, provider, ...auth });
+        if (!mounted.current) return true;
+        revision.current++;
+        setAccounts((old) => ex ? old?.map((row) => row.id === ex.id ? saved : row) ?? null : [...(old ?? []), saved]);
+        ui.toast(t(ex ? "exchanges.savedToast" : "exchanges.addedToast"), "ok");
+        return true;
+      } catch (err) {
+        fail(err);
+        return false;
+      }
     };
     ui.modal({
-      title: `${t("exchanges.editTitle")} · ${ex.name}`,
-      subtitle: t("exchanges.editSubtitle"),
+      title: ex ? t("exchanges.editTitle") + " · " + ex.name : t("exchanges.addTitle"),
+      subtitle: t(ex ? "exchanges.editSubtitle" : "exchanges.addSubtitle"),
       tone: "brand",
       size: "lg",
-      content: <ExchangeFormContent draft={draft} editing />,
+      content: <ExchangeFormContent draft={draft} editing={!!ex} />,
       buttons: [
         { label: t("common.cancel") },
-        {
-          label: t("common.saveChanges"),
-          primary: true,
-          onClick: () => {
-            updateExchange(ex.id, {
-              name: draft.name || null,
-              apiKey: draft.apiKey || null,
-              apiSecret: draft.apiSecret || null,
-              ipWhitelist: draft.ipWhitelist || null,
-            })
-              .then(() => {
-                ui.toast(t("exchanges.savedToast"), "ok");
-                refetch();
-              })
-              .catch(fail);
-          },
-        },
+        { label: t("exchanges.testConnection"), onClick: () => submit(true) },
+        { label: t(ex ? "common.saveChanges" : "exchanges.addBtn"), primary: true, onClick: () => submit(false) },
       ],
     });
+  };
+  const openCreate = () => openForm();
+
+  const run = async (ex: ExchangeAccount, action: string) => {
+    if (busy.current[ex.id] || (action === "default" && Object.values(busy.current).includes("default"))) return;
+    busy.current[ex.id] = action;
+    setPending({ ...busy.current });
+    try {
+      if (action === "test") {
+        const res = await testExchangeConnection(ex.id);
+        if (!mounted.current) return;
+        if (res.account) {
+          revision.current++;
+          setAccounts((rows) => rows?.map((r) => r.id === ex.id ? { ...res.account!, isDefault: r.isDefault } : r) ?? null);
+        } else await reload();
+        showConnection(res);
+      } else if (action === "sync") {
+        const result = await syncExchangeBalance(ex.id);
+        if (!mounted.current) return;
+        revision.current++;
+        setAccounts((rows) => rows?.map((row) => row.id !== ex.id ? row : {
+          ...row, lastSyncedAt: result.syncedAt, balanceUsdt: result.balanceUsdt,
+          balanceLabel: result.balanceUsdt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " USDT",
+        }) ?? null);
+        ui.toast(ex.name + " · " + t("exchanges.balanceSynced"), "ok");
+      } else if (action === "default") {
+        const saved = await setDefaultExchange(ex.id);
+        if (!mounted.current) return;
+        revision.current++;
+        setAccounts((rows) => rows?.map((r) => ({ ...r, isDefault: r.id === saved.id }))
+          .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.id - b.id) ?? null);
+        ui.toast(ex.name + " · " + t("exchanges.setDefaultToast"), "ok");
+      }
+    } catch (err) {
+      fail(err);
+      if (mounted.current) await reload();
+    } finally {
+      delete busy.current[ex.id];
+      if (mounted.current) setPending({ ...busy.current });
+    }
   };
 
   const onAction = (ex: ExchangeAccount, action: string) => {
-    if (action === "test") {
-      testExchangeConnection(ex.id)
-        .then((res) => ui.toast(`${ex.name} · ${res.message || t("exchanges.connOkVerified")}`, res.ok ? "ok" : "danger"))
-        .catch(fail);
-    } else if (action === "sync") {
-      syncExchangeBalance(ex.id)
-        .then(() => {
-          ui.toast(`${ex.name} ${t("exchanges.balanceSynced")}`, "ok");
-          refetch();
-        })
-        .catch(fail);
-    } else if (action === "default") {
-      setDefaultExchange(ex.id)
-        .then(() => {
-          ui.toast(`${ex.name} ${t("exchanges.setDefaultToast")}`, "ok");
-          refetch();
-        })
-        .catch(fail);
-    } else if (action === "perm") {
+    if (action === "perm") {
       ui.modal({
         title: `${ex.name} · ${t("exchanges.permDetails")}`,
         tone: "brand",
@@ -383,16 +417,20 @@ export function ExchangeAccountsPage() {
         body: t("exchanges.deleteBody"),
         okText: t("common.delete"),
         danger: true,
-        onConfirm: () => {
-          deleteExchange(ex.id)
-            .then(() => {
-              ui.toast(`${ex.name} ${t("exchanges.deletedToast")}`, "danger");
-              refetch();
-            })
-            .catch(fail);
+        onConfirm: async () => {
+          try {
+            await deleteExchange(ex.id);
+            if (!mounted.current) return;
+            setAccounts((rows) => rows?.filter((r) => r.id !== ex.id) ?? null);
+            await reload();
+            if (mounted.current) ui.toast(ex.name + " · " + t("exchanges.deletedToast"), "ok");
+          } catch (err) {
+            fail(err);
+            throw err;
+          }
         },
       });
-    }
+    } else void run(ex, action);
   };
 
   return (
@@ -401,16 +439,17 @@ export function ExchangeAccountsPage() {
         title={t("exchanges.title")}
         subtitle={t("exchanges.subtitle")}
         right={
-          <button className="btn btn-primary btn-sm" onClick={openCreate}>
+          <button className="btn btn-primary btn-sm" disabled={!accounts} onClick={openCreate}>
             {t("exchanges.add")}
           </button>
         }
       />
       <div className="content pg-exchanges" ref={contentRef}>
-        {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
-        {error && !loading && <div className="panel panel-pad neg">{error}</div>}
-        {!loading && !error && (
-          <ExchangesBody list={list} kpis={kpis} t={t} onAction={onAction} onEdit={openEdit} onCreate={openCreate} />
+        {!accounts && !error && <div className="panel panel-pad">{t("common.loading")}</div>}
+        {error && <div className="panel panel-pad neg" role="alert">{t("exchanges.readFailure")}{" "}
+          <button className="mini-btn" onClick={reload}>{t("exchanges.retry")}</button></div>}
+        {accounts && (
+          <ExchangesBody list={list} kpis={kpis} t={t} onAction={onAction} onEdit={openForm} pending={pending} onCreate={openCreate} />
         )}
       </div>
     </>
@@ -420,6 +459,7 @@ export function ExchangeAccountsPage() {
 /** 列表主体：KPI + 卡片网格 + 风险声明（loading/error 之外才渲染）。 */
 function ExchangesBody({
   list,
+  pending,
   kpis,
   t,
   onAction,
@@ -427,13 +467,15 @@ function ExchangesBody({
   onCreate,
 }: {
   list: ExchangeAccount[];
+  pending: Record<number, string>;
   kpis: ReturnType<typeof deriveKpis>;
   t: Translate;
   onAction: (ex: ExchangeAccount, action: string) => void;
   onEdit: (ex: ExchangeAccount) => void;
   onCreate: () => void;
 }) {
-  const lastSyncLabel = kpis.lastSynced ? kpis.lastSynced.slice(11, 16) || kpis.lastSynced : "—";
+  const verified = !!list.length && kpis.connectedCount === list.length;
+  const lastSyncLabel = kpis.lastSynced ? new Date(kpis.lastSynced).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
   return (
     <>
       <div className="grid g-4" style={{ marginBottom: 18 }}>
@@ -445,16 +487,16 @@ function ExchangesBody({
         />
         <KpiCard
           label={t("exchanges.kpiTotalBalance")}
-          value={<CountUp value={Math.round(kpis.totalBalance)} comma pre="$" />}
-          desc={t("exchanges.kpiInUsdt")}
+          value={kpis.totalBalance == null ? "—" : kpis.totalBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          desc={t(kpis.totalBalance == null ? "exchanges.pendingSync" : "exchanges.kpiInUsdt")}
           order={1}
         />
         <KpiCard
           label={t("exchanges.kpiPermCheck")}
-          value={kpis.anyWithdraw ? t("exchanges.kpiAtRisk") : t("exchanges.kpiSafe")}
-          desc={kpis.anyWithdraw ? t("exchanges.kpiWithdrawOn") : t("exchanges.kpiNoWithdraw")}
+          value={kpis.anyWithdraw ? t("exchanges.kpiAtRisk") : verified ? t("exchanges.kpiSafe") : "—"}
+          desc={kpis.anyWithdraw ? t("exchanges.kpiWithdrawOn") : t(verified ? "exchanges.kpiNoWithdraw" : "exchanges.unknown")}
           order={2}
-          color={kpis.anyWithdraw ? "var(--warn)" : "var(--success)"}
+          color={kpis.anyWithdraw ? "var(--warn)" : verified ? "var(--success)" : "var(--text)"}
         />
         <KpiCard
           label={t("exchanges.kpiLastSync")}
@@ -472,10 +514,10 @@ function ExchangesBody({
           </div>
         )}
         {list.map((ex) => (
-          <ExchangeCardView key={ex.id} ex={ex} onAction={onAction} onEdit={onEdit} />
+          <ExchangeCardView key={ex.id} ex={ex} pending={pending[ex.id]} defaultBusy={Object.values(pending).includes("default")} onAction={onAction} onEdit={onEdit} />
         ))}
 
-        <div className="add-ex" data-rise data-order={3} onClick={onCreate}>
+        <button type="button" className="add-ex" data-rise data-order={3} onClick={onCreate}>
           <div
             style={{
               width: 48,
@@ -488,13 +530,13 @@ function ExchangesBody({
               fontSize: 24,
             }}
           >
-            +
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M12 4v16M4 12h16" /></svg>
           </div>
           <div style={{ fontWeight: 600 }}>{t("exchanges.addTitle")}</div>
           <div className="tiny muted" style={{ textAlign: "center", maxWidth: 200 }}>
             {t("exchanges.addCardHint")}
           </div>
-        </div>
+        </button>
       </div>
 
       <div className="risk-strip" style={{ marginTop: 22 }} data-rise data-order={4}>

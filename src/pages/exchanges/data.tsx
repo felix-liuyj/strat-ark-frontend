@@ -86,7 +86,7 @@ export const STATUS_BADGE_VARIANT: Record<ExchangeStatus, BadgeVariant> = {
   error: "live",
 };
 
-/** 添加交易所下拉可选 provider（OKX 即将开放，置灰）。 */
+/** 添加交易所下拉可选 provider。 */
 export interface ProviderOption {
   value: ExchangeProvider;
   labelKey: string;
@@ -94,9 +94,9 @@ export interface ProviderOption {
 }
 
 export const PROVIDER_OPTIONS: ProviderOption[] = [
-  { value: "binance", labelKey: "exchanges.binanceFutures" },
+  { value: "binance", labelKey: "exchanges.binance" },
   { value: "bybit", labelKey: "exchanges.bybitLabel" },
-  { value: "okx", labelKey: "exchanges.okxSoon", disabled: true },
+  { value: "okx", labelKey: "exchanges.okx" },
 ];
 
 /** 检查项 → 图标节点。 */
