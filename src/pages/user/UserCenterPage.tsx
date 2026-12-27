@@ -1,3 +1,4 @@
+import { sessionScope } from "@/auth/session";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
@@ -98,44 +99,77 @@ function ProfilePanel() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [displayName, setDisplayName] = useState(user?.name ?? "");
   const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
+  const [uploadNotice, setUploadNotice] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const scope = sessionScope();
+  const mounted = useRef(false);
+  const current = () => mounted.current && sessionScope() === scope;
+  const busy = uploading || saving;
+  const dirty = displayName !== user?.name || avatarUrl !== (user?.avatarUrl ?? "");
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => {
+    if (!dirty && !busy) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy, dirty]);
   if (!user) return null;
 
   const onPickFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file || uploading) return;
+    if (!file || busy || !current()) return;
     const invalid = validateFileForDirectory(file, "avatars");
     if (invalid) {
-      ui.toast(t(invalid === "extension" ? "user.avatarTypeNotAllowed" : "user.avatarTooLarge"), "warn");
+      setUploadNotice(invalid === "extension" ? "user.avatarTypeNotAllowed" : "user.avatarTooLarge");
       return;
     }
+    setUploadNotice("");
     setUploading(true);
     try {
       const publicUrl = await uploadFileToOss(file, "avatars");
+      if (!current()) return;
       setAvatarUrl(publicUrl);
-      ui.toast(t("user.avatarUploaded"), "ok");
-    } catch (err) {
-      fail(ui, err);
+      setUploadNotice("user.avatarUploaded");
+    } catch {
+      if (current()) setUploadNotice("user.avatarFailed");
     } finally {
-      setUploading(false);
+      if (current()) setUploading(false);
     }
   };
 
-  const save = () => {
+  const save = async () => {
+    if (!current() || busy || !dirty) return;
     if (!displayName.trim()) {
       ui.toast(t("user.displayNameRequired"), "warn");
       return;
     }
-    updateProfile({ displayName: displayName.trim(), avatarUrl: avatarUrl.trim() || null })
-      .then(async () => {
-        await refreshProfile();
-        ui.toast(t("user.profileSaved"), "ok");
-      })
-      .catch((err) => fail(ui, err));
+    setSaving(true);
+    let confirmed = false;
+    try {
+      const changes = avatarUrl === (user.avatarUrl ?? "") ? {} : { avatarUrl: avatarUrl.trim() || null };
+      const saved = await updateProfile({ displayName: displayName.trim(), ...changes });
+      if (sessionScope() !== scope) return;
+      confirmed = true;
+      await refreshProfile();
+      if (!current()) return;
+      setUploadNotice("");
+      setDisplayName(saved.displayName);
+      setAvatarUrl(saved.avatarUrl ?? "");
+      ui.toast(t("user.profileSaved"), "ok");
+    } catch {
+      if (current()) ui.toast(t(confirmed ? "user.profileReload" : "user.profileFailed"), "warn");
+    } finally {
+      if (current()) setSaving(false);
+    }
   };
 
   const reset = () => {
+    setUploadNotice("");
     setDisplayName(user.name);
     setAvatarUrl(user.avatarUrl ?? "");
   };
@@ -143,7 +177,7 @@ function ProfilePanel() {
   return (
     <div className="panel card" key={user.id}>
       <div className="card-head">
-        <h3>{t("user.basicInfo")} · Profile</h3>
+        <h3>{t("user.basicInfo")}</h3>
       </div>
 
       {/* 头像：OSS 直传（presign → PUT → confirm），保存后 publicUrl 入库 */}
@@ -152,38 +186,41 @@ function ProfilePanel() {
         <div className="uc-avatar-actions">
           <input ref={fileRef} type="file" accept={AVATAR_ACCEPT} style={{ display: "none" }} onChange={onPickFile} />
           <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
+            <button className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()} disabled={busy}>
               {t(uploading ? "user.avatarUploading" : "user.uploadAvatar")}
             </button>
             {avatarUrl.trim() && (
-              <button className="btn btn-ghost btn-sm" onClick={() => setAvatarUrl("")} disabled={uploading}>
+              <button className="btn btn-ghost btn-sm" onClick={() => { setAvatarUrl(""); setUploadNotice(""); }} disabled={busy}>
                 {t("user.removeAvatar")}
               </button>
             )}
           </div>
-          <span className="tiny muted">{t("user.avatarHint")}</span>
+          <span className="tiny" role="status">{t(uploadNotice || "user.avatarHint")}</span>
         </div>
       </div>
 
-      <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+      <div className="form-grid uc-profile-grid">
         <div className="fg">
-          <label>{t("user.displayName")}</label>
+          <label htmlFor="uc-display-name">{t("user.displayName")}</label>
           <input
+            id="uc-display-name"
+            maxLength={100}
+            disabled={saving}
             value={displayName}
             placeholder={t("user.displayNamePlaceholder")}
             onChange={(e) => setDisplayName(e.target.value)}
           />
         </div>
         <div className="fg">
-          <label>{t("user.email")}</label>
-          <input defaultValue={user.email} disabled />
+          <label htmlFor="uc-email">{t("user.email")}</label>
+          <input id="uc-email" value={user.email} disabled />
         </div>
       </div>
       <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
-        <button className="btn btn-primary btn-sm" onClick={save}>
-          {t("common.save")}
+        <button className="btn btn-primary btn-sm" onClick={save} disabled={busy || !dirty} aria-busy={saving}>
+          {t(saving ? "user.saving" : "common.save")}
         </button>
-        <button className="btn btn-ghost btn-sm" onClick={reset}>
+        <button className="btn btn-ghost btn-sm" onClick={reset} disabled={busy || !dirty}>
           {t("common.cancel")}
         </button>
       </div>
@@ -1068,7 +1105,7 @@ export function UserCenterPage() {
 
         <div data-rise data-order={2}>
           <div style={{ maxWidth: 880 }}>
-            <Ptabs items={buildTabs(t)} defaultKey={["security", "apikey", "plan"].includes(initialTab) ? initialTab : "profile"} />
+            <Ptabs key={sessionScope()} items={buildTabs(t)} defaultKey={["security", "apikey", "plan"].includes(initialTab) ? initialTab : "profile"} />
           </div>
         </div>
       </div>
