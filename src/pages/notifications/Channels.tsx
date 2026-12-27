@@ -148,21 +148,23 @@ function ChannelConfig({ channel, onDraftChange }: ChannelConfigProps) {
     return (
       <div className="form-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
         <div className="fg" style={{ gridColumn: "1/-1" }}>
-          <label>{t("notif.cfgRecipient")}</label>
-          <input value={text("inbox")} onChange={(event) => setValue("inbox", event.target.value)} />
+          <label htmlFor="notif-inbox">{t("notif.cfgRecipient")}</label>
+          <input type="email" id="notif-inbox" value={text("inbox")} readOnly />
         </div>
         <div className="fg">
-          <label>{t("notif.cfgFrequency")}</label>
-          <select value={text("frequency") || "realtime"} onChange={(event) => setValue("frequency", event.target.value)}>
+          <label htmlFor="notif-frequency">{t("notif.cfgFrequency")}</label>
+          <select id="notif-frequency" value={text("frequency") || "realtime"} onChange={(event) => setValue("frequency", event.target.value)}>
             <option value="realtime">{t("notif.cfgFreqRealtime")}</option>
             <option value="daily">{t("notif.cfgFreqDaily")}</option>
             <option value="weekly">{t("notif.cfgFreqWeekly")}</option>
           </select>
         </div>
-        <div className="fg">
-          <label>{t("notif.cfgDigestTime")}</label>
-          <input value={text("digestTime")} onChange={(event) => setValue("digestTime", event.target.value)} />
-        </div>
+        {text("frequency") !== "realtime" && (
+          <div className="fg">
+            <label htmlFor="notif-time">{t("notif.cfgDigestTime")}</label>
+            <input type="time" id="notif-time" value={text("digestTime")} onChange={(e) => setValue("digestTime", e.target.value)} />
+          </div>
+        )}
       </div>
     );
   }
@@ -396,11 +398,16 @@ export function ChannelsCard({ onTest }: { onTest: () => void }) {
 
   const openConfig = (channel: NotificationChannel) => {
     const initial = { ...defaultConfig(channel.channelKind), ...channel.config };
+    const needsAddress = channel.channelKind === "email" && initial.inbox !== user?.email;
+    if (needsAddress) {
+      initial.inbox = user?.email ?? "";
+      channel = { ...channel, config: initial };
+    }
     let draft = initial;
     const label = channelLabel(channel, t);
     ui.modal({
       title: `${label} · ${t("notif.channelConfig")}`,
-      subtitle: t("notif.channelConfigSubtitle"),
+      subtitle: channel.channelKind === "web" ? undefined : t("notif.channelConfigSubtitle"),
       tone: "brand",
       icon: <SettingsIcon size={22} />,
       content: <ChannelConfig channel={channel} onDraftChange={(next) => { draft = next; }} />,
@@ -409,7 +416,7 @@ export function ChannelsCard({ onTest }: { onTest: () => void }) {
         {
           label: t("notif.sendTest"),
           onClick: async () => {
-            if (!channel.id || !channel.version || JSON.stringify(draft) !== JSON.stringify(initial)) {
+            if (needsAddress || !channel.id || !channel.version || JSON.stringify(draft) !== JSON.stringify(initial)) {
               ui.toast(t("notif.saveBeforeTest"), "warn");
               return false;
             }
