@@ -4,7 +4,7 @@ export function resolveStripeHostedUrl(value: string | null | undefined): string
   try {
     const url = new URL(value);
     const hostname = url.hostname.toLowerCase();
-    if (url.protocol !== "https:") return null;
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
     if (hostname !== "stripe.com" && !hostname.endsWith(".stripe.com")) return null;
     return url.toString();
   } catch {

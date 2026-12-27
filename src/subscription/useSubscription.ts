@@ -1,93 +1,79 @@
+import { useRef, useState } from "react";
 import { useUI } from "@/ui/UIProvider";
 import { useAuth, type Plan } from "@/auth/auth";
-import { t } from "@/i18n/i18n";
+import { useT } from "@/i18n/i18n";
 import { PLAN_ORDER } from "@/subscription/plans";
 import { resolveStripeHostedUrl } from "@/subscription/stripe-url";
-import { cancelSubscription, createCheckout, openBillingPortal } from "@/api/subscription";
+import { cancelSubscription, createCheckout, getSubscription, openBillingPortal } from "@/api/subscription";
 import type { BillingCycle } from "@/types/subscription";
 
-/**
- * 订阅操作：切换套餐 / 取消订阅。
- * 已接 Stripe 托管页：切换走 /subscription/checkout 跳转 checkoutUrl；
- * 取消优先走 /subscription/portal 客户门户，门户不可用时走后端取消接口处理历史本地订阅。
- */
-export function useSubscription() {
+/** 免费账户首次开通走 Checkout，现有订阅在客户门户管理，避免重复扣费。 */
+export function useSubscription(afterCancel?: () => void) {
   const ui = useUI();
+  const t = useT();
   const { user, refreshProfile } = useAuth();
   const currentPlan: Plan = user?.plan ?? "free";
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
 
-  /** 本地取消流程：确认弹窗 + /subscription/cancel + 刷新 + toast。 */
-  const cancelLocally = () => {
+  const redirect = async (load: () => Promise<string | null>) => {
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    try {
+      const url = resolveStripeHostedUrl(await load());
+      if (!url) throw new Error(t("subscription.invalidHostedUrl"));
+      window.location.assign(url);
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  };
+  const openPortal = () => redirect(async () => (await openBillingPortal()).portalUrl);
+  const cancel = (portal: boolean) => {
+    if (portal) {
+      void openPortal().catch(() => ui.toast(t("subscription.portalFailed"), "danger"));
+      return;
+    }
     ui.confirm({
       title: t("subscription.cancelPlan"),
       body: t("subscription.cancelBody"),
       okText: t("subscription.cancelPlan"),
       danger: true,
-      onConfirm: () => {
-        void (async () => {
-          try {
-            await cancelSubscription();
-            await refreshProfile();
-            ui.toast(t("subscription.cancelledToast"), "danger");
-          } catch (err) {
-            ui.toast(err instanceof Error ? err.message : t("subscription.changeFailed"), "danger");
-          }
-        })();
+      onConfirm: async () => {
+        try {
+          await cancelSubscription();
+          const latest = await getSubscription();
+          if (latest.planCode !== "free") throw new Error();
+          await refreshProfile();
+          ui.toast(t("subscription.cancelledToast"), "ok");
+        } catch {
+          ui.toast(t("subscription.verifyStatus"), "warn");
+        } finally {
+          afterCancel?.();
+        }
       },
     });
   };
 
-  /** 取消订阅：优先客户门户跳转；门户不可用时调用后端取消接口。 */
-  const cancel = () => {
-    void (async () => {
-      try {
-        const { portalUrl } = await openBillingPortal();
-        const targetUrl = resolveStripeHostedUrl(portalUrl);
-        if (!targetUrl) throw new Error(t("subscription.invalidHostedUrl"));
-        ui.toast(t("subscription.portalOpening"), "ok");
-        window.location.assign(targetUrl);
-      } catch {
-        cancelLocally();
-      }
-    })();
-  };
-
-  /** 切换到目标套餐（升级或降级；free 走取消逻辑）。 */
   const changeTo = (target: Plan, billingCycle: BillingCycle = "monthly") => {
-    if (target === currentPlan) {
-      ui.toast(t("subscription.alreadyCurrent"), "ok");
-      return;
-    }
-    if (target === "free") {
-      cancel();
-      return;
-    }
+    if (target === currentPlan) return;
     const up = PLAN_ORDER[target] > PLAN_ORDER[currentPlan];
-    // 套餐名 i18n key 遵循 subscription.plan.{code} 约定，与后端套餐目录一致。
-    const targetName = t(`subscription.plan.${target}`);
+    const portal = currentPlan !== "free";
     ui.confirm({
-      title: `${up ? t("subscription.upgrade") : t("subscription.downgrade")} · ${targetName}`,
-      body: t("subscription.changeBody"),
-      okText: t("common.confirm"),
-      onConfirm: () => {
-        void (async () => {
-          try {
-            const result = await createCheckout({ targetPlan: target, billingCycle });
-            if (result.mode === "checkout" && result.checkoutUrl) {
-              const targetUrl = resolveStripeHostedUrl(result.checkoutUrl);
-              if (!targetUrl) throw new Error(t("subscription.invalidHostedUrl"));
-              ui.toast(t("subscription.redirecting"), "ok");
-              window.location.assign(targetUrl);
-              return;
-            }
-            throw new Error(t("subscription.checkoutUnavailable"));
-          } catch (err) {
-            ui.toast(err instanceof Error ? err.message : t("subscription.changeFailed"), "danger");
-          }
-        })();
+      title: t(up ? "subscription.upgrade" : "subscription.downgrade") + " · " + t(`subscription.plan.${target}`),
+      body: t(portal ? "subscription.portalChange" : "subscription.changeBody"),
+      okText: t(portal ? "subscription.manageBilling" : "common.confirm"),
+      onConfirm: async () => {
+        try {
+          if (portal) return await openPortal();
+          await redirect(async () => (await createCheckout({ targetPlan: target, billingCycle })).checkoutUrl);
+        } catch (err) {
+          ui.toast(err instanceof Error ? err.message : t("subscription.changeFailed"), "danger");
+          throw err;
+        }
       },
     });
   };
-
-  return { user, plan: currentPlan, changeTo, cancel };
+  return { changeTo, cancel, pending };
 }

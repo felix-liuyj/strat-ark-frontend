@@ -831,28 +831,51 @@ function PlanPanel() {
   const ui = useUI();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
-  const { cancel } = useSubscription();
+  const { user, refreshProfile } = useAuth();
   const sub = useApi<CurrentSubscription>(() => getSubscription(), []);
   const usage = useApi<UsageBar[]>(() => getUsage(), []);
   const invoices = useApi<Invoice[]>(() => listInvoices(), []);
   const plans = useApi<Plan[]>(() => listPlans(), []);
 
-  // Stripe 结账成功回跳 /user?billing=success：Webhook 异步落地，需重新拉取订阅 / 用量 / 账单。
-  const billingHandled = useRef(false);
-  const subRefetch = sub.refetch;
-  const usageRefetch = usage.refetch;
-  const invoicesRefetch = invoices.refetch;
+  const [attempt, setAttempt] = useState(0);
+  const [profileError, setProfileError] = useState(false);
+  const billing = searchParams.get("billing");
+  const returned = billing === "success" || billing === "portal" ? billing : null;
+  const waiting = returned === "success" && (!sub.data || sub.data.planCode === "free");
+  const retry = () => {
+    setAttempt(0);
+    sub.refetch();
+    usage.refetch();
+    invoices.refetch();
+  };
+  const { cancel, pending } = useSubscription(retry);
+  const reload = sub.refetch;
+  const reloadUsage = usage.refetch;
+  const reloadInvoices = invoices.refetch;
   useEffect(() => {
-    if (billingHandled.current) return;
-    if (searchParams.get("billing") !== "success") return;
-    billingHandled.current = true;
-    ui.toast(t("subscription.checkoutSuccess"), "ok");
-    subRefetch();
-    usageRefetch();
-    invoicesRefetch();
-    navigate("/user", { replace: true });
-  }, [searchParams, ui, t, navigate, subRefetch, usageRefetch, invoicesRefetch]);
+    if (!waiting || sub.loading || sub.error || attempt >= 5) return;
+    const timeout = window.setTimeout(() => {
+      setAttempt((value) => value + 1);
+      reload();
+    }, 1800);
+    return () => window.clearTimeout(timeout);
+  }, [waiting, sub.loading, sub.error, attempt, reload]);
+
+  useEffect(() => {
+    if (!sub.data || sub.loading || sub.error || waiting) return;
+    if (!returned && sub.data.planCode === user?.plan && !profileError) return;
+    let active = true;
+    void refreshProfile().then(() => {
+      if (!active) return;
+      setProfileError(false);
+      if (returned) {
+        reloadUsage();
+        reloadInvoices();
+        navigate("/user?tab=plan", { replace: true });
+      }
+    }).catch(() => { if (active) setProfileError(true); });
+    return () => { active = false; };
+  }, [sub.data, sub.loading, sub.error, returned, waiting, user?.plan, refreshProfile, navigate, reloadUsage, reloadInvoices]);
 
   const onDownloadInvoice = (invoiceId: number) => {
     downloadInvoice(invoiceId)
@@ -863,7 +886,7 @@ function PlanPanel() {
             ui.toast(t("subscription.invoiceUnavailable"), "danger");
             return;
           }
-          window.open(url, "_blank", "noopener,noreferrer");
+          window.location.assign(url);
           return;
         }
         if (result.contentBase64) {
@@ -882,12 +905,23 @@ function PlanPanel() {
   const plan = plans.data?.find((p) => p.id === planCode) ?? null;
   const isFree = planCode === "free";
   const stripeEnabled = sub.data?.stripeEnabled ?? false;
+  const checking = waiting && attempt < 5 && !sub.error;
+  const blocked = !sub.data || !!sub.error || (!!returned && !profileError) || pending || sub.loading;
   const unitPrice = sub.data?.unitPrice ?? plan?.priceMonthly ?? 0;
   const renewalLabel = formatWhen(sub.data?.currentPeriodEnd ?? null, "");
 
   return (
     <>
-      <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", marginBottom: 16 }}>
+      <div className="card-head billing-refresh">
+        <span role="status" className="tiny muted">
+          {sub.error ? t("subscription.retry") : checking ? t("subscription.checking")
+            : waiting || profileError ? t("subscription.verifyStatus") : ""}
+        </span>
+        <button className="mini-btn" disabled={sub.loading || checking || usage.loading || invoices.loading} onClick={retry}>
+          {t(sub.loading || usage.loading || invoices.loading ? "common.loading" : "subscription.refresh")}
+        </button>
+      </div>
+      <div className="grid g-2" style={{ marginBottom: 16 }}>
         <div
           className="panel card"
           style={{
@@ -899,13 +933,13 @@ function PlanPanel() {
             <h3>
               {t("user.currentPlanLabel")} · {t(`subscription.plan.${planCode}`)}
             </h3>
-            <Badge variant={isFree ? "neutral" : "run"} height={24} dot={!isFree}>
+            {sub.data && <Badge variant={isFree ? "neutral" : "run"} height={24} dot={!isFree}>
               {isFree ? t("subscription.plan.free") : t("status.valid")}
-            </Badge>
+            </Badge>}
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "6px 0 14px" }}>
             <span className="stat-lg" style={{ fontSize: 30 }}>
-              ${unitPrice}
+              {sub.data ? "$" + unitPrice : "—"}
             </span>
             <span className="muted">
               {isFree
@@ -920,7 +954,7 @@ function PlanPanel() {
             </div>
           ))}
           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-            {isFree ? (
+            {blocked ? <span className="tiny muted">{t(pending || sub.loading || checking ? "common.loading" : "subscription.verifyStatus")}</span> : isFree ? (
               <Link className="btn btn-primary btn-sm" to="/pricing">
                 {t("subscription.upgrade")}
               </Link>
@@ -929,7 +963,7 @@ function PlanPanel() {
                 <Link className="btn btn-primary btn-sm" to="/pricing">
                   {t("subscription.switchPlan")}
                 </Link>
-                <button className="btn btn-ghost btn-sm" onClick={cancel}>
+                <button className="btn btn-ghost btn-sm" onClick={() => cancel(stripeEnabled)}>
                   {stripeEnabled ? t("subscription.manageBilling") : t("subscription.cancelPlan")}
                 </button>
               </>
@@ -938,20 +972,20 @@ function PlanPanel() {
         </div>
         <div className="panel card">
           <div className="card-head">
-            <h3>{t("user.usageThisMonth")} · Usage</h3>
+            <h3>{t("user.usageThisMonth")}</h3>
           </div>
-          {usage.loading && <div className="tiny muted">{t("common.loading")}</div>}
+          {usage.loading && !usage.data && <div className="tiny muted">{t("common.loading")}</div>}
           {usage.error && !usage.loading && <div className="tiny neg">{usage.error}</div>}
-          {!usage.loading && !usage.error && (usage.data?.length ? <UsageBars bars={usage.data} /> : <div className="tiny muted">{t("common.empty")}</div>)}
+          {(!usage.loading || usage.data) && !usage.error && (usage.data?.length ? <UsageBars bars={usage.data} /> : <div className="tiny muted">{t("common.empty")}</div>)}
         </div>
       </div>
       <div className="panel card">
         <div className="card-head">
-          <h3>{t("user.billing")} · Billing</h3>
+          <h3>{t("user.billing")}</h3>
         </div>
-        {invoices.loading && <div className="tiny muted">{t("common.loading")}</div>}
+        {invoices.loading && !invoices.data && <div className="tiny muted">{t("common.loading")}</div>}
         {invoices.error && !invoices.loading && <div className="tiny neg">{invoices.error}</div>}
-        {!invoices.loading && !invoices.error && (
+        {(!invoices.loading || invoices.data) && !invoices.error && (
           (invoices.data?.length ?? 0) === 0 ? (
             <p className="tiny muted" style={{ padding: "8px 2px" }}>
               {t("user.noBilling")}
@@ -1007,7 +1041,7 @@ function buildTabs(t: Translate): PtabItem[] {
 
 export function UserCenterPage() {
   const [params] = useSearchParams();
-  const initialTab = params.get("tab") ?? "";
+  const initialTab = params.get("tab") ?? (params.has("billing") ? "plan" : "");
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
