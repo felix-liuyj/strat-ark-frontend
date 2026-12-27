@@ -1,3 +1,4 @@
+import { NotificationBell } from "@/components/NotificationBell";
 import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
@@ -140,12 +141,7 @@ function TopbarRight({ topbar }: { topbar: DashboardTopbar | null }) {
         <span className="dot" />
         {topbar ? t(modeKey[topbar.mode]) : "—"}
       </span>
-      <Link className="icon-btn" aria-label={t("a11y.notifications")} to="/notifications">
-        {(topbar?.unreadNotifications ?? 0) > 0 && <span className="ping" />}
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
-        </svg>
-      </Link>
+      <NotificationBell />
     </>
   );
 }

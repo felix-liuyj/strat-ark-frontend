@@ -1,3 +1,5 @@
+import { NavigationProvider } from "@/shell/NavigationProvider";
+import { sessionScope } from "@/auth/session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "@/shell/Sidebar";
@@ -46,13 +48,15 @@ export function AppShell() {
   if (!isAuthenticated) return <Navigate to="/login" replace />;
 
   return (
-    <ShellContext.Provider key={user?.id} value={api}>
-      <div className={`app ${collapsed ? "side-collapsed" : ""}`}>
-        <Sidebar mobileOpen={mobileOpen} onToggleCollapse={toggleCollapse} />
-        <div className="main">
-          <Outlet />
+    <ShellContext.Provider key={sessionScope() || user?.id} value={api}>
+      <NavigationProvider>
+        <div className={`app ${collapsed ? "side-collapsed" : ""}`}>
+          <Sidebar mobileOpen={mobileOpen} onToggleCollapse={toggleCollapse} />
+          <div className="main">
+            <Outlet />
+          </div>
         </div>
-      </div>
+      </NavigationProvider>
     </ShellContext.Provider>
   );
 }

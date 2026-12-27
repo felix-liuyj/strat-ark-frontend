@@ -1,14 +1,10 @@
 import { Link } from "react-router-dom";
-import { useApi } from "@/hooks/useApi";
-import { listNotifications } from "@/api/notifications";
+import { useNavigationCounts } from "@/shell/NavigationProvider";
 import { useT } from "@/i18n/i18n";
-import type { NotificationList } from "@/types/notifications";
 
-/** 顶栏通知铃：未读数取 /notifications，红点仅在有未读时显示，点击进通知中心。 */
 export function NotificationBell() {
   const t = useT();
-  const { data } = useApi<NotificationList>(() => listNotifications(undefined, true), []);
-  const unread = data?.unreadCount ?? 0;
+  const unread = useNavigationCounts()?.notifications ?? 0;
   return (
     <Link className="icon-btn" aria-label={t("a11y.notifications")} to="/notifications">
       {unread > 0 && <span className="ping" />}

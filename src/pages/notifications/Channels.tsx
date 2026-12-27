@@ -29,7 +29,7 @@ function SettingsIcon({ size = 16 }: { size?: number }) {
 }
 
 function defaultConfig(kind: ChannelKind): Record<string, unknown> {
-  if (kind === "web") return { desktop: true, sound: false, retention: "30d" };
+  if (kind === "web") return { desktop: false, sound: false, retention: "30d" };
   if (kind === "email") return { inbox: "", frequency: "realtime", digestTime: "09:00" };
   if (kind === "telegram") return { botToken: "", chatId: "", format: "compact" };
   if (kind === "lark") return { webhookUrl: "", secret: "" };
@@ -98,26 +98,44 @@ function ChannelConfig({ channel, onDraftChange }: ChannelConfigProps) {
   const setValue = (key: string, value: unknown) => setConfig((current) => ({ ...current, [key]: value }));
   const text = (key: string) => textConfig(config, key);
 
+  const [requesting, setRequesting] = useState(false);
+  const [permissionError, setPermissionError] = useState(false);
+  const setDesktop = async (next: boolean) => {
+    setPermissionError(false);
+    if (!next) return setValue("desktop", false);
+    setRequesting(true);
+    try {
+      if (window.Notification && await Notification.requestPermission() === "granted") setValue("desktop", true);
+      else setPermissionError(true);
+    } catch {
+      setPermissionError(true);
+    } finally {
+      setRequesting(false);
+    }
+  };
+
   if (channel.channelKind === "web") {
+    const granted = window.Notification?.permission === "granted";
+    const desktop = boolConfig(config, "desktop");
     return (
       <>
         <div className="set-row">
           <div className="sr-main">
             <div className="sr-t">{t("notif.cfgDesktop")}</div>
-            <div className="sr-d">{t("notif.cfgDesktopDesc")}</div>
+            <div className="sr-d" role="status">{t(permissionError || (desktop && !granted) ? "notif.desktopDenied" : "notif.cfgDesktopDesc")}</div>
           </div>
-          <Switch checked={boolConfig(config, "desktop")} onChange={(next) => setValue("desktop", next)} />
+          <Switch aria-label={t("notif.cfgDesktop")} checked={desktop} disabled={requesting} onChange={setDesktop} />
         </div>
         <div className="set-row">
           <div className="sr-main">
             <div className="sr-t">{t("notif.cfgSound")}</div>
             <div className="sr-d">{t("notif.cfgSoundDesc")}</div>
           </div>
-          <Switch checked={boolConfig(config, "sound")} onChange={(next) => setValue("sound", next)} />
+          <Switch aria-label={t("notif.cfgSound")} checked={boolConfig(config, "sound")} onChange={(next) => setValue("sound", next)} />
         </div>
         <div className="fg" style={{ marginTop: 4 }}>
-          <label>{t("notif.cfgRetention")}</label>
-          <select value={text("retention") || "30d"} onChange={(event) => setValue("retention", event.target.value)}>
+          <label htmlFor="inbox-retention">{t("notif.cfgRetention")}</label>
+          <select id="inbox-retention" value={text("retention") || "30d"} onChange={(event) => setValue("retention", event.target.value)}>
             <option value="30d">{t("notif.cfgRetain30")}</option>
             <option value="90d">{t("notif.cfgRetain90")}</option>
             <option value="forever">{t("notif.cfgRetainForever")}</option>
@@ -360,6 +378,10 @@ export function ChannelsCard({ onTest }: { onTest: () => void }) {
             subtitle: channel.subtitle,
           });
       replaceChannel(saved);
+      if (saved.channelKind === "web") {
+        window.dispatchEvent(new Event("stratark:navigation-changed"));
+        onTest();
+      }
       setSyncError(false);
       return true;
     } catch (err) {

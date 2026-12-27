@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi, type AsyncState } from "@/hooks/useApi";
@@ -249,6 +249,10 @@ export function NotificationsPage() {
 
   const feed = useApi<NotificationList>(() => listNotifications(), []);
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    window.addEventListener("stratark:inbox-arrived", feed.refetch);
+    return () => window.removeEventListener("stratark:inbox-arrived", feed.refetch);
+  }, [feed.refetch]);
   const unread = feed.data?.unreadCount ?? 0;
   const disabled = pending || feed.loading || !!feed.error;
 
