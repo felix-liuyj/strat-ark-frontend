@@ -6,7 +6,12 @@
 export const dict = {
   zh: {
     "market.title": "行情",
-    "market.subtitle": "实时行情与市场概览 · 数据延迟约 2s",
+    "market.subtitle": "现货与合约行情",
+    "market.add": "加入自选",
+    "market.remove": "移出自选",
+    "market.unconfirmed": "自选变更未确认，请刷新核对",
+    "market.unavailable": "暂无报价",
+    "market.pairs": "交易对",
     "market.modeDry": "模拟盘",
     "market.detail": "详情",
     "market.btcVenue": "比特币 · Binance",
@@ -40,7 +45,12 @@ export const dict = {
   },
   en: {
     "market.title": "Market",
-    "market.subtitle": "Live quotes & market overview · ~2s delay",
+    "market.subtitle": "Spot and futures quotes",
+    "market.add": "Watch",
+    "market.remove": "Remove",
+    "market.unconfirmed": "Watchlist change unconfirmed. Refresh to check.",
+    "market.unavailable": "Quote unavailable",
+    "market.pairs": "Trading pairs",
     "market.modeDry": "Dry-run",
     "market.detail": "Detail",
     "market.btcVenue": "Bitcoin · Binance",

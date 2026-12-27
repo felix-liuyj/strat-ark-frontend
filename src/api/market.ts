@@ -9,6 +9,7 @@ import type {
   MarketTicker,
   MarketTypeFilter,
   TopMovers,
+  WatchlistSymbol,
 } from "@/types/market";
 
 const NO_AUTH = { skipAuth: true } as const;
@@ -40,14 +41,14 @@ export function clearMarketCache(): void {
   pending.clear();
 }
 
-export async function getMarketDetail(symbol: string, timeframe?: CandleTimeframe): Promise<MarketDetail> {
-  const key = JSON.stringify([symbol, timeframe]);
+export async function getMarketDetail(symbol: string, timeframe?: CandleTimeframe, marketType = "spot"): Promise<MarketDetail> {
+  const key = JSON.stringify([marketType, symbol, timeframe]);
   const entry = details.get(key);
   if (entry && entry.expiry > Date.now()) return entry.data;
   const inflight = pending.get(key);
   if (inflight) return inflight;
   const request = apiClient.get<ApiResponse<MarketDetail>>(`/market/tickers/${encodeURIComponent(symbol)}`, {
-    ...NO_AUTH, query: { timeframe },
+    ...NO_AUTH, query: { timeframe, market_type: marketType },
   }).then(unwrap);
   pending.set(key, request);
   try {
@@ -63,6 +64,10 @@ export async function getMarketDetail(symbol: string, timeframe?: CandleTimefram
   }
 }
 
+export async function watchlistSymbols(): Promise<WatchlistSymbol[]> {
+  return unwrap(await apiClient.get<ApiResponse<WatchlistSymbol[]>>("/market/watchlist/symbols"));
+}
+
 export async function getWatchlist(): Promise<MarketTicker[]> {
   return unwrap(await apiClient.get<ApiResponse<MarketTicker[]>>("/market/watchlist"));
 }
@@ -71,6 +76,6 @@ export async function addWatchlist(symbol: string, marketType = "spot"): Promise
   expectOk(await apiClient.post<ApiResponse<null>>("/market/watchlist", { symbol, marketType }));
 }
 
-export async function removeWatchlist(symbol: string): Promise<void> {
-  expectOk(await apiClient.delete<ApiResponse<null>>(`/market/watchlist/${symbol}`));
+export async function removeWatchlist(symbol: string, marketType = "spot"): Promise<void> {
+  expectOk(await apiClient.delete<ApiResponse<null>>(`/market/watchlist/${encodeURIComponent(symbol)}`, { query: { market_type: marketType } }));
 }

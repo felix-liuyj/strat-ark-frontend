@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
 import { getHeatmap, getMarketDetail, getMarketOverview, getTopMovers, listTickers } from "@/api/market";
 import { useT } from "@/i18n/i18n";
-import { Badge } from "@/components/Badge";
+import { addWatchlist, removeWatchlist, watchlistSymbols, getWatchlist } from "@/api/market";
+import type { WatchlistSymbol } from "@/types/market";
+import { useUI } from "@/ui/UIProvider";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Seg } from "@/components/Seg";
 import type { CandleTimeframe, HeatmapCell, MarketDetail, MarketOverview, MarketTicker, TopMovers } from "@/types/market";
@@ -18,8 +20,6 @@ import {
   formatPrice,
   formatVolume,
   heatTone,
-  signalLabelKey,
-  signalToneVariant,
   sparkPoints,
   sparkUp,
 } from "@/pages/market/data";
@@ -40,28 +40,27 @@ const CHART_TIMEFRAMES: { label: string; value: CandleTimeframe }[] = [
 interface MarketPageData {
   overview: MarketOverview;
   movers: TopMovers;
-  tickers: MarketTicker[];
   heatmap: HeatmapCell[];
 }
 
 async function loadMarketPage(): Promise<MarketPageData> {
-  const [overview, movers, tickers, heatmap] = await Promise.all([
+  const [overview, movers, heatmap] = await Promise.all([
     getMarketOverview(),
     getTopMovers(3),
-    listTickers(),
     getHeatmap(),
   ]);
-  return { overview, movers, tickers, heatmap };
+  return { overview, movers, heatmap };
 }
 
 /** 详情页跳转地址（带 symbol 查询参数）。 */
-function detailPath(symbol: string): string {
-  return `/market-detail?symbol=${encodeURIComponent(symbol)}`;
+function detailPath(symbol: string, market = "spot"): string {
+  return `/market-detail?symbol=${encodeURIComponent(symbol)}&market=${market}`;
 }
 
 /** 自选行情过滤分类（对应 Watchlist 的 chips 单选；label 为 i18n key，渲染处过 t）。 */
-type WatchFilter = "all" | "spot" | "futures";
+type WatchFilter = "all" | "spot" | "futures" | "watch";
 const WATCH_TABS: { key: WatchFilter; label: string }[] = [
+  { key: "watch", label: "market.watchlist" },
   { key: "all", label: "market.tab.all" },
   { key: "spot", label: "market.tab.spot" },
   { key: "futures", label: "market.tab.futures" },
@@ -121,21 +120,21 @@ function Candles({ geoms }: { geoms: CandleGeom[] }) {
 function MetricCard({ labelKey, value, changePct, order }: {
   labelKey: string;
   value: string;
-  changePct: number;
+  changePct?: number;
   order: number;
 }) {
   const t = useT();
-  const positive = changePct >= 0;
+  const positive = (changePct ?? 0) >= 0;
   return (
     <div className="panel metric" data-rise data-order={order}>
       <div className="m-k">{t(labelKey)}</div>
-      <div className="m-v">{value}</div>
-      <div className="m-d">
+      <div className="m-v">{value || "—"}</div>
+      {value && changePct != null && <div className="m-d">
         <span className={positive ? "pos" : "neg"}>
           <TrendIcon direction={positive ? "up" : "down"} /> {formatPct(changePct)}
         </span>{" "}
         24h
-      </div>
+      </div>}
     </div>
   );
 }
@@ -158,16 +157,15 @@ function MoverRow({ ticker }: { ticker: MarketTicker }) {
 }
 
 /** 自选行情表格单行（行/详情链接均跳详情页；7D 走势取 ticker.spark 真实日线收盘序列）。 */
-function WatchRow({ ticker }: { ticker: MarketTicker }) {
+function WatchRow({ ticker, action }: { ticker: MarketTicker; action: React.ReactNode }) {
   const t = useT();
   const navigate = useNavigate();
   const positive = ticker.changePct >= 0;
   const spark = ticker.spark;
   const up = sparkUp(spark);
-  const labelKey = signalLabelKey(ticker.signal);
   return (
-    <tr className="row-hover" style={{ cursor: "pointer" }} onClick={() => navigate(detailPath(ticker.symbol))}>
-      <td className="sym">{ticker.symbol}</td>
+    <tr className="row-hover" style={{ cursor: "pointer" }} onClick={() => navigate(detailPath(ticker.symbol, ticker.marketType))}>
+      <td className="sym">{ticker.symbol}<div className="tiny muted">{t(`market.tab.${ticker.marketType}`)}</div></td>
       <td className="mono">${formatPrice(ticker.price)}</td>
       <td className={`${positive ? "pos" : "neg"} mono`}>{formatPct(ticker.changePct)}</td>
       <td className="mono muted">${formatVolume(ticker.volume)}</td>
@@ -187,16 +185,12 @@ function WatchRow({ ticker }: { ticker: MarketTicker }) {
           </svg>
         )}
       </td>
-      <td>
-        <Badge variant={signalToneVariant(ticker.signalTone)} height={22}>
-          {labelKey ? t(labelKey) : ticker.signal}
-        </Badge>
-      </td>
+      <td onClick={(event) => event.stopPropagation()}>{action}</td>
       <td style={{ textAlign: "right" }}>
         <Link
           className="tiny"
           style={{ color: "var(--brand)" }}
-          to={detailPath(ticker.symbol)}
+          to={detailPath(ticker.symbol, ticker.marketType)}
           onClick={(e) => e.stopPropagation()}
         >
           {t("market.detail")}
@@ -252,15 +246,89 @@ function MainChartCard() {
   );
 }
 
+const marketKey = (item: WatchlistSymbol) => `${item.marketType}:${item.symbol}`;
+
+function Quotes({ filter, onChange }: { filter: WatchFilter; onChange: (value: WatchFilter) => void }) {
+  const t = useT();
+  const ui = useUI();
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const saved = useApi(watchlistSymbols, []);
+  const currentFilter = useRef(filter);
+  currentFilter.current = filter;
+  const quotes = useApi(async () => ({
+    filter, rows: await (filter === "watch" ? getWatchlist() : listTickers(filter)),
+  }), [filter]);
+  const watched = new Set(saved.data?.map(marketKey));
+  const rows = quotes.data?.filter === filter
+    ? quotes.data.rows.filter((item) => filter !== "watch" || !saved.data || watched.has(marketKey(item))) : [];
+  const missing = filter === "watch" && !quotes.loading && quotes.data?.filter === filter
+    ? saved.data?.filter((item) => !rows.some((row) => marketKey(item) === marketKey(row))) ?? [] : [];
+  const refresh = () => {
+    saved.refetch();
+    quotes.refetch();
+  };
+  const toggle = async (item: WatchlistSymbol) => {
+    const key = marketKey(item);
+    if (busy.has(key)) return;
+    setBusy((prev) => new Set(prev).add(key));
+    try {
+      const action = watched.has(key) ? removeWatchlist : addWatchlist;
+      await action(item.symbol, item.marketType);
+    } catch {
+      ui.toast(t("market.unconfirmed"), "warn");
+    } finally {
+      saved.refetch();
+      if (currentFilter.current === "watch") quotes.refetch();
+      setBusy((prev) => new Set([...prev].filter((value) => value !== key)));
+    }
+  };
+  const action = (item: WatchlistSymbol) => {
+    const key = marketKey(item);
+    return <button className="btn btn-ghost btn-sm" disabled={busy.has(key) || saved.loading || !saved.data || !!saved.error}
+      onClick={() => toggle(item)}>
+      {t(busy.has(key) || saved.loading ? "common.loading" : saved.error ? "market.unconfirmed" : watched.has(key) ? "market.remove" : "market.add")}
+    </button>;
+  };
+  return (
+    <div className="panel card" data-rise data-order={4} style={{ marginBottom: 18 }}>
+      <div className="card-head">
+        <h3>{t("market.pairs")}</h3>
+        <div className="chips">
+          {WATCH_TABS.map(({ key, label }) => (
+            <button key={key} className={`chip ${filter === key ? "on" : ""}`} aria-pressed={filter === key}
+              onClick={() => onChange(key)}>{t(label)}</button>
+          ))}
+        </div>
+        <button className="btn btn-ghost btn-sm" onClick={refresh} disabled={saved.loading || quotes.loading}>
+          {t(saved.loading || quotes.loading ? "common.loading" : "a11y.refresh")}
+        </button>
+      </div>
+      {(quotes.error || saved.error) && <div role="alert" className="neg">{quotes.error || saved.error}</div>}
+      {!quotes.error && !quotes.loading && !rows.length && !missing.length && <div className="tiny muted">{t("common.empty")}</div>}
+      {rows.length > 0 && <div style={{ overflowX: "auto" }}>
+        <table className="tbl">
+          <thead><tr>
+            <th>{t("th.pair")}</th><th>{t("th.price")}</th><th>24h %</th>
+            <th>{t("market.volume24hCol")}</th><th>{t("market.trend7d")}</th>
+            <th>{t("market.watchlist")}</th><th />
+          </tr></thead>
+          <tbody>{rows.map((ticker) => <WatchRow key={marketKey(ticker)} ticker={ticker} action={action(ticker)} />)}</tbody>
+        </table>
+      </div>}
+      {missing.map((item) => <div key={marketKey(item)} className="kv">
+        <span>{item.symbol} · {t(`market.tab.${item.marketType}`)} · {t("market.unavailable")}</span>
+        {action(item)}
+      </div>)}
+    </div>
+  );
+}
+
 /** Market 行情主体：市场 KPI、主图、涨跌榜、自选行情和热力图。 */
 function MarketBody({ data }: { data: MarketPageData }) {
   const t = useT();
-  const [filter, setFilter] = useState<WatchFilter>("all");
-
-  const rows = useMemo(
-    () => data.tickers.filter((row) => filter === "all" || row.marketType === filter),
-    [data.tickers, filter],
-  );
+  const [params, setParams] = useSearchParams();
+  const filter = WATCH_TABS.find((item) => item.key === params.get("tab"))?.key ?? "spot";
+  const setFilter = (tab: WatchFilter) => setParams({ tab });
   const { gainers, losers } = data.movers;
   const o = data.overview;
 
@@ -269,17 +337,16 @@ function MarketBody({ data }: { data: MarketPageData }) {
       {/* 市场 KPI */}
       <div className="grid g-4" style={{ marginBottom: 18 }}>
         <MetricCard labelKey="market.totalCap" value={o.totalMarketCap} changePct={o.totalMarketCapChangePct} order={1} />
-        <MetricCard labelKey="market.volume24h" value={o.volume24h} changePct={o.volume24hChangePct} order={1} />
+        <MetricCard labelKey="market.volume24h" value={o.volume24h} order={1} />
         <MetricCard
           labelKey="market.btcDominance"
-          value={`${o.btcDominance.toFixed(1)}%`}
-          changePct={o.btcDominanceChangePct}
+          value={o.totalMarketCap ? `${o.btcDominance.toFixed(1)}%` : ""}
           order={2}
         />
         <div className="panel metric" data-rise data-order={2}>
           <div className="m-k">{t("market.fearGreed")}</div>
           <div className="m-v" style={{ color: "var(--success)" }}>
-            {o.fearGreed}
+            {o.fearGreedLabel ? o.fearGreed : "—"}
           </div>
           <div className="m-d">{t(o.fearGreedLabel)}</div>
         </div>
@@ -313,46 +380,7 @@ function MarketBody({ data }: { data: MarketPageData }) {
         </div>
       </div>
 
-      {/* 自选行情（chips 过滤，行点击跳详情） */}
-      <div className="panel card" data-rise data-order={4} style={{ marginBottom: 18 }}>
-        <div className="card-head">
-          <h3>{t("market.watchlist")}</h3>
-          <div className="chips">
-            {WATCH_TABS.map((tab) => (
-              <span
-                key={tab.key}
-                className={`chip ${filter === tab.key ? "on" : ""}`}
-                role="button"
-                onClick={() => setFilter(tab.key)}
-              >
-                {t(tab.label)}
-              </span>
-            ))}
-          </div>
-        </div>
-        {rows.length === 0 ? (
-          <div className="tiny muted" style={{ padding: "10px 0" }}>{t("common.empty")}</div>
-        ) : (
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>{t("th.pair")}</th>
-                <th className="mono">{t("th.price")}</th>
-                <th>24h %</th>
-                <th className="mono">{t("market.volume24hCol")}</th>
-                <th>{t("market.trend7d")}</th>
-                <th>{t("market.aiSignal")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((ticker) => (
-                <WatchRow key={ticker.symbol} ticker={ticker} />
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <Quotes filter={filter} onChange={setFilter} />
 
       {/* 热力图 */}
       <div className="panel card" data-rise data-order={5}>
@@ -387,14 +415,16 @@ export function MarketPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
-  const { data, loading, error } = useApi<MarketPageData>(() => loadMarketPage(), []);
+  const { data, loading, error, refetch } = useApi<MarketPageData>(() => loadMarketPage(), []);
 
   return (
     <>
       <Topbar title={t("market.title")} subtitle={t("market.subtitle")} right={<TopbarRight />} />
       <div className="content pg-market" ref={contentRef}>
         {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
-        {error && !loading && <div className="panel panel-pad neg">{error}</div>}
+        {error && !loading && <div className="panel panel-pad neg">{error}
+          <button className="btn btn-ghost" onClick={refetch}>{t("a11y.refresh")}</button>
+        </div>}
         {data && !loading && <MarketBody data={data} />}
       </div>
     </>

@@ -107,14 +107,15 @@ export function BotWizardPage() {
 
   // 向导步骤与表单状态。
   const [cur, setCur] = useState(0);
-  const [botName, setBotName] = useState("BTC Trend Bot 2");
-  const [mode, setMode] = useState<"futures" | "spot">("futures");
   const [params] = useSearchParams();
+  const pair = params.get("symbol")?.toUpperCase().match(/^[A-Z0-9]{1,30}\/USDT$/)?.[0];
+  const [botName, setBotName] = useState(pair ? `${pair} Bot` : "BTC Trend Bot 2");
+  const [mode, setMode] = useState<"futures" | "spot">(params.get("market") === "spot" ? "spot" : "futures");
   const [exchangeAccountId, setExchangeAccountId] = useState<number | null>(null);
   const [strategyId, setStrategyId] = useState<number | null>(() => Number(params.get("strategyId")) || null);
   const [customPair, setCustomPair] = useState("");
-  const [extraPairs, setExtraPairs] = useState<string[]>([]);
-  const [pairs, setPairs] = useState<Set<string>>(() => new Set(["BTC/USDT", "ETH/USDT"]));
+  const [extraPairs, setExtraPairs] = useState<string[]>(pair && !PAIRS.includes(pair) ? [pair] : []);
+  const [pairs, setPairs] = useState<Set<string>>(() => new Set(pair ? [pair] : ["BTC/USDT", "ETH/USDT"]));
   // STEP 3 执行参数。
   const [stakeCurrency, setStakeCurrency] = useState("USDT");
   const [stakeAmount, setStakeAmount] = useState("1000");
@@ -380,7 +381,7 @@ export function BotWizardPage() {
                           </Badge>
                         </div>
                         <div className="tiny muted">
-                          {[s.typeLabel, s.timeframe, s.backtestReturn].filter(Boolean).join(" · ")}
+                          {[t(s.typeLabel), t(s.timeframe), s.backtestReturn].filter(Boolean).join(" · ")}
                         </div>
                       </div>
                     </OptCard>

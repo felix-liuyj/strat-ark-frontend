@@ -4,6 +4,7 @@ import { Topbar } from "@/shell/Topbar";
 import { useReveal } from "@/hooks/useReveal";
 import { useApi } from "@/hooks/useApi";
 import { getMarketDetail } from "@/api/market";
+import { getReport, listReports } from "@/api/ai";
 import { listBots } from "@/api/bots";
 import { listSignals } from "@/api/signals";
 import { useT } from "@/i18n/i18n";
@@ -14,7 +15,6 @@ import type {
   MarketDetail,
   OrderBook,
   OrderBookLevel,
-  TickerAiSnapshot,
   TradeTick,
 } from "@/types/market";
 import type { BotListItem } from "@/types/bots";
@@ -29,7 +29,6 @@ import {
   formatSignedPrice,
   formatTimeHm,
   formatVolume,
-  ratingView,
   type CandleGeom,
 } from "@/pages/market-detail/data";
 import "@/pages/market-detail/market-detail.css";
@@ -64,25 +63,25 @@ function ArrowRightIcon() {
   );
 }
 
-function BtcIcon() {
+function MarketIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} aria-hidden="true">
       <circle cx="12" cy="12" r="8" />
-      <path d="M10 7v10M13.8 7.5c1.5.2 2.4.9 2.4 2s-.9 1.8-2.3 2M10 11.5h4.3c1.6 0 2.6.8 2.6 2.2 0 1.5-1 2.3-2.8 2.3H10M8.4 7h5M8.4 17h5" />
+      <path d="M7 14l3-4 3 3 4-5" />
     </svg>
   );
 }
 
 /** 顶栏标题：返回 Market 链接 + 当前标的名（折进 title 槽，保持 .tb-title 视觉）。 */
-function DetailTitle({ symbol }: { symbol: string }) {
+function DetailTitle({ symbol, market }: { symbol: string; market: string }) {
   const t = useT();
   return (
     <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
-      <Link className="tiny" to="/market" style={{ color: "var(--text-dim)", display: "flex", alignItems: "center", gap: 5 }}>
+      <Link className="tiny" to={`/market?tab=${market}`} style={{ color: "var(--text-dim)", display: "flex", alignItems: "center", gap: 5 }}>
         <ArrowLeftIcon />
         {t("marketDetail.backToMarket")}
       </Link>
-      <span>{symbol}</span>
+      <span>{symbol} · {t(`market.tab.${market}`)}</span>
     </span>
   );
 }
@@ -205,25 +204,23 @@ function CandleStats({ candle }: { candle: Candle | undefined }) {
   );
 }
 
-/** 头部价格区：当前价、24h 涨跌（幅 + 绝对值）、由 K 线派生的 24h 高/低/量。 */
+/** 头部价格区：当前价、24h 涨跌（幅 + 绝对值）、24h ticker 的高/低/量。 */
 function PriceHead({ data }: { data: MarketDetail }) {
   const t = useT();
-  const { ticker, candles } = data;
+  const { ticker } = data;
   const positive = ticker.changePct >= 0;
   const prevClose = ticker.price / (1 + ticker.changePct / 100);
   const absChange = ticker.price - prevClose;
-  const high = candles.length > 0 ? Math.max(...candles.map((c) => c.high)) : ticker.price;
-  const low = candles.length > 0 ? Math.min(...candles.map((c) => c.low)) : ticker.price;
 
   return (
     <div className="md-head" data-rise data-order={1}>
-      <div className="md-ic"><BtcIcon /></div>
+      <div className="md-ic"><MarketIcon /></div>
       <div>
         <div className="md-px">${formatPrice(ticker.price)}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
           <span className={`badge ${positive ? "badge-run" : "badge-live"}`} style={{ height: 22 }}>
             <span className="dot" />
-            {formatPct(ticker.changePct)} · {formatSignedPrice(absChange)}
+            {formatPct(ticker.changePct)} · {Number.isFinite(absChange) ? formatSignedPrice(absChange) : "—"}
           </span>
           <span className="tiny muted">24h</span>
         </div>
@@ -231,11 +228,11 @@ function PriceHead({ data }: { data: MarketDetail }) {
       <div className="md-stats">
         <div className="md-stat">
           <div className="k">{t("marketDetail.high24h")}</div>
-          <div className="v pos">{formatPrice(high)}</div>
+          <div className="v pos">{ticker.high24h == null ? "—" : formatPrice(ticker.high24h)}</div>
         </div>
         <div className="md-stat">
           <div className="k">{t("marketDetail.low24h")}</div>
-          <div className="v neg">{formatPrice(low)}</div>
+          <div className="v neg">{ticker.low24h == null ? "—" : formatPrice(ticker.low24h)}</div>
         </div>
         <div className="md-stat">
           <div className="k">{t("marketDetail.vol24h")}</div>
@@ -255,13 +252,16 @@ function OrderBookPanel({ data }: { data: MarketDetail }) {
     ...orderBook.asks.map((l) => l.total),
     ...orderBook.bids.map((l) => l.total),
   );
+  if (!orderBook.asks.length || !orderBook.bids.length) {
+    return <div className="panel card"><h3>{t("marketDetail.orderBook")}</h3>
+      <p className="tiny muted">{t("market.unavailable")}</p></div>;
+  }
   const bidPct = Math.round(orderBook.bidRatio * 100);
 
   return (
     <div className="panel card" data-rise data-order={2}>
       <div className="card-head">
         <h3>{t("marketDetail.orderBook")}</h3>
-        <span className="tiny muted">{t("marketDetail.group05")}</span>
       </div>
       <div className="ob-head">
         <span>{t("th.price")} {data.ticker.quote}</span>
@@ -324,66 +324,40 @@ function TapePanel({ tape }: { tape: TradeTick[] }) {
   );
 }
 
-/** 后端 trend 串 → 展示文案 i18n key（up / down / 其它震荡）。 */
-function trendKey(trend: string): string {
-  const key = trend.trim().toLowerCase();
-  if (key === "up" || key === "bull" || key === "bullish") return "marketDetail.trendValueUp";
-  if (key === "down" || key === "bear" || key === "bearish") return "marketDetail.trendValueDown";
-  return "marketDetail.trendValueFlat";
-}
-
-/** AI 快照面板：评级 / 信心 / 趋势 / 入场区间 / 止损 / 止盈，数据取自 aiSnapshot。 */
-function AiSnapshotPanel({ snapshot }: { snapshot: TickerAiSnapshot }) {
+/** 只读取本人在当前交易对和周期下已有的报告。 */
+function AiSnapshotPanel({ symbol, timeframe }: { symbol: string; timeframe: string }) {
   const t = useT();
-  const view = ratingView(snapshot.rating);
-  const confidencePct = Math.round(snapshot.confidence);
-  const takeProfit = snapshot.takeProfit.length > 0 ? snapshot.takeProfit.map((tp) => formatPrice(tp)).join(" · ") : "—";
-
+  const query = new URLSearchParams({ symbol, timeframe });
+  const { data, loading, error, refetch } = useApi(async () => {
+    const reports = await listReports("market_analysis");
+    const latest = reports.find((item) => item.symbol === symbol && item.timeframe === timeframe);
+    return latest ? getReport(latest.id) : null;
+  }, [symbol, timeframe]);
+  if (data) query.set("reportId", String(data.id));
   return (
     <div className="panel card" data-rise data-order={3}>
-      <div className="card-head">
-        <h3>{t("marketDetail.aiSnapshot")}</h3>
-        <span className={`badge badge-${view.variant}`} style={{ height: 22 }}>
-          <span className="dot" />
-          {formatTimeHm(Math.floor(new Date(snapshot.generatedAt).getTime() / 1000))}
-        </span>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 0 14px", borderBottom: "1px solid var(--line)" }}>
-        <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 22, color: view.color }}>
-          {t(view.labelKey)}
-        </div>
-        <div className="tiny muted">
-          {t("marketDetail.confidence")} {confidencePct}% · {t("marketDetail.trend")} {t(trendKey(snapshot.trend))}
-        </div>
-      </div>
-      <div className="kv">
-        <span className="k">{t("marketDetail.entryZone")}</span>
-        <span className="v mono" style={{ color: "var(--brand)" }}>
-          {formatPrice(snapshot.entryLow)}–{formatPrice(snapshot.entryHigh)}
-        </span>
-      </div>
-      <div className="kv">
-        <span className="k">{t("marketDetail.stopLoss")}</span>
-        <span className="v mono neg">{formatPrice(snapshot.stopLoss)}</span>
-      </div>
-      <div className="kv">
-        <span className="k">{t("marketDetail.takeProfit")}</span>
-        <span className="v mono pos">{takeProfit}</span>
-      </div>
-      <Link className="btn btn-ghost btn-sm" style={{ width: "100%", marginTop: 12 }} to="/ai-research">
-        {t("marketDetail.fullReport")}
-        <ArrowRightIcon />
+      <div className="card-head"><h3>{t("marketDetail.aiSnapshot")}</h3></div>
+      {loading ? t("common.loading") : error ? <button className="btn btn-ghost" onClick={refetch}>
+        {t("a11y.refresh")} · {error}
+      </button> : data ? <>
+        <p className="tiny muted">{new Date(data.createdAt).toLocaleString()} · {data.timeframe}</p>
+        <div className="kv"><span>{data.signal && t(`aiResearch.signal.${data.signal}`)}</span>
+          <span>{t("marketDetail.confidence")} {Math.round(data.confidence * 100)}%</span></div>
+        <p>{data.summary}</p>
+      </> : <p className="tiny muted">{t("aiResearch.historyEmpty")}</p>}
+      <Link className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} to={`/ai-research?${query}`}>
+        {t(data ? "marketDetail.fullReport" : "marketDetail.aiAnalysis")}<ArrowRightIcon />
       </Link>
     </div>
   );
 }
 
 /** 关联机器人面板：listBots 按 pairs 匹配当前交易对，信号统计取 /signals 近 24h。 */
-function LinkedBotsPanel({ symbol }: { symbol: string }) {
+function LinkedBotsPanel({ symbol, market }: { symbol: string; market: string }) {
   const t = useT();
   const { data: bots } = useApi<BotListItem[]>(() => listBots(), []);
   const { data: signals } = useApi<SignalData[]>(() => listSignals(), []);
-  const linked = useMemo(() => (bots ?? []).filter((bot) => bot.pairs.includes(symbol)), [bots, symbol]);
+  const linked = useMemo(() => (bots ?? []).filter((bot) => bot.tradeMode === market && bot.pairs.includes(symbol)), [bots, symbol, market]);
   const recentSignals = useMemo(() => {
     const dayAgo = Date.now() - 24 * 3600 * 1000;
     return (signals ?? []).filter((s) => s.symbol === symbol && new Date(s.createdAt).getTime() >= dayAgo);
@@ -400,9 +374,9 @@ function LinkedBotsPanel({ symbol }: { symbol: string }) {
         <div className="tiny muted" style={{ padding: "2px 0 12px" }}>{t("marketDetail.noLinkedBots")}</div>
       ) : (
         linked.map((bot) => (
-          <div className="bot-row" style={{ marginBottom: 10 }} key={bot.id}>
+          <Link className="bot-row" to={`/bot-detail?id=${bot.id}`} style={{ marginBottom: 10 }} key={bot.id}>
             <span className="bot-ico" style={{ width: 34, height: 34, fontSize: 14 }}>
-              <BtcIcon />
+              <MarketIcon />
             </span>
             <div className="bot-meta">
               <div className="bn">{bot.name}</div>
@@ -414,18 +388,18 @@ function LinkedBotsPanel({ symbol }: { symbol: string }) {
               <span className="dot" />
               {t(bot.status === "unknown" ? "bots.unknown" : bot.status === "running" ? "status.running" : "status.stopped")}
             </span>
-          </div>
+          </Link>
         ))
       )}
       <div style={{ padding: "12px 14px", border: "1px dashed var(--line)", borderRadius: 10, textAlign: "center" }}>
-        <Link className="tiny" style={{ color: "var(--brand)" }} to="/bot-wizard">
+        <Link className="tiny" style={{ color: "var(--brand)" }} to={`/bot-wizard?symbol=${encodeURIComponent(symbol)}&market=${market}`}>
           {t("marketDetail.createBotForPair")}
         </Link>
       </div>
       <div className="kv" style={{ marginTop: 8 }}>
         <span className="k">{t("marketDetail.signals24h")}</span>
         <span className="v">
-          {recentSignals.length}
+          {signals ? recentSignals.length : "—"}
           {longCount > 0 ? ` · ${longCount} ${t("signals.side.long")}` : ""}
         </span>
       </div>
@@ -489,8 +463,9 @@ function MarketDetailBody({
       {/* 成交 tape + AI + bots */}
       <div className="grid g-3">
         <TapePanel tape={data.tape} />
-        <AiSnapshotPanel snapshot={data.aiSnapshot} />
-        <LinkedBotsPanel symbol={symbol} />
+        {data.ticker.marketType === "spot" &&
+          <AiSnapshotPanel key={symbol + tfIndex} symbol={symbol} timeframe={DETAIL_TIMEFRAMES[tfIndex].value} />}
+        <LinkedBotsPanel symbol={symbol} market={data.ticker.marketType} />
       </div>
     </>
   );
@@ -501,37 +476,36 @@ export function MarketDetailPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   useReveal(contentRef);
   const t = useT();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setParams] = useSearchParams();
+  const market = searchParams.get("market") === "futures" ? "futures" : "spot";
   const symbol = searchParams.get("symbol") || DEFAULT_SYMBOL;
-  const [tfIndex, setTfIndex] = useState(DEFAULT_TIMEFRAME_INDEX);
+  const requested = DETAIL_TIMEFRAMES.findIndex((tf) => tf.value === searchParams.get("timeframe"));
+  const tfIndex = requested < 0 ? DEFAULT_TIMEFRAME_INDEX : requested;
+  const setTfIndex = (i: number) => setParams({ symbol, market, timeframe: DETAIL_TIMEFRAMES[i].value });
   const timeframe = DETAIL_TIMEFRAMES[tfIndex].value;
-  const { data, loading, error } = useApi<MarketDetail>(
-    () => getMarketDetail(symbol, timeframe),
-    [symbol, timeframe],
-  );
+  const { data: quote, loading, error, refetch } = useApi(async () => ({
+    symbol, market, timeframe, result: await getMarketDetail(symbol, timeframe, market),
+  }), [symbol, timeframe, market]);
+  const data = quote?.market === market && quote.symbol === symbol && quote.timeframe === timeframe ? quote.result : null;
   const titleSymbol = data?.ticker.symbol ?? symbol;
 
   return (
     <>
       <Topbar
-        title={<DetailTitle symbol={titleSymbol} />}
+        title={<DetailTitle symbol={titleSymbol} market={market} />}
         subtitle={t("marketDetail.subtitle")}
         right={
           <>
-            <span className="mode-pill mode-dry">
-              <span className="dot" />
-              {t("marketDetail.modeDry")}
-            </span>
-            <Link className="btn btn-primary btn-sm" to="/ai-research">
+            {market === "spot" && <Link className="btn btn-primary btn-sm" to={`/ai-research?symbol=${encodeURIComponent(symbol)}&timeframe=${timeframe}`}>
               {t("marketDetail.aiAnalysis")}
               <ArrowRightIcon />
-            </Link>
+            </Link>}
           </>
         }
       />
       <div className="content pg-market-detail" ref={contentRef}>
         {loading && <div className="panel panel-pad">{t("common.loading")}</div>}
-        {error && !loading && <div className="panel panel-pad neg">{error}</div>}
+        {error && !loading && <div className="panel panel-pad neg">{error} <button className="btn btn-ghost" onClick={refetch}>{t("a11y.refresh")}</button></div>}
         {data && !loading && (
           <MarketDetailBody data={data} symbol={titleSymbol} tfIndex={tfIndex} onTfChange={setTfIndex} />
         )}

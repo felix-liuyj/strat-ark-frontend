@@ -1,9 +1,8 @@
-import type { BadgeVariant } from "@/components/Badge";
 import type { Candle as ApiCandle } from "@/types/market";
 
 /* 行情 / 涨跌榜 / 热力图 / 主图 K 线数据均由 /market 接口提供，
    本文件仅保留主图蜡烛的「OHLC → SVG 几何」换算与展示层格式化 / 映射辅助
-   （价格、成交额、涨跌幅、信号配色、7D 走势装饰线）。 */
+   （价格、成交额、涨跌幅、7D 走势装饰线）。 */
 
 /* ---- 蜡烛图几何（真实 OHLC 投影到视口，非 rAF 依赖） ---- */
 export const CANDLE_W = 760;
@@ -72,28 +71,6 @@ export function formatVolume(value: number): string {
 /** 涨跌幅文案：保留两位小数并带正负号。 */
 export function formatPct(value: number): string {
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
-}
-
-/* ---- 信号映射（后端给展示串 / 配色枚举，前端映射 i18n key 与 Badge variant） ---- */
-
-const TONE_VARIANTS: readonly BadgeVariant[] = ["run", "warn", "neutral", "live", "dry"];
-
-/** signalTone（run / warn / neutral / live）→ Badge variant，非法值回退 neutral。 */
-export function signalToneVariant(tone: string): BadgeVariant {
-  return (TONE_VARIANTS as string[]).includes(tone) ? (tone as BadgeVariant) : "neutral";
-}
-
-/** 后端信号展示串 → 现有 i18n key（大小写无关）；未命中回退原串直出。 */
-const SIGNAL_KEYS: Record<string, string> = {
-  watch: "status.watch",
-  long: "signals.side.long",
-  short: "signals.side.short",
-  neutral: "signals.side.neutral",
-  avoid: "market.signal.avoid",
-};
-
-export function signalLabelKey(signal: string): string | null {
-  return SIGNAL_KEYS[signal.trim().toLowerCase()] ?? null;
 }
 
 /* ---- 7D 走势线（数据来自 ticker.spark：后端日线收盘价序列） ---- */

@@ -19,3 +19,9 @@
 .pg-market-detail .tape-row { display: grid; grid-template-columns: 1fr 1fr 1fr; font-family: var(--font-mono); font-size: 12.5px; padding: 5px 4px; border-bottom: 1px solid var(--line-soft); }
 .pg-market-detail .tape-row .a2,
 .pg-market-detail .tape-row .a3 { text-align: right; }
+
+.pg-market-detail :is(.md-head, .md-stats, .card-head, .seg) { flex-wrap: wrap; }
+.pg-market-detail .grid > * { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1050px) {
+  .pg-market-detail .grid { grid-template-columns: minmax(0, 1fr) !important; }
+}

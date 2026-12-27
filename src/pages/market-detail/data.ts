@@ -3,7 +3,6 @@
    /market/tickers/{symbol} 接口提供；本文件只做「数值 → 视图」的纯展示换算，
    不再持有任何演示行情。 */
 
-import type { BadgeVariant } from "@/components/Badge";
 import type { Candle as ApiCandle } from "@/types/market";
 
 export const CANDLE_W = 760;
@@ -88,29 +87,4 @@ export function formatSignedPrice(value: number): string {
 export function formatTimeHm(ts: number): string {
   const d = new Date(ts * 1000);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-/* ---- AI 评级映射（后端给展示串，前端映射 i18n key、配色与文字色） ---- */
-
-interface RatingView {
-  /** 评级标签 i18n key */
-  labelKey: string;
-  /** 标题文字色（CSS 变量） */
-  color: string;
-  /** 顶部时间徽标 variant */
-  variant: BadgeVariant;
-}
-
-const RATING_VIEWS: Record<string, RatingView> = {
-  long: { labelKey: "signals.side.long", color: "var(--success)", variant: "run" },
-  buy: { labelKey: "signals.side.long", color: "var(--success)", variant: "run" },
-  short: { labelKey: "signals.side.short", color: "var(--danger)", variant: "live" },
-  sell: { labelKey: "signals.side.short", color: "var(--danger)", variant: "live" },
-  watch: { labelKey: "status.watch", color: "var(--warn)", variant: "dry" },
-  neutral: { labelKey: "signals.side.neutral", color: "var(--warn)", variant: "dry" },
-};
-
-/** AI 评级串 → 视图（标签 key / 文字色 / 徽标 variant）；未命中回退中性观感、原串直出。 */
-export function ratingView(rating: string): RatingView {
-  return RATING_VIEWS[rating.trim().toLowerCase()] ?? { labelKey: rating, color: "var(--warn)", variant: "dry" };
 }

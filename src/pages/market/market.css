@@ -12,3 +12,22 @@
 .pg-market .heat .hc { border-radius: 10px; padding: 12px; min-height: 74px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--line); }
 .pg-market .heat .hc .hs { font-weight: 700; font-size: 14px; }
 .pg-market .heat .hc .hp { font-family: var(--font-mono); font-size: 12.5px; }
+
+.pg-market .tbl { min-width: 720px; }
+.pg-market :is(.mkt-chart-head, .chips, .card-head) { flex-wrap: wrap; }
+.pg-market .heat { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.pg-market .grid > * { min-width: 0; }
+@media (max-width: 900px) {
+  .pg-market .grid:not(.g-4) { grid-template-columns: minmax(0, 1fr) !important; }
+  .pg-market .metric .m-v { font-size: 18px; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 600px) {
+  .pg-market .tbl { min-width: 0; }
+  .pg-market .tbl thead { display: none; }
+  .pg-market .tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; }
+  .pg-market .tbl td { padding: 5px 2px; border: none; white-space: normal; }
+  .pg-market .tbl td:nth-child(even) { text-align: right; }
+  .pg-market .tbl td:nth-child(5) { grid-column: 1 / 3; }
+  .pg-market .tbl td:nth-child(6) { text-align: left; }
+}
